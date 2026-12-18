@@ -86,11 +86,11 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 | Oldal | Tartalom | Frissítés |
 |---|---|---|
-| `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék | 10 percenként |
-| `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 20 percenként |
+| `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék | 15 percenként |
+| `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 30 percenként |
 | `/30napos/<helyszín>` | Napi előrejelzés | 60 percenként |
 
-Indításkor egyszer mindhárom oldal letöltődik, utána rendszerint 10 percenként frissül az aktuális oldal; amikor esedékes, az előrejelzésoldalak is letöltődnek. Az Időkép saját frissítési gyakorisága nem ismert. A feldolgozás a Home Assistant eseményhurkán kívül fut, és csak a ténylegesen megváltozott adatok kerülnek az adatbázisba.
+Indításkor egyszer mindhárom oldal letöltődik, utána rendszerint 15 percenként frissül az aktuális oldal; amikor esedékes, az előrejelzésoldalak is letöltődnek. Az Időkép saját frissítési gyakorisága nem ismert. A feldolgozás a Home Assistant eseményhurkán kívül fut, és csak a ténylegesen megváltozott adatok kerülnek az adatbázisba.
 
 Ha az előrejelzés-oldalak egyike átmenetileg nem érhető el, az utolsó sikeresen letöltött előrejelzés marad meg; a már elmúlt órák és napok kiesnek belőle. Ha az aktuális időjárás oldala nem érhető el, az entitások „nem elérhető” állapotba kerülnek, és a következő sikeres frissítéskor maguktól helyreállnak.
 

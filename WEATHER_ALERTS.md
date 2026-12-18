@@ -2,7 +2,7 @@
 
 ## Overview
 
-The integration exposes Időkép weather alerts as binary sensors. Each sensor reports whether alerts are active, and its attributes carry the alert details. Alerts are read from the hourly forecast page, which is refreshed every 20 minutes.
+The integration exposes Időkép weather alerts as binary sensors. Each sensor reports whether alerts are active, and its attributes carry the alert details. Alerts are read from the hourly forecast page, which is refreshed every 30 minutes.
 
 The entity IDs below are the defaults for new installations (device name `Időkép`). Entities created by earlier versions keep their existing IDs. Look them up under **Settings > Devices & services > Időkép**.
 
@@ -220,6 +220,6 @@ Alert texts that match none of these terms get the type `general`.
 ## Technical Implementation
 
 - `parser.py` parses the alert bar and the hourly alerts in pure functions (no Home Assistant imports). It de-duplicates alerts and groups them by level.
-- The coordinator fetches the hourly page every 20 minutes. If that page fails, the previous alerts are kept.
+- The coordinator fetches the hourly page every 30 minutes. If that page fails, the previous alerts are kept.
 - `binary_sensor.py` describes all alert sensors with `EntityDescription`s. The `alerts` attribute is excluded from the recorder (`_unrecorded_attributes`) to keep the database small.
 - Tests: `tests/test_parser.py` (parsing, de-duplication, grouping) and `tests/test_binary_sensor.py` (entity states and attributes).

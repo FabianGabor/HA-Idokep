@@ -52,18 +52,18 @@ async def test_section_cadence(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     """Forecast pages are refreshed less often than current conditions."""
-    assert coordinator.update_interval == dt.timedelta(minutes=10)
+    assert coordinator.update_interval == dt.timedelta(minutes=15)
     _fetched(mock_get_page)
 
-    freezer.tick(dt.timedelta(minutes=10))
+    freezer.tick(dt.timedelta(minutes=15))
     await coordinator.async_refresh()
     assert _fetched(mock_get_page) == [Page.CURRENT]
 
-    freezer.tick(dt.timedelta(minutes=10))
+    freezer.tick(dt.timedelta(minutes=15))
     await coordinator.async_refresh()
     assert _fetched(mock_get_page) == [Page.CURRENT, Page.HOURLY]
 
-    freezer.tick(dt.timedelta(minutes=40))
+    freezer.tick(dt.timedelta(minutes=30))
     await coordinator.async_refresh()
     assert _fetched(mock_get_page) == [Page.CURRENT, Page.HOURLY, Page.DAILY]
 
