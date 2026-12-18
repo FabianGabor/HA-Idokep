@@ -1,1 +1,1 @@
-"""Tests for Időkép integration."""
+"""Tests for the Időkép integration."""

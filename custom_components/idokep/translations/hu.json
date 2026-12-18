@@ -1,65 +1,118 @@
 {
-    "config": {
-        "step": {
-            "user": {
-                "description": "Add meg az Időkép bejelentkezési adataidat. Segítségért tekintsd meg a dokumentációt a GitHubon.",
-                "data": {
-                    "username": "Felhasználónév",
-                    "password": "Jelszó"
-                }
-            }
+  "config": {
+    "step": {
+      "user": {
+        "title": "Időkép helyszín hozzáadása",
+        "description": "Add meg a települést úgy, ahogy az idokep.hu oldalon szerepel (például Budapest vagy Győr).",
+        "data": {
+          "location": "Helyszín"
         },
-        "error": {
-            "auth": "Felhasználónév/Jelszó helytelen.",
-            "connection": "Nem sikerült csatlakozni a szerverhez.",
-            "unknown": "Ismeretlen hiba történt."
-        },
-        "abort": {
-            "already_configured": "Ez a bejegyzés már konfigurálva van."
+        "data_description": {
+          "location": "Az idokep.hu URL-ben használt településnév, pl. https://www.idokep.hu/idojaras/Győr. Ékezetek megengedettek."
         }
+      },
+      "reconfigure": {
+        "title": "Időkép helyszín módosítása",
+        "description": "Az entitások megmaradnak, csak a helyszín változik.",
+        "data": {
+          "location": "Helyszín"
+        },
+        "data_description": {
+          "location": "Az idokep.hu URL-ben használt településnév, pl. https://www.idokep.hu/idojaras/Győr. Ékezetek megengedettek."
+        }
+      }
     },
-    "entity": {
-        "sensor": {
-            "temperature": {
-                "name": "Hőmérséklet"
-            },
-            "condition": {
-                "name": "Időjárási állapot"
-            },
-            "condition_hu": {
-                "name": "Időjárási állapot hu"
-            },
-            "sunrise": {
-                "name": "Napkelte"
-            },
-            "sunset": {
-                "name": "Napnyugta"
-            },
-            "short_forecast": {
-                "name": "Rövid előrejelzés"
-            }
-        },
-        "binary_sensor": {
-            "idokep_connectivity": {
-                "name": "Időkép elérhetőség",
-                "device_class": "connectivity"
-            },
-            "storm_expected_1h": {
-                "name": "Vihar várható az elkövetkező órában",
-                "device_class": "safety"
-            },
-            "weather_alert": {
-                "name": "Időjárási riasztás"
-            },
-            "alert_yellow": {
-                "name": "Sárga időjárási riasztás"
-            },
-            "alert_orange": {
-                "name": "Narancs időjárási riasztás"
-            },
-            "alert_red": {
-                "name": "Piros időjárási riasztás"
-            }
-        }
+    "error": {
+      "cannot_connect": "Az idokep.hu nem érhető el. Ellenőrizd az internetkapcsolatot, majd próbáld újra.",
+      "invalid_location": "Az Időkép nem ismeri ezt a helyszínt. Ellenőrizd az írásmódot az idokep.hu oldalon.",
+      "unknown": "Váratlan hiba, a részleteket a Home Assistant naplóban találod."
+    },
+    "abort": {
+      "already_configured": "Ez a helyszín már be van állítva.",
+      "reconfigure_successful": "A helyszín sikeresen módosult."
     }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Hőmérséklet"
+      },
+      "condition": {
+        "name": "Időjárási állapot",
+        "state": {
+          "cloudy": "Felhős",
+          "exceptional": "Rendkívüli",
+          "fog": "Köd",
+          "hail": "Jégeső",
+          "lightning": "Villámlás",
+          "lightning-rainy": "Zivatar",
+          "partlycloudy": "Részben felhős",
+          "pouring": "Felhőszakadás",
+          "rainy": "Esős",
+          "snowy": "Havazás",
+          "snowy-rainy": "Havas eső",
+          "sunny": "Napos",
+          "windy": "Szeles"
+        }
+      },
+      "condition_hu": {
+        "name": "Időjárási állapot hu"
+      },
+      "sunrise": {
+        "name": "Napkelte"
+      },
+      "sunset": {
+        "name": "Napnyugta"
+      },
+      "short_forecast": {
+        "name": "Rövid előrejelzés"
+      }
+    },
+    "binary_sensor": {
+      "idokep_connectivity": {
+        "name": "Időkép elérhetőség"
+      },
+      "storm_expected_1h": {
+        "name": "Vihar várható az elkövetkező órában"
+      },
+      "weather_alert": {
+        "name": "Időjárási riasztás"
+      },
+      "alert_yellow": {
+        "name": "Sárga időjárási riasztás"
+      },
+      "alert_orange": {
+        "name": "Narancs időjárási riasztás"
+      },
+      "alert_red": {
+        "name": "Piros időjárási riasztás"
+      }
+    },
+    "switch": {
+      "idokep": {
+        "name": "Integrációs kapcsoló"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Az idokep.hu nem érhető el ({location}): {error}"
+    },
+    "rate_limited": {
+      "message": "Az idokep.hu korlátozza a lekérdezéseket ({location}), várakozás"
+    },
+    "parse_error": {
+      "message": "Az idokep.hu oldal nem dolgozható fel ({location})"
+    }
+  },
+  "issues": {
+    "parse_error": {
+      "title": "Az Időkép adatai nem olvashatók ({location})",
+      "description": "Az idokep.hu oldal ({location}) ismételten nem dolgozható fel, valószínűleg megváltozott az oldal felépítése. Frissítsd az integrációt vagy jelezd a hibát a GitHubon. A probléma magától megszűnik, amint az adatok újra olvashatók."
+    },
+    "location_not_found": {
+      "title": "Az Időkép nem ismeri a(z) {location} helyszínt",
+      "description": "Az idokep.hu a(z) {location} helyett {resolved} adatait küldte, így az entitások rossz helyszínt mutatnak. Állítsd be újra az integrációt érvényes településnévvel. A probléma magától megszűnik, amint a helyszín felismerhető."
+    }
+  }
 }

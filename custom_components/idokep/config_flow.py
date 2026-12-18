@@ -1,81 +1,104 @@
-"""Adds config flow for Idokep."""
+"""Config flow for Időkép."""
 
 from __future__ import annotations
 
-import voluptuous as vol
-from homeassistant import config_entries
+from typing import TYPE_CHECKING, Any
+
+import probatio
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import selector
-from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from slugify import slugify
 
-from .api import IdokepApiClient
-from .const import DOMAIN, LOGGER
+from .api import IdokepApiClient, IdokepApiClientCommunicationError, Page
+from .const import CONF_LOCATION, DOMAIN, LOGGER
+from .parser import IdokepParseError, location_matches, parse_current
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+DATA_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_LOCATION): selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+        )
+    }
+)
 
 
-class WeatherDataFetchError(ValueError):
-    """Exception raised when weather data cannot be fetched for a given location."""
-
-    def __init__(self, location: str) -> None:
-        """Initialize WeatherDataFetchError with the given location."""
-        msg = f"Could not fetch weather data for {location}"
-        super().__init__(msg)
+class InvalidLocationError(Exception):
+    """Időkép does not know the location."""
 
 
-class IdokepFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
-    """Config flow for Idokep."""
+async def async_validate_location(hass: HomeAssistant, location: str) -> None:
+    """Fetch and parse the current page; raise if the location is not usable."""
+    client = IdokepApiClient(async_get_clientsession(hass), location)
+    html = await client.async_get_page(Page.CURRENT)
+    current = await hass.async_add_executor_job(parse_current, html, None)
+    if not location_matches(location, current.get("location_name")):
+        raise InvalidLocationError
+
+
+class IdokepFlowHandler(ConfigFlow, domain=DOMAIN):
+    """Config flow for Időkép."""
 
     VERSION = 1
 
-    def is_matching(self, _other_flow: config_entries.ConfigFlow) -> bool:
-        """Return True if config flows match."""
-        return False
+    async def _async_validate(self, location: str) -> dict[str, str]:
+        errors: dict[str, str] = {}
+        try:
+            await async_validate_location(self.hass, location)
+        except IdokepApiClientCommunicationError:
+            errors["base"] = "cannot_connect"
+        except InvalidLocationError, IdokepParseError:
+            errors[CONF_LOCATION] = "invalid_location"
+        except Exception:  # noqa: BLE001
+            LOGGER.exception("Unexpected error while validating %s", location)
+            errors["base"] = "unknown"
+        return errors
 
     async def async_step_user(
-        self,
-        user_input: dict | None = None,
-    ) -> config_entries.ConfigFlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Handle a flow initialized by the user."""
-        _errors = {}
+        errors: dict[str, str] = {}
         if user_input is not None:
-            try:
-                await self._test_location(
-                    location=user_input["location"],
-                )
-            except ValueError as exception:
-                LOGGER.error(exception)
-                _errors["base"] = "connection"
-            else:
-                await self.async_set_unique_id(
-                    unique_id=slugify(user_input["location"])
-                )
-                self._abort_if_unique_id_configured()
+            location = user_input[CONF_LOCATION].strip()
+            await self.async_set_unique_id(slugify(location))
+            self._abort_if_unique_id_configured()
+            if not (errors := await self._async_validate(location)):
                 return self.async_create_entry(
-                    title=user_input["location"],
-                    data=user_input,
+                    title=location, data={CONF_LOCATION: location}
                 )
-
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        "location",
-                        default=(user_input or {}).get("location", vol.UNDEFINED),
-                    ): selector.TextSelector(
-                        selector.TextSelectorConfig(
-                            type=selector.TextSelectorType.TEXT,
-                        ),
-                    ),
-                },
-            ),
-            errors=_errors,
+            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
+            errors=errors,
         )
 
-    async def _test_location(self, location: str) -> None:
-        """Validate location by scraping Idokep."""
-        client = IdokepApiClient(
-            session=async_create_clientsession(self.hass),
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the location of an existing entry."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            location = user_input[CONF_LOCATION].strip()
+            unique_id = slugify(location)
+            if unique_id != entry.unique_id:
+                await self.async_set_unique_id(unique_id)
+                self._abort_if_unique_id_configured()
+            if not (errors := await self._async_validate(location)):
+                return self.async_update_reload_and_abort(
+                    entry,
+                    unique_id=unique_id,
+                    title=location,
+                    data_updates={CONF_LOCATION: location},
+                )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                DATA_SCHEMA, user_input or dict(entry.data)
+            ),
+            errors=errors,
         )
-        data = await client.async_get_weather_data(location)
-        if not data or "temperature" not in data:
-            raise WeatherDataFetchError(location)

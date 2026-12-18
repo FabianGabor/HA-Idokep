@@ -2,13 +2,15 @@
 
 ## Overview
 
-This integration now supports Időkép weather alerts with comprehensive binary sensors that provide both alert presence detection and detailed alert information through attributes.
+The integration exposes Időkép weather alerts as binary sensors. Each sensor reports whether alerts are active, and its attributes carry the alert details. Alerts are read from the hourly forecast page, which is refreshed every 20 minutes.
+
+The entity IDs below are the defaults for new installations (device name `Időkép`). Entities created by earlier versions keep their existing IDs. Look them up under **Settings > Devices & services > Időkép**.
 
 ## Binary Sensors
 
 The integration creates the following binary sensors for weather alerts:
 
-### 1. Main Weather Alert Sensor (`binary_sensor.weather_alert`)
+### 1. Main Weather Alert Sensor (`binary_sensor.idokep_weather_alert`)
 
 **Purpose**: Indicates if ANY weather alert is currently active
 
@@ -33,7 +35,7 @@ alerts:                     # List of all alerts with details
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 2. Yellow Alert Sensor (`binary_sensor.alert_yellow`)
+### 2. Yellow Alert Sensor (`binary_sensor.idokep_yellow_weather_alert`)
 
 **Purpose**: Indicates if any YELLOW (sárga) alerts are active
 
@@ -53,7 +55,7 @@ alerts:                     # List of yellow alerts
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 3. Orange Alert Sensor (`binary_sensor.alert_orange`)
+### 3. Orange Alert Sensor (`binary_sensor.idokep_orange_weather_alert`)
 
 **Purpose**: Indicates if any ORANGE (narancs) alerts are active
 
@@ -70,7 +72,7 @@ alerts:                     # List of orange alerts
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 4. Red Alert Sensor (`binary_sensor.alert_red`)
+### 4. Red Alert Sensor (`binary_sensor.idokep_red_weather_alert`)
 
 **Purpose**: Indicates if any RED (piros/vörös) alerts are active
 
@@ -135,16 +137,16 @@ The integration parses alerts from two locations on the Időkép website:
 ```yaml
 automation:
   - alias: "Weather Alert Notification"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.weather_alert
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.idokep_weather_alert
         to: 'on'
-    action:
-      - service: notify.mobile_app
+    actions:
+      - action: notify.mobile_app
         data:
           title: "Weather Alert!"
           message: >
-            {{ state_attr('binary_sensor.weather_alert', 'alert_count') }}
+            {{ state_attr('binary_sensor.idokep_weather_alert', 'alert_count') }}
             alert(s) active
 ```
 
@@ -152,16 +154,16 @@ automation:
 ```yaml
 automation:
   - alias: "Critical Weather Alert"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.alert_red
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.idokep_red_weather_alert
         to: 'on'
-    action:
-      - service: notify.mobile_app
+    actions:
+      - action: notify.mobile_app
         data:
           title: "🚨 CRITICAL WEATHER ALERT"
           message: >
-            {% for alert in state_attr('binary_sensor.alert_red', 'alerts') %}
+            {% for alert in state_attr('binary_sensor.idokep_red_weather_alert', 'alerts') %}
             {{ alert.description }}
             {% endfor %}
           data:
@@ -173,23 +175,23 @@ automation:
 ```yaml
 automation:
   - alias: "Wind and Thunder Alert"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.alert_yellow
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.idokep_yellow_weather_alert
         to: 'on'
-      - platform: state
-        entity_id: binary_sensor.alert_orange
+      - trigger: state
+        entity_id: binary_sensor.idokep_orange_weather_alert
         to: 'on'
-    condition:
+    conditions:
       - condition: template
         value_template: >
-          {% set yellow = state_attr('binary_sensor.alert_yellow', 'alerts') or [] %}
-          {% set orange = state_attr('binary_sensor.alert_orange', 'alerts') or [] %}
+          {% set yellow = state_attr('binary_sensor.idokep_yellow_weather_alert', 'alerts') or [] %}
+          {% set orange = state_attr('binary_sensor.idokep_orange_weather_alert', 'alerts') or [] %}
           {% set all_alerts = yellow + orange %}
           {{ all_alerts | selectattr('type', 'eq', 'wind') | list | length > 0
              and all_alerts | selectattr('type', 'eq', 'thunderstorm') | list | length > 0 }}
-    action:
-      - service: notify.mobile_app
+    actions:
+      - action: notify.mobile_app
         data:
           message: "Warning: Both wind and thunderstorm alerts active!"
 ```
@@ -199,60 +201,25 @@ automation:
 type: entities
 title: Weather Alerts
 entities:
-  - entity: binary_sensor.weather_alert
+  - entity: binary_sensor.idokep_weather_alert
     name: Any Active Alerts
   - type: attribute
-    entity: binary_sensor.weather_alert
+    entity: binary_sensor.idokep_weather_alert
     attribute: alert_count
     name: Total Alerts
-  - entity: binary_sensor.alert_yellow
+  - entity: binary_sensor.idokep_yellow_weather_alert
     name: Yellow Alerts
-  - entity: binary_sensor.alert_orange
+  - entity: binary_sensor.idokep_orange_weather_alert
     name: Orange Alerts
-  - entity: binary_sensor.alert_red
+  - entity: binary_sensor.idokep_red_weather_alert
     name: Red Alerts
 ```
 
+Alert texts that match none of these terms get the type `general`.
+
 ## Technical Implementation
 
-### API Client (`api.py`)
-- New `AlertData` dataclass for structured alert data
-- New `AlertParser` class that inherits from `WeatherParser`
-- Parses both general and hourly alerts
-- Deduplicates alerts automatically
-- Organizes alerts by severity level
-- Extracts alert type, description, and icon URL
-
-### Binary Sensor (`binary_sensor.py`)
-- Four new binary sensor entities
-- Attributes dynamically populated from coordinator data
-- Efficient checking methods for each alert level
-- Dictionary-based sensor logic to avoid code duplication
-
-### Translations
-- English and Hungarian translations provided
-- Proper naming for all sensor entities
-- Device class set to `SAFETY` for alert sensors
-
-## Testing
-
-Comprehensive test suite in `tests/test_alerts.py`:
-- General alert parsing (yellow, orange, red)
-- Hourly alert parsing
-- Multiple simultaneous alerts
-- Alert organization by level
-- Alert type extraction
-- Duplicate detection
-- No alerts scenario
-
-All 10 tests pass successfully.
-
-## Future Enhancements
-
-Possible future improvements:
-1. Alert expiry time tracking
-2. Alert history
-3. Push notification integration
-4. Alert severity comparison
-5. Geographic area affected by alert
-6. Alert effective time periods
+- `parser.py` parses the alert bar and the hourly alerts in pure functions (no Home Assistant imports). It de-duplicates alerts and groups them by level.
+- The coordinator fetches the hourly page every 20 minutes. If that page fails, the previous alerts are kept.
+- `binary_sensor.py` describes all alert sensors with `EntityDescription`s. The `alerts` attribute is excluded from the recorder (`_unrecorded_attributes`) to keep the database small.
+- Tests: `tests/test_parser.py` (parsing, de-duplication, grouping) and `tests/test_binary_sensor.py` (entity states and attributes).

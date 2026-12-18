@@ -6,12 +6,14 @@
   ],
   "config_flow": true,
   "documentation": "https://github.com/FabianGabor/HA-Idokep",
-  "integration_type": "hub",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/FabianGabor/HA-Idokep/issues",
+  "loggers": [
+    "bs4"
+  ],
   "requirements": [
-    "aiohttp",
-    "beautifulsoup4"
+    "beautifulsoup4>=4.12.0"
   ],
   "version": "2026.7.1"
 }

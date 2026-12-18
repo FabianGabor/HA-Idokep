@@ -1,23 +1,24 @@
-"""
-Custom integration to integrate idokep with Home Assistant.
-
-For more details about this integration, please refer to
-https://github.com/ludeeus/integration_blueprint
-"""
+"""The Időkép integration."""
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.loader import async_get_loaded_integration
 
 from .api import IdokepApiClient
-from .const import DOMAIN, LOGGER
-from .coordinator import IdokepDataUpdateCoordinator
+from .const import CONF_LOCATION, DOMAIN, LOGGER
+from .coordinator import (
+    IdokepDataUpdateCoordinator,
+    location_issue_id,
+    parse_issue_id,
+)
 from .data import IdokepData
+from .entity import weather_unique_id
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -27,50 +28,64 @@ if TYPE_CHECKING:
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.SENSOR,
+    Platform.SWITCH,
     Platform.WEATHER,
 ]
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: IdokepConfigEntry,
-) -> bool:
-    """Set up this integration using UI."""
-    coordinator = IdokepDataUpdateCoordinator(
-        hass=hass,
-        logger=LOGGER,
-        name=DOMAIN,
-        update_interval=timedelta(minutes=5),
-        config_entry=entry,
-    )
-    entry.runtime_data = IdokepData(
-        client=IdokepApiClient(
-            session=async_get_clientsession(hass),
-        ),
-        integration=async_get_loaded_integration(hass, entry.domain),
-        coordinator=coordinator,
-    )
-
-    # Ensure data is available before creating entities
+async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bool:
+    """Set up Időkép from a config entry."""
+    client = IdokepApiClient(async_get_clientsession(hass), entry.data[CONF_LOCATION])
+    coordinator = IdokepDataUpdateCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = IdokepData(client=client, coordinator=coordinator)
 
+    _async_migrate_weather_unique_id(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-
+    _async_remove_legacy_weather_device(hass, entry)
     return True
 
 
-async def async_unload_entry(
-    hass: HomeAssistant,
-    entry: IdokepConfigEntry,
-) -> bool:
-    """Handle removal of an entry."""
+async def async_unload_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bool:
+    """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def async_reload_entry(
-    hass: HomeAssistant,
-    entry: IdokepConfigEntry,
+async def async_remove_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> None:
+    """Clean up repair issues when an entry is removed."""
+    ir.async_delete_issue(hass, DOMAIN, parse_issue_id(entry.entry_id))
+    ir.async_delete_issue(hass, DOMAIN, location_issue_id(entry.entry_id))
+
+
+def _async_migrate_weather_unique_id(
+    hass: HomeAssistant, entry: IdokepConfigEntry
 ) -> None:
-    """Reload config entry."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    """Keep the weather entity when the location was reconfigured."""
+    registry = er.async_get(hass)
+    expected = weather_unique_id(entry.entry_id, entry.data[CONF_LOCATION])
+    prefix = f"{entry.entry_id}_weather_"
+    for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if (
+            reg_entry.domain == Platform.WEATHER
+            and reg_entry.unique_id.startswith(prefix)
+            and reg_entry.unique_id != expected
+            and not registry.async_get_entity_id(Platform.WEATHER, DOMAIN, expected)
+        ):
+            LOGGER.debug("Migrating %s unique_id to %s", reg_entry.entity_id, expected)
+            registry.async_update_entity(reg_entry.entity_id, new_unique_id=expected)
+
+
+def _async_remove_legacy_weather_device(
+    hass: HomeAssistant, entry: IdokepConfigEntry
+) -> None:
+    """Remove the per-location device older versions created for the weather entity."""
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+    for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
+        if any(
+            domain == DOMAIN and ident.startswith(f"{entry.entry_id}_")
+            for domain, ident in device.identifiers
+        ) and not er.async_entries_for_device(
+            entity_registry, device.id, include_disabled_entities=True
+        ):
+            device_registry.async_remove_device(device.id)

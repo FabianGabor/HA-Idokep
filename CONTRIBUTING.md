@@ -44,7 +44,7 @@ People *love* thorough bug reports. I'm not even kidding.
 
 ## Use a Consistent Coding Style
 
-Use [black](https://github.com/ambv/black) to make sure the code follows the style.
+Use [ruff](https://docs.astral.sh/ruff/) (`make format`) to format and lint the code. The configuration is in `.ruff.toml`.
 
 ## Test your code modification
 
@@ -55,6 +55,10 @@ if you use Visual Studio Code. With this container you will have a stand alone
 Home Assistant instance running and already configured with the included
 [`configuration.yaml`](./config/configuration.yaml)
 file.
+
+## Tests
+
+The tests use [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component). Install it with `make install` (Python 3.14). The parser tests run against saved idokep.hu pages in `tests/fixtures`. If Időkép changes its markup, refresh those pages and update the expectations.
 
 ## License
 

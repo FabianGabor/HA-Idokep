@@ -5,23 +5,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
-    from homeassistant.loader import Integration
+from homeassistant.config_entries import ConfigEntry
 
+if TYPE_CHECKING:
     from .api import IdokepApiClient
     from .coordinator import IdokepDataUpdateCoordinator
 
 
-@dataclass
+@dataclass(slots=True)
 class IdokepData:
-    """Data for the Idokep integration."""
+    """Runtime data for an Időkép config entry."""
 
     client: IdokepApiClient
     coordinator: IdokepDataUpdateCoordinator
-    integration: Integration
 
 
-# Type alias for config entry with IdokepData
-if TYPE_CHECKING:
-    IdokepConfigEntry = ConfigEntry[IdokepData]
+type IdokepConfigEntry = ConfigEntry[IdokepData]

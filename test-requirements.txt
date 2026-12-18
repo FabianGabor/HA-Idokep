@@ -1,17 +1,5 @@
-# Pytest configuration and test requirements
-pytest>=7.0.0
-pytest-asyncio>=0.21.0
-pytest-cov>=4.0.0
-pytest-mock>=3.10.0
-
-# Code quality tools
-pylint>=3.0.0
-pylint-per-file-ignores>=1.4.0
-
-# Nox for test automation
-nox>=2023.4.22
-
-# Dependencies for API client testing (lightweight)
-aiohttp>=3.8.0
-beautifulsoup4>=4.11.0
-pycares>=4.4.0
+# Pins homeassistant to the same release as requirements.txt.
+pytest-homeassistant-custom-component==0.13.375
+pytest-cov==7.1.0
+mypy==2.5.0
+ruff==0.17.8

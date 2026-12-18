@@ -1,6 +1,6 @@
 # The contents of this file is based on https://github.com/home-assistant/core/blob/dev/pyproject.toml
 
-target-version = "py313"
+target-version = "py314"
 
 [lint]
 select = [
@@ -16,10 +16,12 @@ ignore = [
     "EXE001", # Shebang is present but file is not executable
     "EXE002", # The file is executable but no shebang is present
     "PLR0914", # Too many local variables
+    "CPY001", # No copyright header required
 ]
 
 [lint.per-file-ignores]
-"tests/*" = ["S101", "SLF001", "PLR2004", "EXE001", "E501"]  # Allow assert, private access, magic values, shebang, and long HTML fixture strings in tests
+# Tests: asserts, private access, magic values, HTML strings, fixtures used for side effects.
+"tests/*" = ["S101", "SLF001", "PLR2004", "E501", "ARG001", "TC001", "TC002", "TC003"]
 "check.py" = ["T201", "S603", "BLE001", "PLR0912", "PLR0915"]  # Allow prints, subprocess, broad exceptions, and complexity in test runner
 "fast_test.py" = ["T201", "S603", "BLE001", "PLR0912", "PLR0915"]  # Allow prints, subprocess, broad exceptions, and complexity in test runner
 "run_tests.py" = ["T201", "S603", "BLE001", "PLR0912", "PLR0915"]  # Allow prints, subprocess, broad exceptions, and complexity in test runner

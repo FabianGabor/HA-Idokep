@@ -1,4 +1,4 @@
-"""Switch platform for idokep."""
+"""Switch platform for idokep (legacy entity kept for backward compatibility)."""
 
 from __future__ import annotations
 
@@ -10,70 +10,56 @@ from .entity import IdokepEntity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
     from .coordinator import IdokepDataUpdateCoordinator
     from .data import IdokepConfigEntry
 
-ENTITY_DESCRIPTIONS = (
-    SwitchEntityDescription(
-        key="idokep",
-        name="Integration Switch",
-        icon="mdi:format-quote-close",
-    ),
+PARALLEL_UPDATES = 0
+
+# Older versions created this entity without a unique_id, so its entity_id was
+# derived from the name alone. Suggesting it keeps automations working.
+LEGACY_ENTITY_ID = "switch.integration_switch"
+
+LEGACY_SWITCH_DESCRIPTION = SwitchEntityDescription(
+    key="idokep",
+    translation_key="idokep",
 )
 
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
+    hass: HomeAssistant,  # noqa: ARG001
     entry: IdokepConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the switch platform."""
     async_add_entities(
-        IdokepSwitch(
-            coordinator=entry.runtime_data.coordinator,
-            entity_description=entity_description,
-        )
-        for entity_description in ENTITY_DESCRIPTIONS
+        [IdokepSwitch(entry.runtime_data.coordinator, LEGACY_SWITCH_DESCRIPTION)]
     )
 
 
 class IdokepSwitch(IdokepEntity, SwitchEntity):
-    """idokep switch class."""
+    """Legacy switch: always off, toggling it requests a data refresh."""
+
+    _attr_is_on = False
 
     def __init__(
         self,
         coordinator: IdokepDataUpdateCoordinator,
         entity_description: SwitchEntityDescription,
     ) -> None:
-        """Initialize the switch class."""
+        """Initialize the switch."""
         super().__init__(coordinator)
         self.entity_description = entity_description
+        self._attr_unique_id = (
+            f"{coordinator.config_entry.entry_id}_{entity_description.key}"
+        )
+        self.entity_id = LEGACY_ENTITY_ID
 
-    @property
-    def is_on(self) -> bool:
-        """Return true if the switch is on."""
-        return self.coordinator.data.get("title", "") == "foo"
-
-    def turn_on(self, **_: Any) -> None:
-        """Turn on the switch (sync version)."""
-        # This method is abstract in ToggleEntity but deprecated
-        # SwitchEntity should use async_turn_on instead
-        raise NotImplementedError
-
-    def turn_off(self, **_: Any) -> None:
-        """Turn off the switch (sync version)."""
-        # This method is abstract in ToggleEntity but deprecated
-        # SwitchEntity should use async_turn_off instead
-        raise NotImplementedError
-
-    async def async_turn_on(self, **_: Any) -> None:
-        """Turn on the switch."""
-        # For now, just request a refresh as this is a demo switch
+    async def async_turn_on(self, **kwargs: Any) -> None:  # noqa: ARG002
+        """Request a data refresh."""
         await self.coordinator.async_request_refresh()
 
-    async def async_turn_off(self, **_: Any) -> None:
-        """Turn off the switch."""
-        # For now, just request a refresh as this is a demo switch
+    async def async_turn_off(self, **kwargs: Any) -> None:  # noqa: ARG002
+        """Request a data refresh."""
         await self.coordinator.async_request_refresh()

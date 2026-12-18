@@ -1,63 +1,118 @@
 {
-    "config": {
-        "step": {
-            "user": {
-                "description": "Enter your Időkép credentials. For help, see the documentation on GitHub.",
-                "data": {
-                    "username": "Username",
-                    "password": "Password"
-                }
-            }
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add an Időkép location",
+        "description": "Enter a Hungarian settlement as it appears on idokep.hu (for example Budapest or Győr).",
+        "data": {
+          "location": "Location"
         },
-        "error": {
-            "auth": "Username/Password is wrong.",
-            "connection": "Unable to connect to the server.",
-            "unknown": "Unknown error occurred."
-        },
-        "abort": {
-            "already_configured": "This entry is already configured."
+        "data_description": {
+          "location": "Settlement name used in the idokep.hu URL, e.g. https://www.idokep.hu/idojaras/Győr. Accents are allowed."
         }
+      },
+      "reconfigure": {
+        "title": "Change the Időkép location",
+        "description": "Your entities are kept; only the location they report on changes.",
+        "data": {
+          "location": "Location"
+        },
+        "data_description": {
+          "location": "Settlement name used in the idokep.hu URL, e.g. https://www.idokep.hu/idojaras/Győr. Accents are allowed."
+        }
+      }
     },
-    "entity": {
-        "sensor": {
-            "temperature": {
-                "name": "Temperature"
-            },
-            "condition": {
-                "name": "Weather Condition"
-            },
-            "condition_hu": {
-                "name": "Weather Condition (Hungarian)"
-            },
-            "sunrise": {
-                "name": "Sunrise"
-            },
-            "sunset": {
-                "name": "Sunset"
-            },
-            "short_forecast": {
-                "name": "Short Forecast"
-            }
-        },
-        "binary_sensor": {
-            "idokep_connectivity": {
-                "name": "Időkép Connectivity"
-            },
-            "storm_expected_1h": {
-                "name": "Storm Expected in Next Hour"
-            },
-            "weather_alert": {
-                "name": "Weather Alert"
-            },
-            "alert_yellow": {
-                "name": "Yellow Weather Alert"
-            },
-            "alert_orange": {
-                "name": "Orange Weather Alert"
-            },
-            "alert_red": {
-                "name": "Red Weather Alert"
-            }
-        }
+    "error": {
+      "cannot_connect": "Could not reach idokep.hu. Check your internet connection and try again.",
+      "invalid_location": "Időkép does not know this location. Check the spelling on idokep.hu.",
+      "unknown": "Unexpected error, see the Home Assistant log for details."
+    },
+    "abort": {
+      "already_configured": "This location is already configured.",
+      "reconfigure_successful": "The location was changed successfully."
     }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperature"
+      },
+      "condition": {
+        "name": "Weather condition",
+        "state": {
+          "cloudy": "Cloudy",
+          "exceptional": "Exceptional",
+          "fog": "Fog",
+          "hail": "Hail",
+          "lightning": "Lightning",
+          "lightning-rainy": "Lightning, rainy",
+          "partlycloudy": "Partly cloudy",
+          "pouring": "Pouring",
+          "rainy": "Rainy",
+          "snowy": "Snowy",
+          "snowy-rainy": "Snowy, rainy",
+          "sunny": "Sunny",
+          "windy": "Windy"
+        }
+      },
+      "condition_hu": {
+        "name": "Weather condition (Hungarian)"
+      },
+      "sunrise": {
+        "name": "Sunrise"
+      },
+      "sunset": {
+        "name": "Sunset"
+      },
+      "short_forecast": {
+        "name": "Short forecast"
+      }
+    },
+    "binary_sensor": {
+      "idokep_connectivity": {
+        "name": "Időkép connectivity"
+      },
+      "storm_expected_1h": {
+        "name": "Storm expected in next hour"
+      },
+      "weather_alert": {
+        "name": "Weather alert"
+      },
+      "alert_yellow": {
+        "name": "Yellow weather alert"
+      },
+      "alert_orange": {
+        "name": "Orange weather alert"
+      },
+      "alert_red": {
+        "name": "Red weather alert"
+      }
+    },
+    "switch": {
+      "idokep": {
+        "name": "Integration Switch"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Could not reach idokep.hu for {location}: {error}"
+    },
+    "rate_limited": {
+      "message": "idokep.hu is rate limiting requests for {location}, backing off"
+    },
+    "parse_error": {
+      "message": "The idokep.hu page for {location} could not be parsed"
+    }
+  },
+  "issues": {
+    "parse_error": {
+      "title": "Időkép data cannot be read for {location}",
+      "description": "The idokep.hu page for {location} has repeatedly failed to parse. The site layout has probably changed. Update the integration or report the problem on GitHub; this issue clears itself once data can be read again."
+    },
+    "location_not_found": {
+      "title": "Időkép does not know the location {location}",
+      "description": "idokep.hu returned data for {resolved} instead of {location}, so your entities show the wrong place. Reconfigure the integration entry with a valid settlement name; this issue clears itself once the location is recognised."
+    }
+  }
 }
