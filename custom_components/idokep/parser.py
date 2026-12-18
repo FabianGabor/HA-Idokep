@@ -324,7 +324,7 @@ def _hourly_precipitation(card: Tag) -> float | None:
     texts = [container.get_text(" ", strip=True)]
     texts += [
         value
-        for el in container.find_all(attrs={"data-bs-content": True})
+        for el in container.find_all(None, attrs={"data-bs-content": True})
         if isinstance(el, Tag) and (value := _attr(el, "data-bs-content"))
     ]
     return next((mm for text in texts if (mm := _mm(text)) is not None), None)
