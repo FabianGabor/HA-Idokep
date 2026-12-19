@@ -34,9 +34,7 @@ rules:
   # Silver
   action-exceptions:
     status: exempt
-    comment: >-
-      No service actions. The only entity actions are the legacy switch's
-      turn_on/turn_off, which just schedule a coordinator refresh and cannot fail.
+    comment: No service actions and only read-only entity platforms.
   config-entry-unloading: done
   docs-configuration-parameters:
     status: exempt

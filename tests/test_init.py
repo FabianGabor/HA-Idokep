@@ -31,6 +31,7 @@ async def test_setup_and_unload(
     assert entry.state is ConfigEntryState.LOADED
     assert mock_get_page.await_count == 3
     assert entry.runtime_data.coordinator.data["temperature"] == 7
+    assert hass.states.get("switch.integration_switch") is None
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

@@ -87,11 +87,6 @@
       "alert_red": {
         "name": "Piros időjárási riasztás"
       }
-    },
-    "switch": {
-      "idokep": {
-        "name": "Integrációs kapcsoló"
-      }
     }
   },
   "exceptions": {

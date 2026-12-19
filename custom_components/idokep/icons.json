@@ -36,11 +36,6 @@
       "alert_red": {
         "default": "mdi:alert-octagon"
       }
-    },
-    "switch": {
-      "idokep": {
-        "default": "mdi:format-quote-close"
-      }
     }
   }
 }

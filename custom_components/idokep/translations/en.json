@@ -87,11 +87,6 @@
       "alert_red": {
         "name": "Red weather alert"
       }
-    },
-    "switch": {
-      "idokep": {
-        "name": "Integration Switch"
-      }
     }
   },
   "exceptions": {

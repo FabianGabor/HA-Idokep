@@ -74,12 +74,6 @@ További attribútumok: `precipitation` (a mai napra várt csapadék, mm), `prec
 | Storm expected in next hour | Zivatar várható a következő órában |
 | Időkép connectivity | Diagnosztikai szenzor: sikeres volt-e az utolsó frissítés |
 
-### Kapcsoló
-
-| Entitás | Leírás |
-|---|---|
-| `switch.integration_switch` | Korábbi verziókból megtartott kapcsoló, hogy a rá hivatkozó automatizálások ne romoljanak el. Mindig kikapcsolt állapotú; be- vagy kikapcsolása csak egy adatfrissítést kér. |
-
 A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHER_ALERTS.md](WEATHER_ALERTS.md) fájlban olvashatsz.
 
 ## Adatfrissítés
@@ -173,9 +167,8 @@ logger:
 
 ## Frissítés korábbi verzióról
 
-- Az entitásazonosítók és a beállítások megmaradnak.
+- A megmaradó entitások azonosítói és a beállítások megmaradnak.
 - A korábban külön eszközön lévő időjárás entitás átkerül a helyszín fő „Időkép” eszközére; az üres régi eszköz törlődik.
-- A korábbi „Integration Switch” kapcsoló megmarad `switch.integration_switch` azonosítóval (több helyszínnél `_2`, `_3` stb. utótaggal). Mostantól egyedi azonosítója is van, így a felületen átnevezhető vagy letiltható.
 - Az időjárás entitás `temperature`, `temperature_unit` és `precipitation_unit` extra attribútumai megszűntek; ezek a szabványos attribútumokban érhetők el.
 - A `precipitation` attribútum mostantól a mai napra várt csapadék. Az óránkénti csapadék csak akkor szerepel, ha az oldal ténylegesen mm értéket közöl.
 
