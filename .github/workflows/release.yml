@@ -64,7 +64,7 @@ jobs:
         run: python -m pytest
 
       - name: Hassfest-ellenőrzés
-        uses: home-assistant/actions/hassfest@55b4a5d23e09d627c2773c2ef82afa98904d65b4 # master
+        uses: home-assistant/actions/hassfest@f6f29a7ee3fa0eccadf3620a7b9ee00ab54ec03b # master
 
       - name: HACS-ellenőrzés
         uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
