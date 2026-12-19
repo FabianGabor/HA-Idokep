@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<title>Budapest időjárás - Időkép</title>
+</head>
+<body>
+<div class="position-relative">
+<div class="container-fluid sideScroll60sFinite position-relative panoContainer" id="panoContainer">
+<div class="position-absolute color-frosty text-center m-0 p-0 panoAdDisclaimer">HIRDETÉS</div>
+<div class="goToTop position-absolute color-frosty scroller">
+<i class="fa fa-chevron-down fa-2x fa-fw"></i>
+</div>
+</div>
+</div> <div class="headerBackgroundOuter" id="top">
+<div class="overflow-hidden headerBackground erosen_felhos_ejszaka" id="headerBg"></div>
+</div>
+<div class="position-relative IKTAG-AA" id="topNavigation">
+<div class="container d-none d-lg-block topMargin" id="desktopMenuContainerB">
+</div>
+<div class="container d-none d-lg-block topNavigationContainer" id="desktopMenuContainerC">
+<div class="bottomDtTopNavigationPane background identityBlue t10 pt-2 pb-2">
+<div class="flex-column align-self-start">
+<div class="d-grid gap-0 justify-content-start">
+<div><span class="currentLocationLabel">Jelenlegi település:</span></div>
+<button class="btn btn-outline-primary location-selector darkfix" data-bs-target="#locationSelectorModal" data-bs-toggle="modal">
+<i class="fas fa-location-arrow"></i>
+<span class="d-inline d-xxl-none" id="currentCityMobile">Budapest</span>
+<span class="d-none d-xxl-inline" id="currentCity"> Budapest</span>
+</button>
+</div>
+</div>
+<div class="bottomDtTopNavigationPaneRightCol">
+</div>
+</div>
+</div>
+<div class="background identityBlue container pe-0 ps-0 sticky-top d-block d-lg-none text-end" id="mobileNavigationContainer" style="padding-top: -100px;">
+</div>
+<div class="container position-relative siteMainOuter">
+<div class="d-flex">
+<div class="leftColumn">
+<div class="d-block d-lg-none pb-2">
+<button class="btn btn-outline-primary location-selector" data-bs-target="#locationSelectorModal" data-bs-toggle="modal">
+<i class="fas fa-location-arrow"></i> Budapest				</button>
+</div>
+<div class="w-100">
+<h2 class="visually-hidden">Időjárás</h2>
+<div class="d-flex justify-content-start flex-wrap align-items-start">
+<div class="shortWeatherTitle pe-1">Végre felszakadozhat a felhőzet</div>
+</div>
+<div class="w-100">
+<div class="weatherNowContainer pt-3 pt-md-0">
+<div class="pt-2 weatherNowLeft">
+<div class="weatherIconTextLockup">
+<div class="current-weather-title">Jelenleg</div>
+<div class="current-weather">Erősen felhős</div>
+<div class="current-weather-lockup">
+<div class="leftSide">
+<div class="current-weather-icon text-end text-md-start">
+<div class="absForecastIconContainer storyCircle story" data-bs-target="#storyOffcanvas" data-bs-toggle="offcanvas">
+<div class="forecastIconContainer">
+</div>
+<img alt="Erősen felhős" class="ik forecast-bigicon" fetchpriority="high" src="/assets/forecastIcons/323.svg"/>
+</div>
+</div>
+</div>
+<div class="rightSide">
+<div class="row h-100">
+<div class="col-12 my-auto">
+<div class="ik current-temperature">7℃
+							</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="shortCurrentWeatherText">
+<div class="scTextDescription">
+				Melegfronti tünetek jelentkezhetnek			</div>
+<div class="d-xl-none mobileWeatherDetails">
+<div class="pt-1">
+<img alt="Napkelte" height="17" loading="lazy" src="/assets/icons/sunrise.svg" width="17"/> Napkelte: 7:27				</div>
+<div class="pt-1">
+<img alt="Napnyugta" class="ik small-icon" height="17" loading="lazy" src="/assets/icons/sunset.svg" width="17"/> Napnyugta: 15:53				</div>
+</div>
+<div class="row d-none d-xl-flex pt-2">
+<div class="col-3 col-md-6 col-lg-3">
+<div class="boxedIcon">
+<div class="icon sunrise">
+<img alt="Napkelte" height="20" loading="lazy" src="/assets/icons/sunrise.svg" width="20"/><br/>
+							7:27						</div>
+</div>
+</div>
+<div class="col-3 col-md-6 col-lg-3">
+<div class="boxedIcon">
+<div class="icon sunset">
+<img alt="Napnyugta" class="ik small-icon" height="20" loading="lazy" src="/assets/icons/sunset.svg" width="20"/><br/>
+							15:53						</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-2 weatherNowRight">
+<div class="pb-2" data-simplssebar="init" id="hourlyForecastRight">
+<div class="mb-2">
+<div class="hourly-forecast-header-container">
+<div class="hourly-forecast-header today">ma</div><div class="hourly-forecast-header"></div><div class="hourly-forecast-header tomorrow"></div><div class="hourly-forecast-header"></div><div class="hourly-forecast-header"></div><div class="hourly-forecast-header"></div><div class="hourly-forecast-header"></div><div class="hourly-forecast-header"></div>
+</div>
+<div class="hourly-forecast-header-ln"></div>
+<div class="ik hourly-forecast-card-container">
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">18:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="borult" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="borult" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/330.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 7°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    7
+                                                </div>
+</a>
+</div>
+</div>
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">21:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="borult" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="borult" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/330.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 6°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    6
+                                                </div>
+</a>
+</div>
+</div>
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">0:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="borult" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="borult" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/330.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 5°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    5
+                                                </div>
+</a>
+</div>
+</div>
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">3:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="borult" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="borult" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/330.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 5°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    5
+                                                </div>
+</a>
+</div>
+</div>
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">6:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="borult" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="borult" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/330.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 6°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    6
+                                                </div>
+</a>
+</div>
+</div>
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">9:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="derült" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="derült" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/010.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 7°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    7
+                                                </div>
+</a>
+</div>
+</div>
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">12:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="borult" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="borult" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/030.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 10°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    10
+                                                </div>
+</a>
+</div>
+</div>
+<div class="ik hourly-forecast-card">
+<div class="ik hourly-forecast-hour">15:00</div>
+<div class="ik forecast-icon-container">
+<a class="ik d-block w-100 interact" data-bs-content="borult" data-bs-placement="bottom" data-bs-toggle="popover" data-bs-trigger="focus" tabindex="0">
+<img alt="borult" class="ik forecast-icon" fetchpriority="high" height="45" src="/assets/forecastIcons/030.svg" width="45"/>
+</a>
+</div>
+<div class="ik temp-circle-container">
+<a class="ik interact d-block" data-bs-content="Várható hőmérséklet: 11°C" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0">
+<div class="ik temperature-circled flex-v-m mx-auto">
+                                                    11
+                                                </div>
+</a>
+</div>
+</div> </div>
+</div>
+</div>
+<div class="text-end pt-2 pb-2">
+<a class="more-link" href="/elorejelzes/Budapest">Részletes
+				előrejelzés</a>
+</div>
+</div>
+</div>
+<div class="row ik content-fill pt-3 d-block d-sm-none">
+<div class="col-12 col-md-12 offset-lg-1 offset-xl-0 col-lg-10 col-xl-8 ik pt-20">
+<div class="d-flex align-items-center">
+<div class="m-auto pb-1">
+<div id="idokep_nyito_mobil_1"></div> </div>
+</div>
+<div class="ik info-small text-center">Hirdetés</div>
+</div>
+</div>
+<div class="weatherDailyForecast pb-2 mb-2 mb-xl-0 sidescroll" id="dailyForecastContainer">
+<div class="ik daily-forecast-container">
+<div class="ik mitVegyekFelBox">
+<div class="ik mit-vegyek-fel-text">
+<span class="ik mit-vegyek-fel-header">Mit vegyek fel ma?</span>
+<span class="ik what-to-wear">Meleg, réteges ruhát</span>
+</div>
+<div class="ik haute-couture">
+<div aria-label="Animáció lejátszása" class="ik wtw-still position-relative" data-wtw-mp4="/assets/whatToWear/202504/lany_barnakabat.mp4" data-wtw-webm="/assets/whatToWear/202504/lany_barnakabat_trans.webm" role="button" style="cursor: pointer;" tabindex="0">
+<img alt="Meleg, réteges ruhát" class="img-fluid w-100 d-block" height="1050" onerror='this.onerror=null;this.src="/assets/whatToWear/202504/lany_barnakabat_nagy.png";' src="/assets/whatToWear/202504/lany_barnakabat_nagy.webp" style="object-fit: contain;" width="494"/>
+</div>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">18</span>
+<span class="ik dfDay">P</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/023.svg' alt='erősen felhős'&gt;erősen felhős
+                    &lt;/div&gt;
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/alertIcons/kod.png' alt='veszély'&gt;Köd
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Péntek&lt;br&gt;2026. december 18."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/023.svg"/><img alt="veszély" class="ik forecast-alert-icon" fetchpriority="high" src="/assets/alertIcons/kod.png"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 57px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;19,2°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Letenye (1989)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">9</a>
+</div>
+<div class="ik min" style="top: 165px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-23,9°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Kecskemét (belterület)
+ (1963)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">2</a>
+</div></div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="Ajándékozz élményt!&lt;br/&gt;(hirdetés)&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="https://www.eventim.hu/campaign/karacsonyi-ajanlatok?utm_source=idokep_ikon_2026&amp;utm_medium=Karacsony_ikon&amp;utm_campaign=idokep2026" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/tex_karacsony.png"/></a>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum vacation">19</span>
+<span class="ik dfDay vacation">Sz</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/042.svg' alt='gyenge eső'&gt;gyenge eső
+                    &lt;/div&gt;
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/alertIcons/szeles_nap.png' alt='veszély'&gt;Szeles nap
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Szombat&lt;br&gt;2026. december 19."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/042.svg"/><img alt="veszély" class="ik forecast-alert-icon" fetchpriority="high" src="/assets/alertIcons/szeles_nap.png"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 26px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;21,0°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Kapuvár (Hövej) (1989)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">11</a>
+</div>
+<div class="ik min" style="top: 119px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-24,0°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Lenti
+ (1963)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">5</a>
+</div></div>
+<div class="ik rainlevel-container">
+<a class="ik interact d-block" data-bs-content="Elszórtan" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Csapadék">
+<span class="ik mm">.</span>
+<div class="ik rainlevel blue" style="height: 3px;"></div>
+</a>
+</div>
+<div class="ik dailyBadge">
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum vacation">20</span>
+<span class="ik dfDay vacation">V</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/081.svg' alt='zápor'&gt;zápor
+                    &lt;/div&gt;
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/alertIcons/szeles_nap.png' alt='veszély'&gt;Szeles nap
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Vasárnap&lt;br&gt;2026. december 20."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/081.svg"/><img alt="veszély" class="ik forecast-alert-icon" fetchpriority="high" src="/assets/alertIcons/szeles_nap.png"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 10px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;17,0°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Sellye (2019)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">12</a>
+</div>
+<div class="ik min" style="top: 88px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-22,6°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Szerep
+ (1933)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">7</a>
+</div></div>
+<div class="ik rainlevel-container">
+<a class="ik interact d-block" data-bs-content="Elszórtan" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Csapadék">
+<span class="ik mm">.</span>
+<div class="ik rainlevel blue" style="height: 3px;"></div>
+</a>
+</div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="Aranyvasárnap&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="#" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/advent4.png"/></a>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">21</span>
+<span class="ik dfDay">H</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/043.svg' alt='eső'&gt;eső
+                    &lt;/div&gt;
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/alertIcons/hidegfront_fejfajas.png' alt='veszély'&gt;Hidegfront
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Hétfő&lt;br&gt;2026. december 21."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/043.svg"/><img alt="veszély" class="ik forecast-alert-icon" fetchpriority="high" src="/assets/alertIcons/hidegfront_fejfajas.png"/></a>
+</div>
+<div class="ik min-max-container"><div class="ik min-max-close" style="top: 26px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;18,6°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Körmend (1989)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">11</a>
+<a>10</a>
+</div></div>
+<div class="ik rainlevel-container">
+<a class="ik interact d-block" data-bs-content="8 mm" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Csapadék">
+<span class="ik mm">8 mm</span>
+<div class="ik rainlevel blue" style="height: 12px;"></div>
+</a>
+</div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="A legrövidebb nappal&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="#" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/ora.png"/></a>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">22</span>
+<span class="ik dfDay">K</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/081.svg' alt='zápor'&gt;zápor
+                    &lt;/div&gt;
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/alertIcons/szeles_nap.png' alt='veszély'&gt;Szeles nap
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Kedd&lt;br&gt;2026. december 22."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/081.svg"/><img alt="veszély" class="ik forecast-alert-icon" fetchpriority="high" src="/assets/alertIcons/szeles_nap.png"/></a>
+</div>
+<div class="ik min-max-container"><div class="ik min-max-close" style="top: 57px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;17,1°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Letenye (1989)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">9</a>
+<a>8</a>
+</div></div>
+<div class="ik rainlevel-container">
+<a class="ik interact d-block" data-bs-content="2 mm" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Csapadék">
+<span class="ik mm">2 mm</span>
+<div class="ik rainlevel blue" style="height: 5px;"></div>
+</a>
+</div>
+<div class="ik dailyBadge">
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">23</span>
+<span class="ik dfDay">Sz</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/023.svg' alt='erősen felhős'&gt;erősen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Szerda&lt;br&gt;2026. december 23."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/023.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 57px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;18,5°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Sellye (2009)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">9</a>
+</div>
+<div class="ik min" style="top: 103px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-24,2°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Szerep
+ (1933)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">6</a>
+</div></div>
+<div class="ik dailyBadge">
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum vacation">24</span>
+<span class="ik dfDay vacation">Cs</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/022.svg' alt='közepesen felhős'&gt;közepesen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Csütörtök&lt;br&gt;2026. december 24."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/022.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 72px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;17,7°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Békéscsaba (1958)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">8</a>
+</div>
+<div class="ik min" style="top: 134px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-26,6°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Putnok
+ (1963)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">4</a>
+</div></div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="Telihold&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="#" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/hold.png"/></a>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum vacation">25</span>
+<span class="ik dfDay vacation">P</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/022.svg' alt='közepesen felhős'&gt;közepesen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Péntek&lt;br&gt;2026. december 25."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/022.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 72px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;21,8°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Sellye (2009)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">8</a>
+</div>
+<div class="ik min" style="top: 150px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-26,1°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Orosháza
+ (2001)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">3</a>
+</div></div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="Karácsony&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="#" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/karacsonyfa.png"/></a>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum vacation">26</span>
+<span class="ik dfDay vacation">Sz</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/023.svg' alt='erősen felhős'&gt;erősen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Szombat&lt;br&gt;2026. december 26."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/023.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 88px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;18,3°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Sellye (2009)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">7</a>
+</div>
+<div class="ik min" style="top: 165px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-28,3°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Zabar
+ (2002)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">2</a>
+</div></div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="Karácsony&lt;br&gt;Népi jóslat: István napon a szép, napos idő&lt;br&gt;száraz nyarat, és jó bort ígér.&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="#" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/karacsonyfa.png"/></a>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum vacation">27</span>
+<span class="ik dfDay vacation">V</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/023.svg' alt='erősen felhős'&gt;erősen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Vasárnap&lt;br&gt;2026. december 27."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/023.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 119px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;15,5°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Békéscsaba (2013)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">5</a>
+</div>
+<div class="ik min" style="top: 165px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-25,2°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Szécsény
+ (1996)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">2</a>
+</div></div>
+<div class="ik dailyBadge">
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">28</span>
+<span class="ik dfDay">H</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/042.svg' alt='gyenge eső'&gt;gyenge eső
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Hétfő&lt;br&gt;2026. december 28."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/042.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 103px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;16,5°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Sopronhorpács (1987)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">6</a>
+</div>
+<div class="ik min" style="top: 165px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-27,7°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Szécsény
+ (1996)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">2</a>
+</div></div>
+<div class="ik dailyBadge">
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">29</span>
+<span class="ik dfDay">K</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/023.svg' alt='erősen felhős'&gt;erősen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Kedd&lt;br&gt;2026. december 29."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/023.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 72px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;19,1°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Somogyszob (1985)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">8</a>
+</div>
+<div class="ik min" style="top: 150px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-24,9°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Zirc
+ (1937)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">3</a>
+</div></div>
+<div class="ik dailyBadge">
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">30</span>
+<span class="ik dfDay">Sz</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/023.svg' alt='erősen felhős'&gt;erősen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Szerda&lt;br&gt;2026. december 30."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/023.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 72px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;16,6°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Kistelek (1987)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">8</a>
+</div>
+<div class="ik min" style="top: 150px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-23,0°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Miskolc
+ (1923)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">3</a>
+</div></div>
+<div class="ik dailyBadge">
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum">31</span>
+<span class="ik dfDay">Cs</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/042.svg' alt='gyenge eső'&gt;gyenge eső
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Csütörtök&lt;br&gt;2026. december 31."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/042.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 88px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;18,0°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Fertőrákos (2021)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">7</a>
+</div>
+<div class="ik min" style="top: 150px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-26,0°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Miskolc
+ (1923)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">3</a>
+</div></div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="Szilveszter&lt;br&gt;Népi jóslat: Az éjjel ragyogó csillagok&lt;br&gt;szép nyarat, bő termést hoznak.&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="#" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/pezsgo.png"/></a>
+</div>
+</div>
+<div class="ik dailyForecastCol">
+<div class="ik dfColHeader">
+<span class="ik dfDayNum vacation">1</span>
+<span class="ik dfDay vacation">P</span>
+</div>
+<div class="ik dfIconAlert">
+<a class="ik d-block w-100 ik interact" data-bs-content="
+                    &lt;div class='ik fc-line'&gt;
+                        &lt;img class='ik popover-icon' src='/assets/forecastIcons/023.svg' alt='erősen felhős'&gt;erősen felhős
+                    &lt;/div&gt;" data-bs-placement="bottom" data-bs-toggle="popover" tabindex="0" title="Péntek&lt;br&gt;2027. január 1."><img alt="figyelmeztetés" class="ik forecast-icon" fetchpriority="high" src="/assets/forecastIcons/023.svg"/></a>
+</div>
+<div class="ik min-max-container">
+<div class="ik max" style="top: 88px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;18,9°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Sellye (2023)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">7</a>
+</div>
+<div class="ik min" style="top: 165px;">
+<a class="w-100 d-block ik interact nofous" data-bs-content="
+				&lt;div class='ik min-max-line'&gt;
+				    Napi rekord:&lt;br&gt;
+					&lt;span class='ik daily-record-temp'&gt;-24,2°C&lt;/span&gt;
+					&lt;span class='ik daily-record-location'&gt;Lenti
+ (1969)&lt;/span&gt;
+				&lt;/div&gt;" data-bs-placement="right" data-bs-toggle="popover" tabindex="0">2</a>
+</div></div>
+<div class="ik dailyBadge">
+<a class="d-block" data-bs-content="Újévi népi jóslat:&lt;br&gt;Ha újév napján csillagos az ég, rövid lesz a tél,&lt;br&gt;ha piros a hajnal, szeles lesz az esztendő.&lt;br&gt;" data-bs-placement="top" data-bs-toggle="popover" href="https://www.idokep.hu/hirek/nepi-joslatok#01.01" rel="sponsored" tabindex="0" target="_blank" title=""><img alt="jeles nap" src="https://www.idokep.hu/images/nagyelore/jelesnap/nepi.png"/></a>
+</div>
+</div>
+</div>
+</div><div class="text-end pb-2">
+<a class="more-link" href="/30napos/Budapest">30 napos
+		előrejelzés</a>
+</div>
+<div class="row pt-3 d-none d-md-block">
+<div class="col-12">
+<div class="ik decor-border"></div>
+</div>
+</div>
+<div class="ik lockup-container d-none d-md-block">
+<div class="ik video-630 pt-20">
+<div class="text-center ik xad4 flex-v-m">
+<div id="idokep_nyito_600x360"></div> </div>
+</div>
+</div>
+<div class="ik info-small text-center d-none d-md-block">Hirdetés</div>
+<span class="header d-none d-md-block mt-5 mb-2">Még több jelenlegi időjárás</span>
+<div class="row d-none d-md-block">
+<div class="col-12">
+<div class="ik weatherpager-content tab-content" id="nav-tabContent">
+<div aria-labelledby="ik-cur-weather-nav-idokep" class="tab-pane show active" id="ik-cur-weather-nav-idokep" role="tabpanel">
+<div class="idokepMap-terkep-zoom rounded-bottom position-relative">
+<div id="idokepMapUpdated"></div>
+<img alt="Időkép" class="user-select-none pe-none" height="53" id="idokepMapLogotype" loading="lazy" src="/assets/wordmark+logo/white/idokep_wordmark_logo_lockup_revD-white.svg" width="150"/>
+<div class="rounded-bottom" data-src="/terkep/hu/idokep_data.json" id="idokepMapMapCanvas">
+<div class="landmarks" style="cursor:pointer;"></div>
+</div>
+</div>
+</div>
+<div aria-labelledby="ik-cur-weather-nav-felhokep" class="tab-pane" id="ik-cur-weather-nav-felhokep" role="tabpanel">
+<a href="/felhokep">
+</a>
+</div>
+<div aria-labelledby="ik-cur-weather-nav-hoterkep" class="tab-pane" id="ik-cur-weather-nav-hoterkep" role="tabpanel">
+<div class="position-relative" id="hoterkepMap-terkep-zoom">
+<div id="hoterkepMapUpdated"></div>
+<img alt="Időkép" class="user-select-none pe-none" height="53" id="hoterkepMapLogotype" loading="lazy" src="/assets/wordmark+logo/white/idokep_wordmark_logo_lockup_revD-white.svg" width="150"/>
+<img class="user-select-none pe-none" height="405" id="hoterkep_skala" loading="lazy" src="/terkep/hu/actual_hom_scale.png?1797611079" width="50"/>
+<div class="rounded-bottom" data-chart-src="/js/automataChart.min.js?1796714111" data-src="/terkep/hu/hoterkep_data.js" data-vizho-src="/terkep/hu/vizho.js" id="heatMapCanvas">
+<img alt="Hőtérkép" class="zoomable" height="600" id="heatMapBackground" loading="lazy" src="/terkep/hu/hom_840x600.jpg?1797611101" width="840"/>
+<div class="landmarks"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="d-md-none">
+<div>
+<span class="header d-block pt-3 pb-3" data-bs-target="#mobileMapsContainer" data-bs-toggle="collapse">Térképek <i class="fa fa-chevron-down"></i> </span>
+</div>
+<div class="collapse show" id="mobileMapsContainer">
+<div>
+<span class="header-smaller d-block pb-1">Időkép</span>
+</div>
+<a href="/idokep">
+</a>
+<a class="more-link text-end d-block" href="/idokep">Tovább az Időkép
+			térképre</a>
+<div>
+<span class="header-smaller d-block pb-1">Hőtérkép</span>
+</div>
+<a href="/hoterkep">
+</a>
+<a class="more-link text-end d-block" href="/hoterkep">Tovább a
+			Hőtérképre</a>
+<div>
+<span class="header-smaller d-block pb-1">Felhőkép</span>
+</div>
+<a href="/felhokep">
+</a>
+<a class="more-link text-end d-block" href="/felhokep">Tovább a
+			Felhőképre</a>
+</div>
+</div>
+<div class="row mt-5 mb-2">
+<div class="col-12">
+<span class="header">Hírek</span>
+</div>
+</div>
+<div class="row g-4" id="leadsRow0">
+<div class="col-12 col-lg-12">
+<a class="ik news-item position-relative" href="/hirek/melegrekordot-donthetunk-vasarnap">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797583983.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">előrejelzés</div> <div class="pill background background frosty color-darkBlue">melegrekord</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="font decorativeO pt-0 mt-0">Melegrekordot dönthetünk vasárnap</h3>
+</div>
+<div class="newsLead">Délnyugaton 18, néhol akár 19 fokot is mutathatnak a hőmérők a legmelegebb kora délutáni órákban.</div>
+</div>
+</a>
+</div>
+<div class="col-12 d-md-none" id="mobileRoadblockSlot"></div>
+</div>
+<div class="row g-4" id="leadsRow1">
+<div class="col-12 col-lg-7">
+<a class="ik news-item position-relative" href="/hirek/animacion-egy-csillagrobbanas-utoelete">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797606253.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background fairytale color-darkBlue"><i class="bi bi-stars"></i> égfürkész</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Szemünk előtt halványult el egy szupernóva</h3>
+</div>
+<div class="newsLead">Több mint két hónapon át követtük egy távoli galaxisban felrobbant csillag fényét, a látványos felfényesedéstől a fokozatos elhalványodásig.</div>
+</div>
+</a>
+</div>
+<div class="col-12 col-lg-5">
+<a class="ik news-item position-relative" href="/hirek/kiadosabb-esovel-fuj-visszavonulot-a-szokatlanul-enyhe-ido-jovo-het-elejen">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797586438.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">előrejelzés</div> <div class="pill background background frosty color-darkBlue"><i class="bi bi-cloud-rain-fill"></i> eső</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Kiadósabb esővel fúj visszavonulót a szokatlanul enyhe idő jövő hét elején</h3>
+</div>
+<div class="newsLead">Főként nyugaton és északon várható sokfelé jelentős mennyiség, egy hullámzó hidegfront érkezik fölénk. Ez a front lehűlést ugyan hoz, de télies fordulatot nem.</div>
+</div>
+</a>
+</div>
+</div>
+<div class="row g-4" id="leadsRow2">
+<div class="col-12 col-lg-4">
+<a class="ik news-item position-relative" href="/hirek/a-kovetkezo-napokban-is-nagy-lesz-a-kontraszt">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797427130.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">előrejelzés</div> <div class="pill background background frosty color-darkBlue">kontraszt</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">A következő napokban is nagy lesz a kontraszt</h3>
+</div>
+<div class="newsLead">Északra, északkeletre beragad a hideg, nyirkos levegő, miközben az ország nagy részén kora tavasziasan enyhe idő várható.</div>
+</div>
+</a>
+</div>
+<div class="col-12 col-lg-4">
+<a class="ik news-item position-relative" href="/hirek/makacsul-tartja-magat-a-kod">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797491524.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">időjárás</div> <div class="pill background background frosty color-darkBlue">köd</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Makacsul tartotta magát a köd</h3>
+</div>
+<div class="newsLead">Csütörtökön reggelre a fél országot beborította, és több helyen egész nap velünk maradt.</div>
+</div>
+</a>
+</div>
+<div class="col-12 col-lg-4">
+<a class="ik news-item position-relative" href="/hirek/belopakodott-a-meleg-delnyugaton">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797534974.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">időjárás</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Belopakodott a meleg délnyugaton</h3>
+</div>
+<div class="newsLead">A csütörtöki csúcshőmérsékletekben jókora kontraszt alakult ki, délnyugaton nem volt messze a 15 fok.</div>
+</div>
+</a>
+</div>
+</div>
+<div class="row g-4" id="leadsRow3">
+<div class="col-12 col-lg-7">
+<a class="ik news-item position-relative" href="/hirek/europa-kozepen-izzik-az-anomaliaterkep">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797429560.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">időjárás</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Európa közepén izzik az anomáliatérkép</h3>
+</div>
+<div class="newsLead">A déli, délnyugati áramlással érkező enyhe légtömegek miatt a Kárpát-medencében tér el leginkább a hőmérséklet hétvégén a sokéves átlagtól.</div>
+</div>
+</a>
+</div>
+<div class="col-12 col-lg-5">
+<a class="ik news-item position-relative" href="/hirek/tovabb-csokkent-a-feher-karacsony-eselye">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797179496.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">előrejelzés</div> <div class="pill background background frosty color-darkBlue"><i class="bi bi-tree-fill"></i> karácsony</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Tovább csökkent a fehér karácsony esélye</h3>
+</div>
+<div class="newsLead">Egyre enyhébb légtömegek érkeznek az ünnepi készülődés hajrájában, télies fordulat karácsonyra sem látszik.</div>
+</div>
+</a>
+</div>
+</div>
+<div class="row g-4" id="leadsRow4">
+<div class="col-12">
+<span class="ik topicHead">Mi újság a nagyvilágban?</span>
+</div>
+</div>
+<div class="row g-4" id="leadsRow5">
+<div class="col-12 col-lg-4">
+<a class="ik news-item position-relative" href="/hirek/meghatral-a-tel-europaban">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797335701.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">külföld</div> <div class="pill background background frosty color-darkBlue">tél</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Meghátrál a tél Európában</h3>
+</div>
+<div class="newsLead">Egyre keletebbre szorul a fagyos levegő Európában, és vele együtt a fehér karácsony reménye is sokfelé szertefoszolhat.</div>
+</div>
+</a>
+</div>
+<div class="col-12 col-lg-4">
+<a class="ik news-item position-relative" href="/hirek/bekemenyitett-a-tel-sziberiaban:--50-°c-ala-zuhant-a-homerseklet">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797078132.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">külföld</div> <div class="pill background background frosty color-darkBlue">tél</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Bekeményített a tél Szibériában: -50 fok alá zuhant a hőmérséklet</h3>
+</div>
+<div class="newsLead">A legyengült poláris örvény miatt extrém fagyok tombolnak Ázsia északkeleti részén.</div>
+</div>
+</a>
+</div>
+<div class="col-12 col-lg-4">
+<a class="ik news-item position-relative" href="/hirek/peldatlanul-meleg-novemberen-van-tul-a-fold">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1796997176.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background identityBlue color-frosty">éghajlat</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Példátlanul meleg novemberen van túl a Föld</h3>
+</div>
+<div class="newsLead">Most először fordult elő, hogy egy teljes hónap globális átlaghőmérséklete több mint 2 fokkal meghaladta az iparosodás előtti szintet.</div>
+</div>
+</a>
+</div>
+</div>
+<div class="row g-4" id="leadsRow6">
+<div class="col-12">
+<span class="ik topicHead"><i class="bi-stars"></i> ÉGFÜRKÉSZ</span>
+</div>
+</div>
+<div class="row g-4" id="leadsRow7">
+<div class="col-12 col-lg-6">
+<a class="ik news-item position-relative" href="/hirek/hullocsillagok-szazai-szeltek-at-az-egboltot">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797344892.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background fairytale color-darkBlue"><i class="bi bi-stars"></i> égfürkész</div> <div class="pill background background frosty color-darkBlue">geminidák</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Hullócsillagok százai szelték át az égboltot</h3>
+</div>
+<div class="newsLead">Egészen elképesztő látványt nyújtottak az elmúlt éjszaka a Geminidák. Balmazújvárosi kameránk felvételein 441 meteort sikerült azonosítanunk, melyekből különleges animációt is készítettünk.</div>
+</div>
+</a>
+</div>
+<div class="col-12 col-lg-6">
+<a class="ik news-item position-relative" href="/hirek/tuzgombok-cikaztak-a-felhok-kozott">
+<div class="news-item">
+<div class="news-title-image-lockup">
+<div class="coverImage3-2 rounded">
+<img alt="illusztráció" loading="lazy" src="https://www.idokep.hu/keptar/income/vago/vagas1797264781.jpg"/>
+</div>
+<div class="news-overlay">
+<div class="pill background background fairytale color-darkBlue"><i class="bi bi-stars"></i> égfürkész</div>
+</div>
+</div>
+<div class="newsTitle pt-2">
+<h3 class="pt-0 mt-0">Geminida tűzgömbök cikáztak a felhők között</h3>
+</div>
+<div class="newsLead">Elérkeztünk az év egyik legaktívabb meteorrajának maximumához, az elmúlt éjszaka két látványos tűzgömböt is elcsíptek kameráink.</div>
+</div>
+</a>
+</div>
+</div>
+<div id="frontpageRoadblock">
+<div class="row pt-3 d-block">
+<div class="col-12">
+<div class="ik decor-border"></div>
+</div>
+</div>
+<div class="ik lockup-container d-block">
+<div class="ik pt-20">
+<div class="text-center ik xad4 flex-v-m">
+<div id="idokep_nyito_600x360_2"></div> </div>
+</div>
+</div>
+<div class="ik info-small text-center d-block">Hirdetés</div>
+</div>
+<span class="header d-block pb-1">Népszerű kameráink közül</span>
+<div class="row">
+<div class="col-12">
+</div>
+</div>
+<div class="row g-3">
+<div class="col-12">
+<a class="position-relative" href="/webkamera/kaloznet1">
+<div class="ik camera-image-container">
+<div class="ik camera-image-osd">
+<div class="pill background identityBlue">Gárdony</div>
+<div>
+<div class="ik camera-image-location">Gárdony - Surf camping 2</div>
+</div>
+</div>
+<div class="ik camera-image">
+<img alt="Webkamera kép" class="img-fluid w-100" height="502" src="//cam.idokep.hu/cam/kaloznet1/t885x502.jpg" width="885"/>
+</div>
+</div>
+</a>
+</div>
+</div>
+<div class="row pt-3 g-3">
+<div class="col-md-6 camImgMaxHeight">
+<a href="/webkamera/villam1">
+<div class="ik camera-image-container">
+<div class="ik camera-image-osd">
+<div class="pill background identityBlue">Kozármisleny</div>
+<div>
+<div class="ik camera-image-location">Kozármisleny</div>
+</div>
+</div>
+<div class="ik camera-image">
+<img alt="Webkamera kép" class="img-fluid" height="220" loading="lazy" src="//cam.idokep.hu/cam/villam1/t435x220.jpg" width="435"/>
+</div>
+</div>
+</a>
+</div>
+<div class="col-md-6 camImgMaxHeight">
+<a href="/webkamera/ejszakaitajkep4">
+<div class="ik camera-image-container">
+<div class="ik camera-image-osd">
+<div class="pill background identityBlue">Kaposfő</div>
+<div>
+<div class="ik camera-image-location">Kaposfő - D</div>
+</div>
+</div>
+<div class="ik camera-image">
+<img alt="Webkamera kép" class="img-fluid" height="220" loading="lazy" src="//cam.idokep.hu/cam/ejszakaitajkep4/t435x220.jpg" width="435"/>
+</div>
+</div>
+</a>
+</div>
+<div class="col-md-6 camImgMaxHeight">
+<a href="/webkamera/noszadi">
+<div class="ik camera-image-container">
+<div class="ik camera-image-osd">
+<div class="pill background identityBlue">Vértesszőlős</div>
+<div>
+<div class="ik camera-image-location">Vértesszőlős</div>
+</div>
+</div>
+<div class="ik camera-image">
+<img alt="Webkamera kép" class="img-fluid" height="220" loading="lazy" src="//cam.idokep.hu/cam/noszadi/t435x220.jpg" width="435"/>
+</div>
+</div>
+</a>
+</div>
+<div class="col-md-6 camImgMaxHeight">
+<a href="/webkamera/regec_vara">
+<div class="ik camera-image-container">
+<div class="ik camera-image-osd">
+<div class="pill background identityBlue">Regéc</div>
+<div>
+<div class="ik camera-image-location">Regéc - Vár</div>
+</div>
+</div>
+<div class="ik camera-image">
+<img alt="Webkamera kép" class="img-fluid" height="220" loading="lazy" src="//cam.idokep.hu/cam/regec_vara/t435x220.jpg" width="435"/>
+</div>
+</div>
+</a>
+</div>
+<div class="col-md-6 camImgMaxHeight">
+<a href="/webkamera/sutter2">
+<div class="ik camera-image-container">
+<div class="ik camera-image-osd">
+<div class="pill background identityBlue">Ruzsa</div>
+<div>
+<div class="ik camera-image-location">Ruzsa Község</div>
+</div>
+</div>
+<div class="ik camera-image">
+<img alt="Webkamera kép" class="img-fluid" height="220" loading="lazy" src="//cam.idokep.hu/cam/sutter2/t435x220.jpg" width="435"/>
+</div>
+</div>
+</a>
+</div>
+<div class="col-md-6 camImgMaxHeight">
+<a href="/webkamera/dunavecse">
+<div class="ik camera-image-container">
+<div class="ik camera-image-osd">
+<div class="pill background identityBlue">Dunavecse </div>
+<div>
+<div class="ik camera-image-location">Dunavecse </div>
+</div>
+</div>
+<div class="ik camera-image">
+<img alt="Webkamera kép" class="img-fluid" height="220" loading="lazy" src="//cam.idokep.hu/cam/dunavecse/t435x220.jpg" width="435"/>
+</div>
+</div>
+</a>
+</div>
+</div>
+<div class="text-end pt-2">
+<a class="more-link" href="/webkamera">Tovább a webkamerákhoz</a>
+</div>
+<span class="header d-block pb-1">Legfrissebb képeinkből</span>
+<div class="row">
+<div class="col-12">
+<div class="carousel slide" data-bs-ride="carousel" id="ikNewestPhotosCarousel">
+<div class="carousel-indicators">
+<button aria-current="true" aria-label="0. kép " class="active" data-bs-slide-to="0" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="1. kép " data-bs-slide-to="1" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="2. kép " data-bs-slide-to="2" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="3. kép " data-bs-slide-to="3" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="4. kép " data-bs-slide-to="4" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="5. kép " data-bs-slide-to="5" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="6. kép " data-bs-slide-to="6" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="7. kép " data-bs-slide-to="7" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="8. kép " data-bs-slide-to="8" data-bs-target="#ikNewestPhotosCarousel" type="button"></button><button aria-label="9. kép " data-bs-slide-to="9" data-bs-target="#ikNewestPhotosCarousel" type="button"></button> </div>
+<div class="carousel-inner">
+<div class="carousel-item active">
+<a href="/keptar/album/Friss/kep/1430529" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1430457" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1430384" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1430365" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1430303" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1430278" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1430167" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1429853" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1429721" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div><div class="carousel-item">
+<a href="/keptar/album/Friss/kep/1429639" target="_self">
+<div class="ratio ratio-16x9">
+</div>
+</a>
+</div>
+</div>
+<button class="carousel-control-prev" data-bs-slide="prev" data-bs-target="#ikNewestPhotosCarousel" type="button">
+<span aria-hidden="true" class="fas fa-2x fa-chevron-left"></span>
+<span class="visually-hidden">Előző</span>
+</button>
+<button class="carousel-control-next" data-bs-slide="next" data-bs-target="#ikNewestPhotosCarousel" type="button">
+<span aria-hidden="true" class="fas fa-2x fa-chevron-right"></span>
+<span class="visually-hidden">Következő</span>
+</button>
+</div>
+</div>
+</div>
+<div class="text-end pt-2 pb-4">
+<a class="more-link" href="/keptar">Tovább a Képtárba</a>
+</div>
+</div>
+</div>
+</div>
+<div class="sidebar fp">
+<div class="ik frontpage350OuterLockup">
+<div class="ik frontpage350lockup sticky">
+<div class="mx-auto">
+<div class="posCenter">
+<div id="idokep_nyito_300x250"></div>
+</div>
+</div>
+<div class="adDisclaimer">Hirdetés</div>
+<div class="pt-3 pb-3">
+<span class="header color-darkblue">Fehér lesz a karácsony?</span>
+</div>
+<div>
+<a href="/karacsony">
+</a>
+</div>
+<div class="pt-3">
+<span class="header color-darkblue d-block pt-3 pb-3">Légszennyezettség (szálló por, <small class="font text-lowercase">µg/m<sup>3</sup></small>)</span>
+<div class="pt-3">
+<div class="row pt-3">
+<div class="row mb-2">
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Pécs</div>
+<div class="pill background smogcircle yellow">73</div>
+</div>
+</a>
+</div>
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Putnok</div>
+<div class="pill background smogcircle yellow">58</div>
+</div>
+</a>
+</div></div>
+<div class="row mb-2">
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Kecskemét</div>
+<div class="pill background smogcircle yellow">57</div>
+</div>
+</a>
+</div>
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Budapest</div>
+<div class="pill background smogcircle yellow">56</div>
+</div>
+</a>
+</div></div>
+<div class="row mb-2">
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Vác</div>
+<div class="pill background smogcircle yellow">54</div>
+</div>
+</a>
+</div>
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Sajószentpéter</div>
+<div class="pill background smogcircle yellow">51</div>
+</div>
+</a>
+</div></div>
+<div class="row mb-2">
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Kazincbarcika</div>
+<div class="pill background smogcircle yellow">50</div>
+</div>
+</a>
+</div>
+<div class="col-6">
+<a href="/szmog">
+<div class="nestedPill pollution w-100">
+<div class="title darkOnLight text-noCaseChange font14">Szeged</div>
+<div class="pill background smogcircle lightgreen">44</div>
+</div>
+</a>
+</div></div>
+</div>
+</div>
+</div>
+<div class="text-end pt-2 pb-3">
+<small><a class="more-link" href="/szmog">Tovább a szállópor-térképre</a></small>
+</div>
+</div>
+</div><span class="header color-darkblue d-block pt-3 pb-3">Friss történeteinkből</span>
+<a class="d-block w-50 mx-auto" data-bs-target="#storyOffcanvas" data-bs-toggle="offcanvas" href="#">
+<img alt="Belopakodott a meleg délnyugaton" class="img-fluid w-100 rounded mb-2" loading="lazy" src="/keptar/income/story/story1797535227.jpg"/>
+</a>
+<div class="text-end">
+<small><a class="more-link" data-bs-target="#storyOffcanvas" data-bs-toggle="offcanvas" href="#">Tovább a történetekre</a></small>
+</div><span class="header color-darkblue d-block pt-3 pb-3">Legutóbbi észlelések</span>
+<a class="user-weatherReport-card-link" href="/eszlel/telepules/Budapest+IV.ker+-+%C3%9Ajpest">
+<div class="user-weatherReport-card">
+<div class="weatherReport-userbar">
+<div class="hstack gap-3 w-100">
+<div class="user-weatherReport-username">xabi</div>
+<div class="vr ms-auto"></div>
+<div class="user-weatherReport-timestamp">ma 17:23</div>
+</div>
+</div>
+<div class="row userWeatherReportRow">
+<div class="col-3 text-center"><img alt="eső" height="56" loading="lazy" src="/assets/forecastIcons/323.svg" width="56"/></div>
+<div class="col my-auto">
+<div class="reportLocation">Bp. IV. / Újpest</div>
+<div class="reportSynop">erősen felhős</div>
+</div>
+<div class="col-3 text-end my-auto">
+<img alt="Térkép: Budapest IV.ker - Újpest" class="weatherRiportMinimap" src="/kisterkep.php?varos=Budapest+IV.ker+-+%C3%9Ajpest"/>
+</div>
+</div>
+</div>
+</a>
+<a class="user-weatherReport-card-link" href="/eszlel/telepules/Gy%C3%B6ngy%C3%B6shal%C3%A1sz">
+<div class="user-weatherReport-card">
+<div class="weatherReport-userbar">
+<div class="hstack gap-3 w-100">
+<div class="user-weatherReport-username">realmadrid1982</div>
+<div class="vr ms-auto"></div>
+<div class="user-weatherReport-timestamp">ma 17:21</div>
+</div>
+</div>
+<div class="row userWeatherReportRow">
+<div class="col-3 text-center"><img alt="eső" height="56" loading="lazy" src="/assets/forecastIcons/030.svg" width="56"/></div>
+<div class="col my-auto">
+<div class="reportLocation">Gyöngyöshalász</div>
+<div class="reportSynop">borult</div>
+</div>
+<div class="col-3 text-end my-auto">
+<img alt="Térkép: Gyöngyöshalász" class="weatherRiportMinimap" src="/kisterkep.php?varos=Gy%C3%B6ngy%C3%B6shal%C3%A1sz"/>
+</div>
+</div>
+</div>
+</a>
+<a class="user-weatherReport-card-link" href="/eszlel/telepules/S%C3%A1ta">
+<div class="user-weatherReport-card">
+<div class="weatherReport-userbar">
+<div class="hstack gap-3 w-100">
+<div class="user-weatherReport-username">veszpirelli</div>
+<div class="vr ms-auto"></div>
+<div class="user-weatherReport-timestamp">ma 17:19</div>
+</div>
+</div>
+<div class="row userWeatherReportRow">
+<div class="col-3 text-center"><img alt="eső" height="56" loading="lazy" src="/assets/forecastIcons/100.svg" width="56"/></div>
+<div class="col my-auto">
+<div class="reportLocation">Sáta</div>
+<div class="reportSynop">köd</div>
+</div>
+<div class="col-3 text-end my-auto">
+<img alt="Térkép: Sáta" class="weatherRiportMinimap" src="/kisterkep.php?varos=S%C3%A1ta"/>
+</div>
+</div>
+</div>
+</a>
+<a class="user-weatherReport-card-link" href="/eszlel/telepules/Sarkad">
+<div class="user-weatherReport-card">
+<div class="weatherReport-userbar">
+<div class="hstack gap-3 w-100">
+<div class="user-weatherReport-username">usser</div>
+<div class="vr ms-auto"></div>
+<div class="user-weatherReport-timestamp">ma 17:17</div>
+</div>
+</div>
+<div class="row userWeatherReportRow">
+<div class="col-3 text-center"><img alt="eső" height="56" loading="lazy" src="/assets/forecastIcons/321.svg" width="56"/></div>
+<div class="col my-auto">
+<div class="reportLocation">Sarkad</div>
+<div class="reportSynop">gyengén felhős</div>
+</div>
+<div class="col-3 text-end my-auto">
+<img alt="Térkép: Sarkad" class="weatherRiportMinimap" src="/kisterkep.php?varos=Sarkad"/>
+</div>
+</div>
+</div>
+</a>
+<div class="text-end pt-2">
+<small><a class="more-link" href="/eszlel">Tovább az összes észleléshez</a></small>
+</div><span class="header color-darkblue d-block pt-3 pb-3">Legfrissebb fotók</span>
+<div>
+<a href="/keptar/album/Friss/kep/1430637#kep">
+</a>
+<a href="/keptar/album/Friss/kep/1430636#kep">
+</a>
+<a href="/keptar/album/Friss/kep/1430625#kep">
+</a>
+<a href="/keptar/album/Friss/kep/1430624#kep">
+</a>
+</div>
+<div class="text-end pt-2">
+<small><a class="more-link" href="/keptar/album/Friss">Tovább az összes képhez</a></small>
+</div> </div>
+</div>
+</div> </div>
+<div class="offcanvas offcanvas-end background dark" id="mobileMenuOffcv" tabindex="-1">
+<div class="offcanvas-header">
+<img alt="Időkép" src="/assets/idokep_wordmark_logo_lockup_revD-wht.svg" style="max-width: 100px;"/>
+<button aria-label="Close" class="btn-close btn-close-white color-frosty p-3" data-bs-dismiss="offcanvas" type="button"></button>
+</div>
+<div class="offcanvas-body">
+<div>
+<div class="pb-3">
+<div class="text-light">Helyzet:</div>
+<button class="btn btn-outline-light location-selector" data-bs-target="#locationSelectorModal" data-bs-toggle="modal">
+<i class="fas fa-location-arrow"></i> <span id="mobileOffcanvasCurrentCity">Budapest</span>
+</button>
+</div>
+<ul class="ik mobile-menu-ul">
+<li>
+<a href="/idojaras/Budapest" id="mobileHomeLink"><i class="fa fa-2x fa-home ik hugeIcon"></i>
+                        Főoldal</a>
+</li>
+<li>
+<a href="/elorejelzes/Budapest" id="mobileForecastLink"><i class="fa fa-2x fa-chart-line ik hugeIcon"></i>
+                        Előrejelzés</a>
+</li>
+<li>
+<a href="/idokep"><i class="fa fa-2x fa-sun ik hugeIcon"></i> Időkép</a>
+</li>
+<li>
+<a href="/hoterkep"><i class="fa fa-2x fa-thermometer-three-quarters ik hugeIcon"></i> Hőtérkép</a>
+</li>
+<li>
+<a href="/felhokep"><i class="fa fa-2x fa-cloud ik hugeIcon"></i>
+                        Felhőkép</a>
+</li>
+<li>
+<a class="menu-item-toggler" data-ik-toggle="radar-submenu" href="#"><i class="fa fa-2x fa-satellite-dish ik hugeIcon"></i> Radar
+                        <i class="ik carret fas fa-angle-down fa-pull-right"></i></a>
+<div class="ik radar-submenu submenu-collapsed" id="radar-submenu">
+<ul class="ik mobile-submenu-ul">
+<li class="ik submenu">
+<a href="/radar">Radarkép</a>
+</li>
+<li class="ik submenu">
+<a href="/radar#video">Radarvideó</a>
+</li>
+<li class="ik submenu">
+<a href="/radar#riasztas">Riasztás</a>
+</li>
+<li class="ik submenu">
+<a href="/adria">Adria</a>
+</li>
+<li class="ik submenu">
+<a href="https://www.idokep.eu/ceu/radar">Közép-Európa</a>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<a class="menu-item-toggler" data-ik-toggle="kamerak-submenu" href="#"><i class="fa fa-2x fa-video ik hugeIcon"></i> Kamerák
+                        <i class="ik carret fas fa-angle-down fa-pull-right"></i></a>
+<div class="ik kamerak-submenu submenu-collapsed" id="kamerak-submenu">
+<ul class="ik mobile-submenu-ul">
+<li class="ik submenu">
+<a href="/webkamera/tag/balaton">Balaton</a>
+</li>
+<li class="ik submenu">
+<a href="/webkamera/tag/%C3%A9jjell%C3%A1t%C3%B3">Éjjellátó</a>
+</li>
+<li class="ik submenu">
+<a href="/webkamera/tag/%C3%A9l%C5%91">Élő</a>
+</li>
+<li class="ik submenu">
+<a href="/webkamera/tag/hegytet%C5%91">Hegytető</a>
+</li>
+<li class="ik submenu">
+<a href="/webkamera/tag/rep%C3%BCl%C5%91t%C3%A9r">Repülőtér</a>
+</li>
+<li class="ik submenu">
+<a href="/webkamera/tag/strand">Strand</a>
+</li>
+<li class="ik submenu">
+<a href="/webkamera/tag/s%C3%ADp%C3%A1lya">Sípálya</a>
+</li>
+<li class="ik submenu">
+<a href="/webkamera">Összes</a>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<a class="menu-item-toggler" data-ik-toggle="kozosseg-submenu" href="#"><i class="fa fa-2x fa-users ik hugeIcon"></i> Közösség
+                        <i class="ik carret fas fa-angle-down fa-pull-right"></i></a>
+<div class="ik kozosseg-submenu submenu-collapsed" id="kozosseg-submenu">
+<ul class="ik mobile-submenu-ul">
+<li class="ik submenu">
+<a href="/keptar">Képtár</a>
+</li>
+<li class="ik submenu">
+<a href="/eszlel">Észlelések</a>
+</li>
+<li class="ik submenu">
+<a href="/tarsalgo">Társalgó</a>
+</li>
+<li class="ik submenu">
+<a href="/eszlelo">Észlelés beküldése</a>
+</li>
+<li class="ik submenu">
+<a href="/automata">Automaták</a>
+</li>
+<li class="ik submenu">
+<a href="https://shop.idokep.hu/">Webshop</a>
+</li>
+<li class="ik submenu">
+<a href="/felhoatlasz">Felhőatlasz</a>
+</li>
+<li class="ik submenu">
+<a href="/alapismeretek">Alapismeretek</a>
+</li>
+<li class="ik submenu">
+<a href="/hirek/gyakran-ismetelt-kerdesek">GYIK (Észlelés)</a>
+</li>
+<li class="ik submenu">
+<a href="https://wiki.idokep.hu/">GYIK (Automata/Kamera)</a>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<a class="menu-item-toggler" data-ik-toggle="tematikus-submenu" href="#"><i class="fas fa-skating ik hugeIcon"></i> Tematikus
+                        <i class="ik carret fas fa-angle-down fa-pull-right"></i></a>
+<div class="ik tematikus-submenu submenu-collapsed" id="tematikus-submenu">
+<ul class="ik mobile-submenu-ul">
+<li class="ik submenu">
+<a href="/balaton">Balaton</a>
+</li>
+<li class="ik submenu">
+<a href="/havazas">Mennyi hó fog esni?</a>
+</li>
+<li class="ik submenu">
+<a href="/karacsony">Fehér lesz a Karácsony?</a>
+</li>
+<li class="ik submenu">
+<a href="/horgasz">Horgász</a>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<a class="menu-item-toggler" data-ik-toggle="terkepek-submenu" href="#"><i class="fas fa-map-marked ik hugeIcon"></i> Térképek
+                        <i class="ik carret fas fa-angle-down fa-pull-right"></i></a>
+<div class="ik terkepek-submenu submenu-collapsed" id="terkepek-submenu">
+<ul class="ik mobile-submenu-ul">
+<li class="ik submenu">
+<a href="/csapadek">Csapadék</a>
+</li>
+<li class="ik submenu">
+<a href="/ho">Hótérkép</a>
+</li>
+<li class="ik submenu">
+<a href="/influenza">Influenza</a>
+</li>
+<li class="ik submenu">
+<a href="/legnyomas">Légnyomás</a>
+</li>
+<li class="ik submenu">
+<a href="/minmax">Min/Max</a>
+</li>
+<li class="ik submenu">
+<a href="/muhold">Műhold</a>
+</li>
+<li class="ik submenu">
+<a href="/nap">Napkitörés</a>
+</li>
+<li class="ik submenu">
+<a href="/para">Pára</a>
+</li>
+<li class="ik submenu">
+<a href="/pollen">Pollen</a>
+</li>
+<li class="ik submenu">
+<a href="/szel">Szél</a>
+</li>
+<li class="ik submenu">
+<a href="/szmog">Szmog</a>
+</li>
+<li class="ik submenu">
+<a href="/tornado">Tornádó</a>
+</li>
+<li class="ik submenu">
+<a href="/uv">UV</a>
+</li>
+<li class="ik submenu">
+<a href="/villam">Villám</a>
+</li>
+<li class="ik submenu">
+<a href="/vizho">Vízhőmérséklet</a>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<a class="menu-item-toggler" data-ik-toggle="searchbox-mobile" href="#"><i class="fa fa-2x fa-search ik hugeIcon"></i> Keresés
+                        <i class="ik carret fas fa-angle-down fa-pull-right"></i></a>
+<div class="ik searchbox-mobile mb-2 submenu-collapsed" id="searchbox-mobile">
+<div class="input-bar">
+<div class="input-bar-item">
+</div>
+</div>
+</div>
+</li>
+<li>
+<a class="menu-item-toggler" data-ik-toggle="loginbox-mobile" href="#"><i class="fas fa-2x fa-user-circle ik hugeIcon"></i>
+				            Fiók &amp; beállítások <i class="ik carret fas fa-angle-down fa-pull-right"></i></a>
+<div class="ik loginbox-mobile pb-3 submenu-collapsed" id="loginbox-mobile">
+<div class="input-bar">
+<ul class="ik mobile-submenu-ul">
+<li class="ik submenu">
+<a href="/login"><i class="fas fa-door-open"></i> Bejelentkezés</a>
+</li>
+<li class="ik submenu">
+<a href="/regisztracio"><i class="fas fa-door-open"></i> Regisztráció</a>
+</li>
+<li class="ik submenu">
+<a class="toggleDarkMode" href="#"><i class="far fa-lightbulb" id="mobileMenudarkModeToggleIcon"></i> <span class="darkModeToggleText" id="mobileMenudarkModeToggleText">Váltás sötét módra</span></a>
+</li>
+<li class="ik submenu">
+<a class="toggleStoryFullScreen" href="#"><i class="fas fa-toggle-on storyFullScreenToggleIcon" id="mobileMenustoryFullScreenToggleIcon"></i> <span class="storyFullScreenToggleText" id="mobileMenustoryFullScreenToggleText">Sztorik nagyban</span></a>
+</li>
+</ul>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="offcanvas w-100 border-0 offcanvas-start background dark" id="storyOffcanvas" tabindex="-1">
+<div class="offcanvas-body storyCanvas p-0">
+<div class="position-absolute" style="right: 0; top:0; z-index: 1">
+<button aria-label="Close" class="btn-close btn-close-white p-3" data-bs-dismiss="offcanvas" type="button"></button>
+</div>
+<div class="stories outerContainer">
+<div class="story storyPageMain storyView-current background black">
+<div class="overlayContainer">
+<div class="story storyView-previous pagerButton"></div>
+<div class="story storyView-next pagerButton"></div>
+<div class="storyPagination"></div>
+<div class="contentOverlay">
+</div>
+<div class="abs button muteContent" id="muteContent">
+<span><i class="fas fa-2x fa-fw fa-volume-off" id="muteContentButton"></i></span>
+</div>
+<div class="header">
+<div class="profilePic"><img alt="Időkép" src="/assets/idokep_logo.svg"/></div>
+<div class="userName">Időkép</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div aria-hidden="true" aria-labelledby="locationSelectorDialog" class="modal fade" id="locationSelectorModal" tabindex="-1">
+<div class="modal-dialog modal-dialog-centered">
+<div class="modal-content">
+<div class="modal-header">
+<h1 class="modal-title fs-5" id="locationSelectorDialog">Település választása</h1>
+<button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div id="comModalBody">
+</div>
+<div class="row pt-3">
+<div class="col">
+<b>Magyarországi városok</b>
+<div class="pt-1">
+<a class="ik location-selector-item" href="/idojaras/Budapest">Budapest</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Debrecen">Debrecen</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Gy%C5%91r">Győr</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Kecskem%C3%A9t">Kecskemét</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Miskolc">Miskolc</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Ny%C3%ADregyh%C3%A1za">Nyíregyháza</a><br/>
+<a class="ik location-selector-item" href="/idojaras/P%C3%A9cs">Pécs</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Szeged">Szeged</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Sz%C3%A9kesfeh%C3%A9rv%C3%A1r">Székesfehérvár</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Szombathely">Szombathely</a>
+</div>
+</div>
+<div class="col">
+<b>Európai városok</b>
+<div class="pt-1">
+<a class="ik location-selector-item" href="/idojaras/Amsterdam">Amsterdam</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Barcelona">Barcelona</a><br/>
+<a class="ik location-selector-item" href="/idojaras/B%C3%A9cs">Bécs</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Berlin">Berlin</a><br/>
+<a class="ik location-selector-item" href="/idojaras/London">London</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Madrid">Madrid</a><br/>
+<a class="ik location-selector-item" href="/idojaras/R%C3%B3ma">Róma</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Paris">Párizs</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Bratislava">Pozsony</a><br/>
+<a class="ik location-selector-item" href="/idojaras/Praha">Prága</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>

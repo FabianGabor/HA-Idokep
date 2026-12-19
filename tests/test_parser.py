@@ -1,0 +1,412 @@
+"""Tests for the pure HTML parsers."""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+
+import pytest
+
+from custom_components.idokep import parser
+from custom_components.idokep.parser import (
+    BUDAPEST_TZ,
+    CONDITIONS,
+    IdokepParseError,
+    location_matches,
+    map_condition,
+    parse_current,
+    parse_daily,
+    parse_hourly,
+)
+
+from .conftest import load_fixture
+
+NOW = dt.datetime(2026, 12, 18, 17, 30, tzinfo=BUDAPEST_TZ)
+
+ALERT_HTML = """
+<html><body>
+<div id="topalertbar" class="alertbar orange"><a href="/x">Budapest: narancs
+ riasztás széllökés miatt</a></div>
+<div class="genericHourlyAlert"><a class="hover-over"
+ data-bs-content="Sárga figyelmeztetés zivatar miatt">
+ <img class="forecast-alert-icon" src="/assets/alert.png"></a></div>
+<div class="genericHourlyAlert"><a class="hover-over"
+ data-bs-content="Sárga figyelmeztetés zivatar miatt"></a></div>
+<div class="genericHourlyAlert"><a class="hover-over"
+ data-bs-content="Piros figyelmeztetés hőség miatt">
+ <img class="forecast-alert-icon" src="https://cdn/x.png"></a></div>
+<div class="genericHourlyAlert"><a class="hover-over"
+ data-bs-content="Tájékoztatás"></a></div>
+<div class="genericHourlyAlert"><span>no link</span></div>
+<div class="wide-hourly-forecast-card">
+ <div class="wide-hourly-forecast-hour">23:00</div>
+ <div class="tempValue"><a>-3 °C</a></div>
+ <div class="forecast-icon-container"><a data-bs-content="Havazás"></a></div>
+ <div class="hourly-rain-chance">40 %</div>
+ <div><div class="rainlevel"></div><a data-bs-content="1,5 mm"></a></div>
+</div>
+<div class="wide-hourly-forecast-card">
+ <div class="wide-hourly-forecast-hour">0:00</div>
+ <div class="tempValue"><a>-4 °C</a></div>
+ <div class="rainlevel-na"></div>
+</div>
+<div class="wide-hourly-forecast-card">
+ <div class="wide-hourly-forecast-hour">1:00</div>
+ <div><div class="rainlevel"></div></div>
+</div>
+<div class="wide-hourly-forecast-card">
+ <div class="wide-hourly-forecast-hour">25:00</div>
+</div>
+<div class="wide-hourly-forecast-card"><div>no hour</div></div>
+</body></html>
+"""
+
+
+def test_parse_current_fixture() -> None:
+    """The current page yields temperature, condition, sun and forecast text."""
+    result = parse_current(load_fixture("current_budapest.html"), NOW)
+
+    assert result["location_name"] == "Budapest"
+    assert result["temperature"] == 7
+    assert result["condition_hu"] == "Erősen felhős"
+    assert result["condition"] == "cloudy"
+    assert result["sunrise"] == dt.datetime(2026, 12, 18, 7, 27, tzinfo=BUDAPEST_TZ)
+    assert result["sunset"] == dt.datetime(2026, 12, 18, 15, 53, tzinfo=BUDAPEST_TZ)
+    assert result["short_forecast"] == "Melegfronti tünetek jelentkezhetnek"
+    assert result["precipitation"] == 0.0
+
+
+def test_parse_current_naive_time_uses_budapest_timezone() -> None:
+    """A naive parser timestamp is interpreted in the source timezone."""
+    now = dt.datetime(2026, 12, 18, 23, 30)  # noqa: DTZ001
+
+    result = parse_current(load_fixture("current_budapest.html"), now)
+
+    assert result["sunrise"].date() == dt.date(2026, 12, 18)
+
+
+def test_parse_current_minimal_page() -> None:
+    """Only the location and temperature are mandatory."""
+    result = parse_current(
+        "<title>Budapest időjárás - Időkép</title>"
+        '<div class="current-temperature">-12 ˚C</div>'
+        '<div class="dailyForecastCol"><span class="mm">3,5 mm</span></div>',
+        NOW,
+    )
+    assert result == {
+        "location_name": "Budapest",
+        "temperature": -12,
+        "precipitation": 3.5,
+    }
+
+
+def test_parse_current_uses_visible_weather_data() -> None:
+    """Noscript placeholders and script text are not weather readings."""
+    result = parse_current(
+        """<title>Budapest időjárás - Időkép</title>
+        <noscript><div class="current-temperature">99 °C</div></noscript>
+        <div class="current-temperature">
+          <script>const cachedTemperature = "88 °C";</script>
+          <span>7</span> °C
+        </div>""",
+        NOW,
+    )
+
+    assert result["temperature"] == 7
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "",
+        "<html><title>Hiba</title></html>",
+        '<div class="current-temperature">n/a</div>',
+    ],
+)
+def test_parse_current_without_temperature(html: str) -> None:
+    """A page without temperature is a parse error, not a zero reading."""
+    with pytest.raises(IdokepParseError):
+        parse_current(html, NOW)
+
+
+def test_parse_current_without_location() -> None:
+    """A valid temperature without a location is not trustworthy."""
+    with pytest.raises(IdokepParseError, match="location"):
+        parse_current('<div class="current-temperature">12 °C</div>', NOW)
+
+
+def test_parse_hourly_fixture() -> None:
+    """The hourly page yields 36 timezone aware forecast items."""
+    result = parse_hourly(load_fixture("hourly_budapest.html"), NOW)
+    forecast = result["hourly_forecast"]
+
+    assert len(forecast) == 36
+    assert forecast[0] == {
+        "datetime": "2026-12-18T18:00:00+01:00",
+        "temperature": 7,
+        "condition": "cloudy",
+        "precipitation": None,
+        "precipitation_probability": None,
+    }
+    # Hours roll over to the next day.
+    assert forecast[6]["datetime"] == "2026-12-19T00:00:00+01:00"
+    assert all(item["condition"] in CONDITIONS for item in forecast)
+    assert result["alerts"] == []
+    assert result["alerts_by_level"] == {"yellow": [], "orange": [], "red": []}
+
+
+def test_parse_hourly_synthetic_page() -> None:
+    """Precipitation only comes from explicit values, alerts are de-duplicated."""
+    result = parse_hourly(ALERT_HTML, NOW)
+    forecast = result["hourly_forecast"]
+
+    assert [item["datetime"] for item in forecast] == [
+        "2026-12-18T23:00:00+01:00",
+        "2026-12-19T00:00:00+01:00",
+        "2026-12-19T01:00:00+01:00",
+    ]
+    assert forecast[0]["temperature"] == -3
+    assert forecast[0]["condition"] == "snowy"
+    assert forecast[0]["precipitation"] == 1.5
+    assert forecast[0]["precipitation_probability"] == 40
+    assert forecast[1]["precipitation"] == 0.0
+    assert forecast[1]["condition"] is None
+    assert forecast[2]["precipitation"] is None
+    assert forecast[2]["temperature"] is None
+
+    assert result["alerts"] == [
+        {
+            "level": "orange",
+            "type": "wind",
+            "description": "riasztás széllökés miatt",
+            "icon_url": None,
+        },
+        {
+            "level": "yellow",
+            "type": "thunderstorm",
+            "description": "Sárga figyelmeztetés zivatar miatt",
+            "icon_url": "https://www.idokep.hu/assets/alert.png",
+        },
+        {
+            "level": "red",
+            "type": "heat",
+            "description": "Piros figyelmeztetés hőség miatt",
+            "icon_url": "https://cdn/x.png",
+        },
+    ]
+    assert [len(v) for v in result["alerts_by_level"].values()] == [1, 1, 1]
+    assert result["alerts_by_level"]["yellow"] == [
+        {
+            "type": "thunderstorm",
+            "description": "Sárga figyelmeztetés zivatar miatt",
+            "icon_url": "https://www.idokep.hu/assets/alert.png",
+        }
+    ]
+
+
+def test_parse_hourly_rollover_at_midnight() -> None:
+    """The first midnight forecast is dated tomorrow when fetched before midnight."""
+    html = """
+    <div class="wide-hourly-forecast-card">
+      <div class="wide-hourly-forecast-hour">0:00</div>
+    </div>
+    """
+    now = dt.datetime(2026, 12, 31, 23, 55, tzinfo=BUDAPEST_TZ)
+
+    result = parse_hourly(html, now)
+
+    assert result["hourly_forecast"][0]["datetime"] == "2027-01-01T00:00:00+01:00"
+
+
+def test_parse_hourly_empty() -> None:
+    """A page without hourly cards is a parse error."""
+    with pytest.raises(IdokepParseError):
+        parse_hourly("<html></html>", NOW)
+
+
+def test_parse_daily_fixture() -> None:
+    """The 30 day page yields dated forecasts with min/max and precipitation."""
+    forecast = parse_daily(load_fixture("daily_budapest.html"), NOW)["daily_forecast"]
+
+    assert len(forecast) == 30
+    assert forecast[0] == {
+        "datetime": "2026-12-18",
+        "temperature": 9,
+        "templow": 2,
+        "condition": "cloudy",
+        "precipitation": 0.0,
+    }
+    assert forecast[3]["datetime"] == "2026-12-21"
+    assert forecast[3]["precipitation"] == 8.0
+    assert forecast[-1]["datetime"] == "2027-01-16"
+
+
+def test_parse_daily_fallbacks() -> None:
+    """Missing dates fall back to the column index; odd markup yields None."""
+    html = """
+    <div class="dailyForecastCol">
+      <div class="max"><a>5</a></div><div class="min"><a>-1</a></div>
+      <div class="dfIconAlert"><a class="interact" title="2026. smarch 40."
+        data-bs-content="<img src='/forecastIcons/x.svg'>Ónos eső"></a></div>
+      <div class="rainlevel-container"><span class="mm">.</span></div>
+    </div>
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert"><a class="interact" title="2026. február 30."
+        data-bs-content="nothing"></a></div>
+      <div class="rainlevel-container"></div>
+    </div>
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert"><a data-bs-content=
+        "<img alt='Zivatar' src='/forecastIcons/x.svg'>"></a></div>
+      <div class="min-max-close"><a>10</a><a>3</a></div>
+    </div>
+    """
+    forecast = parse_daily(html, NOW)["daily_forecast"]
+
+    assert [item["datetime"] for item in forecast] == [
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+    ]
+    assert forecast[0]["temperature"] == 5
+    assert forecast[0]["templow"] == -1
+    assert forecast[0]["condition"] == "snowy-rainy"
+    assert forecast[0]["precipitation"] == 0.0
+    assert forecast[1]["condition"] is None
+    assert forecast[1]["precipitation"] is None
+    assert forecast[1]["temperature"] is None
+    assert forecast[2]["condition"] == "lightning-rainy"
+    assert (forecast[2]["temperature"], forecast[2]["templow"]) == (10, 3)
+    assert forecast[2]["precipitation"] == 0.0
+
+
+@pytest.mark.parametrize(
+    ("now", "day_number", "expected"),
+    [
+        (NOW, "19", "2026-12-19"),
+        (
+            dt.datetime(2026, 12, 31, 12, tzinfo=BUDAPEST_TZ),
+            "1",
+            "2027-01-01",
+        ),
+    ],
+)
+def test_parse_daily_uses_header_day_without_title(
+    now: dt.datetime, day_number: str, expected: str
+) -> None:
+    """The displayed day number provides a date fallback across month/year ends."""
+    html = f"""
+    <div class="dailyForecastCol">
+      <span class="dfDayNum">{day_number}</span>
+      <div class="dfIconAlert"><a class="interact"></a></div>
+    </div>
+    """
+
+    result = parse_daily(html, now)
+
+    assert result["daily_forecast"][0]["datetime"] == expected
+
+
+def test_parse_daily_reads_title_without_interact_class() -> None:
+    """A title date is used even if Idokep changes the link's class."""
+    html = """
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert">
+        <a title="Kedd<br>2026. november 17."></a>
+      </div>
+    </div>
+    """
+
+    result = parse_daily(html, dt.datetime(2026, 11, 16, 20, tzinfo=BUDAPEST_TZ))
+
+    assert result["daily_forecast"][0]["datetime"] == "2026-11-17"
+
+
+def test_parse_daily_missing_middle_date_follows_previous_column() -> None:
+    """A missing title/header inherits the sequence from the previous date."""
+    html = """
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert">
+        <a title="Kedd<br>2026. november 17."></a>
+      </div>
+    </div>
+    <div class="dailyForecastCol"></div>
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert">
+        <a title="Csütörtök<br>2026. november 19."></a>
+      </div>
+    </div>
+    """
+
+    result = parse_daily(html, dt.datetime(2026, 11, 16, 20, tzinfo=BUDAPEST_TZ))
+
+    assert [item["datetime"] for item in result["daily_forecast"]] == [
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+    ]
+
+
+def test_parse_daily_empty() -> None:
+    """A page without daily columns is a parse error."""
+    with pytest.raises(IdokepParseError):
+        parse_daily("<html></html>", NOW)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Napos", "sunny"),
+        ("  Erősen   felhős ", "cloudy"),
+        ("ZÁPOR", "rainy"),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_map_condition(text: str | None, expected: str | None) -> None:
+    """Hungarian texts map case and whitespace insensitively."""
+    assert map_condition(text) == expected
+
+
+def test_map_condition_unknown_warns_once(caplog: pytest.LogCaptureFixture) -> None:
+    """Unknown conditions return None and are only logged once."""
+    parser._unknown_conditions.discard("ufo")
+    with caplog.at_level(logging.WARNING):
+        assert map_condition("UFO") is None
+        assert map_condition("ufo") is None
+    assert caplog.text.count("Unknown Időkép weather condition") == 1
+
+
+def test_condition_map_values_are_valid() -> None:
+    """Every mapped condition is a valid Home Assistant weather condition."""
+    from homeassistant.components import weather  # noqa: PLC0415
+
+    valid = {
+        value
+        for name, value in vars(weather).items()
+        if name.startswith("ATTR_CONDITION_") and name != "ATTR_CONDITION_CLASS"
+    }
+    assert len(valid) > 10
+    assert set(CONDITIONS) <= valid
+
+
+@pytest.mark.parametrize(
+    ("requested", "resolved", "expected"),
+    [
+        ("Budapest", "Budapest", True),
+        ("pecs", "Pécs", True),
+        ("Budapest XI. kerület", "Budapest", True),
+        ("Budapest 23. kerület", "Budapest", True),
+        ("Budapest 24. kerület", "Budapest", False),
+        ("Budapest Nemletezo", "Budapest", False),
+        ("Budapest", None, False),
+        ("Bud", "Budapest", False),
+        ("Gyor", "Budapest", False),
+        ("   ", "Budapest", False),
+    ],
+)
+def test_location_matches(
+    requested: str, resolved: str | None, *, expected: bool
+) -> None:
+    """Időkép's silent fallback to Budapest is detected."""
+    assert location_matches(requested, resolved) is expected

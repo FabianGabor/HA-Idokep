@@ -1,0 +1,41 @@
+{
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "default": "mdi:thermometer"
+      },
+      "condition": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "condition_hu": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "sunrise": {
+        "default": "mdi:weather-sunset-up"
+      },
+      "sunset": {
+        "default": "mdi:weather-sunset-down"
+      },
+      "short_forecast": {
+        "default": "mdi:weather-cloudy-clock"
+      }
+    },
+    "binary_sensor": {
+      "storm_expected_1h": {
+        "default": "mdi:weather-lightning"
+      },
+      "weather_alert": {
+        "default": "mdi:alert"
+      },
+      "alert_yellow": {
+        "default": "mdi:alert"
+      },
+      "alert_orange": {
+        "default": "mdi:alert-octagon"
+      },
+      "alert_red": {
+        "default": "mdi:alert-octagon"
+      }
+    }
+  }
+}

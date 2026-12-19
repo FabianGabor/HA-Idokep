@@ -1,122 +1,116 @@
-name: Release
+name: Kiadás
 
 on:
-  push:
-    branches: [main]
-    paths: ['custom_components/idokep/manifest.json']
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Csatorna: beta = előzetes kiadás bármely ágról, stable = stabil kiadás a main ágról"
+        required: true
+        type: choice
+        options:
+          - beta
+          - stable
+        default: beta
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  validate-and-release:
+  release:
+    name: Kiadás
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      CHANNEL: ${{ inputs.channel }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6.0.2
-        with:
-          fetch-depth: 0  # Full history for better changelog
+      - name: A forráság ellenőrzése
+        if: inputs.channel == 'stable' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Stabil kiadás csak a main ágról indítható."
+          exit 1
 
-      - name: Get version info
+      - name: Tároló letöltése
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Python beállítása
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: test-requirements.txt
+
+      - name: Verziószám kiszámítása
         id: version
+        run: python scripts/next_version.py "$CHANNEL" >> "$GITHUB_OUTPUT"
+
+      - name: Verziószám beírása a manifest.json fájlba
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=$(cat custom_components/idokep/manifest.json | jq -r '.version')
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          jq --arg version "$VERSION" '.version = $version' custom_components/idokep/manifest.json > manifest.tmp
+          mv manifest.tmp custom_components/idokep/manifest.json
+          echo "Új verzió: $VERSION"
 
-          # Check if this version already exists as a tag
-          if git rev-parse "$VERSION" >/dev/null 2>&1; then
-            echo "exists=true" >> $GITHUB_OUTPUT
-            echo "❌ Version $VERSION already exists as a tag!"
-            exit 1
-          else
-            echo "exists=false" >> $GITHUB_OUTPUT
-            echo "✅ New version $VERSION detected"
-          fi
+      - name: Függőségek telepítése
+        run: pip install -r test-requirements.txt
 
-      - name: Setup Python
-        uses: actions/setup-python@v6.2.0
-        with:
-          python-version: '3.13'
+      - name: Tesztek futtatása
+        run: python -m pytest
 
-      - name: Install dependencies and run tests
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r test-requirements.txt
-          python -m pytest tests/ -v
+      - name: Hassfest-ellenőrzés
+        uses: home-assistant/actions/hassfest@f6f29a7ee3fa0eccadf3620a7b9ee00ab54ec03b # master
 
-      - name: Validate HACS
-        uses: hacs/action@main
+      - name: HACS-ellenőrzés
+        uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
           category: integration
 
-      - name: Create release assets
+      - name: Kiadási jegyzet összeállítása
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          # Create a clean copy for release
+          args=("$VERSION" --previous "$PREVIOUS" --repository "$REPOSITORY")
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          python scripts/release_notes.py "${args[@]}" > "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md"
+
+      # The release commit is only reachable through its tag, so beta releases
+      # never touch the source branch and a protected main needs no bypass.
+      - name: Kiadási commit és címke létrehozása
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --allow-empty -m "Release $VERSION" -- custom_components/idokep/manifest.json
+          git tag "$VERSION"
+          git push origin "refs/tags/$VERSION"
+
+      - name: Kiadási fájlok elkészítése
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
           mkdir -p dist/custom_components
           cp -r custom_components/idokep dist/custom_components/
+          find dist -name "__pycache__" -type d -prune -exec rm -rf {} +
+          (cd dist && zip -qr "$RUNNER_TEMP/idokep-$VERSION.zip" custom_components/idokep)
 
-          # Remove development files
-          find dist/custom_components/idokep -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-          find dist/custom_components/idokep -name "*.pyc" -delete
-          find dist/custom_components/idokep -name ".pytest_cache" -type d -exec rm -rf {} + 2>/dev/null || true
-
-          # Create zip
-          cd dist
-          zip -r ../idokep-${{ steps.version.outputs.version }}.zip custom_components/idokep/
-
-      - name: Generate changelog
-        id: changelog
-        run: |
-          # Get last tag
-          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-
-          {
-            echo "CHANGELOG<<EOF"
-            echo "## 🚀 What's New in v${{ steps.version.outputs.version }}"
-            echo ""
-
-            if [ -n "$LAST_TAG" ]; then
-              echo "### 📋 Changes since $LAST_TAG"
-              git log --pretty=format:"- %s (%h)" "$LAST_TAG"..HEAD --no-merges | head -20
-            else
-              echo "### 📋 Initial Release"
-              echo "- Initial release of Időkép integration"
-            fi
-
-            echo ""
-            echo "## 📦 Installation"
-            echo ""
-            echo "### 🏠 HACS (Recommended)"
-            echo "1. Open HACS in Home Assistant"
-            echo "2. Go to Integrations"
-            echo "3. Search for 'Időkép'"
-            echo "4. Download and restart Home Assistant"
-            echo "5. Add the integration via Settings → Devices & Services"
-            echo ""
-            echo "### 📁 Manual Installation"
-            echo "1. Download \`idokep-${{ steps.version.outputs.version }}.zip\`"
-            echo "2. Extract to \`<config>/custom_components/\`"
-            echo "3. Restart Home Assistant"
-            echo ""
-            echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/$LAST_TAG...v${{ steps.version.outputs.version }}"
-            echo "EOF"
-          } >> $GITHUB_OUTPUT
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
+      - name: GitHub-kiadás létrehozása
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ steps.version.outputs.version }}
-          name: "Időkép v${{ steps.version.outputs.version }}"
-          body: ${{ steps.changelog.outputs.CHANGELOG }}
-          files: |
-            idokep-${{ steps.version.outputs.version }}.zip
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Success notification
-        run: |
-          echo "🎉 Release v${{ steps.version.outputs.version }} created successfully!"
-          echo "📦 HACS users will be notified automatically"
-          echo "🔗 Release URL: https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.version }}"
+          name: Időkép v${{ steps.version.outputs.version }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          files: ${{ runner.temp }}/idokep-${{ steps.version.outputs.version }}.zip
+          prerelease: ${{ steps.version.outputs.prerelease }}

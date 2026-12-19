@@ -1,171 +1,177 @@
-"""Unit tests for the Időkép integration __init__.py."""
+"""Tests for setup, unload and migrations."""
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, Mock, patch
+from collections.abc import Callable
+from unittest.mock import AsyncMock
 
 import pytest
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.idokep import (
-    PLATFORMS,
-    async_reload_entry,
-    async_setup_entry,
-    async_unload_entry,
-)
+from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
 from custom_components.idokep.const import DOMAIN
+from custom_components.idokep.coordinator import location_issue_id
+
+from .conftest import ENTRY_ID
 
 
-class TestIdokepInit:
-    """Test cases for Időkép integration initialization."""
+async def test_setup_and_unload(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    mock_get_page: AsyncMock,
+) -> None:
+    """The entry loads with three requests and unloads cleanly."""
+    entry: MockConfigEntry = await setup_integration()
 
-    def test_platforms_constant(self) -> None:
-        """Test that PLATFORMS constant is correctly defined."""
-        expected_platforms = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.WEATHER]
-        assert expected_platforms == PLATFORMS
+    assert entry.state is ConfigEntryState.LOADED
+    assert mock_get_page.await_count == 3
+    assert entry.runtime_data.coordinator.data["temperature"] == 7
+    assert hass.states.get("switch.integration_switch") is None
 
-    @pytest.mark.asyncio
-    async def test_async_setup_entry_success(self) -> None:
-        """Test successful setup of config entry."""
-        # Mock dependencies
-        mock_hass = Mock(spec=HomeAssistant)
-        mock_entry = Mock(spec=ConfigEntry)
-        mock_entry.domain = DOMAIN
-        mock_entry.entry_id = "test_entry_id"
-        mock_entry.data = {"location": "Budapest"}
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.NOT_LOADED
 
-        # Mock runtime data assignment
-        mock_entry.runtime_data = None
-        mock_entry.async_on_unload = Mock()
-        mock_entry.add_update_listener = Mock(return_value="listener")
 
-        # Mock coordinator
-        mock_coordinator = AsyncMock()
-        mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+@pytest.mark.parametrize(
+    "error",
+    [IdokepApiClientCommunicationError("down"), None],
+    ids=["unreachable", "unparsable"],
+)
+async def test_setup_retry_when_current_page_fails(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_get_page: AsyncMock,
+    pages: dict,
+    error: Exception | None,
+) -> None:
+    """A failing first refresh results in ConfigEntryNotReady (retry)."""
+    pages[Page.CURRENT] = error or "<html>maintenance</html>"
 
-        # Mock API client
-        mock_client = Mock()
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
 
-        # Mock integration
-        mock_integration = Mock()
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
 
-        with (
-            patch(
-                "custom_components.idokep.IdokepDataUpdateCoordinator"
-            ) as mock_coordinator_class,
-            patch(
-                "custom_components.idokep.async_get_clientsession"
-            ) as mock_get_session,
-            patch(
-                "custom_components.idokep.async_get_loaded_integration"
-            ) as mock_get_integration,
-            patch("custom_components.idokep.IdokepApiClient") as mock_api_client_class,
-            patch("custom_components.idokep.IdokepData") as mock_data_class,
-        ):
-            # Configure mocks
-            mock_coordinator_class.return_value = mock_coordinator
-            mock_get_session.return_value = "session"
-            mock_get_integration.return_value = mock_integration
-            mock_api_client_class.return_value = mock_client
-            mock_data_class.return_value = "data"
 
-            # Mock forward_entry_setups
-            mock_hass.config_entries.async_forward_entry_setups = AsyncMock(
-                return_value=True
-            )
+async def test_setup_with_failed_forecast_pages(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    pages: dict,
+) -> None:
+    """Forecast pages are optional: the entry loads without them."""
+    pages[Page.HOURLY] = IdokepApiClientCommunicationError("down")
+    pages[Page.DAILY] = "<html></html>"
 
-            # Call the function
-            result = await async_setup_entry(mock_hass, mock_entry)
+    entry: MockConfigEntry = await setup_integration()
 
-            # Assertions
-            assert result is True
-            mock_coordinator_class.assert_called_once()
-            mock_coordinator.async_config_entry_first_refresh.assert_called_once()
-            mock_hass.config_entries.async_forward_entry_setups.assert_called_once_with(
-                mock_entry, PLATFORMS
-            )
-            mock_entry.async_on_unload.assert_called_once()
+    assert entry.state is ConfigEntryState.LOADED
+    data = entry.runtime_data.coordinator.data
+    assert "hourly_forecast" not in data
+    assert "daily_forecast" not in data
 
-    @pytest.mark.asyncio
-    async def test_async_setup_entry_coordinator_failure(self) -> None:
-        """Test setup failure when coordinator first refresh fails."""
-        # Mock dependencies
-        mock_hass = Mock(spec=HomeAssistant)
-        mock_entry = Mock(spec=ConfigEntry)
-        mock_entry.domain = DOMAIN
-        mock_entry.data = {"location": "Budapest"}
 
-        # Mock coordinator that fails
-        mock_coordinator = AsyncMock()
-        mock_coordinator.async_config_entry_first_refresh = AsyncMock(
-            side_effect=Exception("Coordinator failure")
+async def test_weather_unique_id_migrated_after_location_change(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    setup_integration: Callable,
+    config_entry: MockConfigEntry,
+) -> None:
+    """A weather entity created for an old location keeps its entity_id."""
+    old = entity_registry.async_get_or_create(
+        "weather",
+        DOMAIN,
+        f"{ENTRY_ID}_weather_gyor",
+        config_entry=config_entry,
+        suggested_object_id="my_weather",
+    )
+
+    await setup_integration()
+
+    migrated = entity_registry.async_get(old.entity_id)
+    assert migrated is not None
+    assert migrated.unique_id == f"{ENTRY_ID}_weather_budapest"
+    assert hass.states.get("weather.my_weather") is not None
+
+
+async def test_legacy_weather_device_removed(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    setup_integration: Callable,
+    config_entry: MockConfigEntry,
+) -> None:
+    """The per-location device of older versions is removed once empty."""
+    legacy = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(DOMAIN, f"{ENTRY_ID}_budapest")},
+        name="Időkép Budapest",
+    )
+    weather = entity_registry.async_get_or_create(
+        "weather",
+        DOMAIN,
+        f"{ENTRY_ID}_weather_budapest",
+        config_entry=config_entry,
+        device_id=legacy.id,
+    )
+
+    await setup_integration()
+
+    assert device_registry.async_get(legacy.id) is None
+    main = device_registry.async_get(
+        entity_registry.async_get(weather.entity_id).device_id
+    )
+    assert main is not None
+    assert main.identifiers == {(DOMAIN, ENTRY_ID)}
+
+
+async def test_remove_entry_deletes_issues(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+) -> None:
+    """Removing the entry removes its repair issues."""
+    entry: MockConfigEntry = await setup_integration()
+    for issue_id, key in (
+        (f"parse_error_{ENTRY_ID}", "parse_error"),
+        (location_issue_id(ENTRY_ID), "location_not_found"),
+    ):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=key,
         )
 
-        with (
-            patch(
-                "custom_components.idokep.IdokepDataUpdateCoordinator"
-            ) as mock_coordinator_class,
-            patch("custom_components.idokep.async_get_clientsession"),
-            patch("custom_components.idokep.async_get_loaded_integration"),
-            patch("custom_components.idokep.IdokepApiClient"),
-            patch("custom_components.idokep.IdokepData"),
-        ):
-            mock_coordinator_class.return_value = mock_coordinator
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
 
-            # Call the function and expect exception
-            with pytest.raises(Exception, match="Coordinator failure"):
-                await async_setup_entry(mock_hass, mock_entry)
+    assert not [i for i in issue_registry.issues if i[0] == DOMAIN]
 
-    @pytest.mark.asyncio
-    async def test_async_unload_entry_success(self) -> None:
-        """Test successful unloading of config entry."""
-        # Mock dependencies
-        mock_hass = Mock(spec=HomeAssistant)
-        mock_entry = Mock(spec=ConfigEntry)
 
-        # Mock unload_platforms
-        mock_hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+async def test_setup_clears_legacy_parse_repair(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+) -> None:
+    """Old parser issues do not linger after an upgrade."""
+    issue_id = f"parse_error_{ENTRY_ID}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="parse_error",
+    )
 
-        # Call the function
-        result = await async_unload_entry(mock_hass, mock_entry)
+    await setup_integration()
 
-        # Assertions
-        assert result is True
-        mock_hass.config_entries.async_unload_platforms.assert_called_once_with(
-            mock_entry, PLATFORMS
-        )
-
-    @pytest.mark.asyncio
-    async def test_async_unload_entry_failure(self) -> None:
-        """Test unloading failure."""
-        # Mock dependencies
-        mock_hass = Mock(spec=HomeAssistant)
-        mock_entry = Mock(spec=ConfigEntry)
-
-        # Mock unload_platforms to return False
-        mock_hass.config_entries.async_unload_platforms = AsyncMock(return_value=False)
-
-        # Call the function
-        result = await async_unload_entry(mock_hass, mock_entry)
-
-        # Assertions
-        assert result is False
-
-    @pytest.mark.asyncio
-    async def test_async_reload_entry(self) -> None:
-        """Test reloading of config entry."""
-        # Mock dependencies
-        mock_hass = Mock(spec=HomeAssistant)
-        mock_entry = Mock(spec=ConfigEntry)
-        mock_entry.entry_id = "test_entry_id"
-
-        # Mock reload
-        mock_hass.config_entries.async_reload = AsyncMock()
-
-        # Call the function
-        await async_reload_entry(mock_hass, mock_entry)
-
-        # Assertions
-        mock_hass.config_entries.async_reload.assert_called_once_with("test_entry_id")
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None

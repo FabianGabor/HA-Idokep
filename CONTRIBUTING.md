@@ -1,61 +1,78 @@
-# Contribution guidelines
+# Közreműködési útmutató
 
-Contributing to this project should be as easy and transparent as possible, whether it's:
+A projekthez való hozzájárulás lehetőleg legyen egyszerű és átlátható, akár:
 
-- Reporting a bug
-- Discussing the current state of the code
-- Submitting a fix
-- Proposing new features
+- hibát jelentesz,
+- a kód jelenlegi állapotáról beszélgetnél,
+- javítást küldenél be,
+- új funkciót javasolnál.
 
-## Github is used for everything
+## A GitHub használata
 
-Github is used to host code, to track issues and feature requests, as well as accept pull requests.
+A GitHubon tároljuk a kódot, követjük a hibákat és a funkciójavaslatokat, valamint fogadjuk a pull requesteket.
 
-Pull requests are the best way to propose changes to the codebase.
+A kód módosítását pull requesttel javasolhatod:
 
-1. Fork the repo and create your branch from `main`.
-2. If you've changed something, update the documentation.
-3. Make sure your code lints (using `scripts/lint`).
-4. Test you contribution.
-5. Issue that pull request!
+1. Készíts forkot a tárolóról, és hozz létre egy ágat a `main` ágból.
+2. A módosításokhoz tartozó dokumentációt is frissítsd.
+3. Ellenőrizd a kódot a `scripts/lint` használatával.
+4. Teszteld a módosításodat.
+5. Nyisd meg a pull requestet.
 
-## Any contributions you make will be under the MIT Software License
+## A hozzájárulások licence
 
-In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.
+A beküldött kódra ugyanaz az [MIT licenc](http://choosealicense.com/licenses/mit/) vonatkozik, mint a projektre. Ha ezzel kapcsolatban kérdésed van, keresd meg a karbantartókat.
 
-## Report bugs using Github's [issues](../../issues)
+## Hibabejelentés a GitHub [issue-k között](../../issues)
 
-GitHub issues are used to track public bugs.
-Report a bug by [opening a new issue](../../issues/new/choose); it's that easy!
+A nyilvános hibákat GitHub issue-kban követjük. Hibát [új issue nyitásával](../../issues/new/choose) jelenthetsz.
 
-## Write bug reports with detail, background, and sample code
+## Részletes hibabejelentés készítése
 
-**Great Bug Reports** tend to have:
+Egy jó hibabejelentés tartalmazza:
 
-- A quick summary and/or background
-- Steps to reproduce
-  - Be specific!
-  - Give sample code if you can.
-- What you expected would happen
-- What actually happens
-- Notes (possibly including why you think this might be happening, or stuff you tried that didn't work)
+- a probléma rövid összefoglalását és körülményeit;
+- a reprodukálás pontos lépéseit, lehetőség szerint példakóddal;
+- az elvárt és a tényleges működést;
+- egyéb megjegyzéseket, például a lehetséges okot vagy a már kipróbált, de sikertelen megoldásokat.
 
-People *love* thorough bug reports. I'm not even kidding.
+## Egységes kódstílus
 
-## Use a Consistent Coding Style
+A kód formázásához és ellenőrzéséhez használd a [ruff](https://docs.astral.sh/ruff/) eszközt (`make format`). A beállítások a `.ruff.toml` fájlban találhatók.
 
-Use [black](https://github.com/ambv/black) to make sure the code follows the style.
+## A módosítások tesztelése
 
-## Test your code modification
+Az egyéni integráció az [integration_blueprint sablonra](https://github.com/ludeeus/integration_blueprint) épül.
 
-This custom component is based on [integration_blueprint template](https://github.com/ludeeus/integration_blueprint).
+A projekt konténeres fejlesztői környezetet tartalmaz, amely Visual Studio Code-ból könnyen elindítható. A konténerben önálló Home Assistant-példány fut, amelyet a mellékelt [`configuration.yaml`](./config/configuration.yaml) fájl állít be.
 
-It comes with development environment in a container, easy to launch
-if you use Visual Studio Code. With this container you will have a stand alone
-Home Assistant instance running and already configured with the included
-[`configuration.yaml`](./config/configuration.yaml)
-file.
+## Tesztek
 
-## License
+A tesztek a [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) csomagot használják. A függőségeket a `make install` paranccsal telepítheted (Python 3.14 szükséges). A feldolgozók tesztjei a `tests/fixtures` mappába mentett idokep.hu-oldalakkal futnak. Ha az Időkép megváltoztatja az oldalak szerkezetét, frissítsd ezeket és a tesztek elvárásait.
 
-By contributing, you agree that your contributions will be licensed under its MIT License.
+A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/manifest.json) és a [`test-requirements.txt`](./test-requirements.txt) fájlban együtt frissítsd. Ellenőrizd az új verzió PyPI-kiadásának eredetét és azt, hogy a legkorábbi támogatott, valamint az aktuális stabil Home Assistant is telepíti.
+
+## Kiadás
+
+A projekt a GitHub Flow-t követi: minden pull request a `main` ágba kerül. Kiadást a karbantartó a GitHub Actions „Kiadás” munkafolyamatával indít:
+
+- **beta:** bármely ágról indítható. Előzetes kiadás lesz belőle, amelyet a HACS csak akkor ajánl fel, ha az integráció HACS-eszközén a (alapból letiltott) „Pre-release” diagnosztikai kapcsoló be van kapcsolva. Így egy fejlesztési ág is kipróbálható összevonás előtt. Teszteléshez a béta kiadást telepítsd, ne magát az ágat.
+- **stable:** csak a `main` ágról indítható.
+
+A verziószámot a munkafolyamat számítja ki a meglévő címkékből (`év.hónap.sorszám`, például `2026.12.0`; a sorszám minden hónapban 0-ról indul, a béta pedig `2026.12.0-beta.1` alakú), és beírja a címkézett kiadás `manifest.json` fájljába. A `version` mezőt ne módosítsd kézzel.
+
+A kiadási jegyzet magyar nyelvű, és csak a felhasználókat érintő változásokat sorolja fel. A commitüzenet angol marad, de ha a változást a felhasználók is észreveszik, írj a törzsébe egy magyar mondatot ebben a formában:
+
+```text
+Changelog: Az órás előrejelzés hőmérséklete most megegyezik az Időkép oldalán láthatóval.
+```
+
+Egy commitban több ilyen sor is lehet. A CI-t, a teszteket és a fejlesztői dokumentációt érintő commitokhoz ne írj ilyen sort.
+
+## Home Assistant minőségi skála
+
+A [`quality_scale.yaml`](./custom_components/idokep/quality_scale.yaml) a HACS-integráció önértékelése, nem hivatalos Gold minősítés. A Core-ba kerüléshez az Időkép-kliensnek külön PyPI-csomagként is elérhetőnek kell lennie, a dokumentációnak a home-assistant.io oldalon, az ikonnak pedig a Brands tároló Core-integrációi között kell megjelennie. A minősítést a Home Assistant csapata hagyja jóvá.
+
+## Licenc
+
+Hozzájárulásod beküldésével elfogadod, hogy arra az MIT licenc vonatkozik.

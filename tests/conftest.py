@@ -1,110 +1,98 @@
-"""Conftest file for Időkép integration tests."""
+"""Shared fixtures for the Időkép tests."""
 
 from __future__ import annotations
 
-from typing import Any
-from unittest.mock import AsyncMock, Mock
+from collections.abc import Callable, Generator
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.idokep.api import Page
 from custom_components.idokep.const import DOMAIN
-from custom_components.idokep.coordinator import IdokepDataUpdateCoordinator
-from custom_components.idokep.data import IdokepData
+
+FIXTURES = Path(__file__).parent / "fixtures"
+# Time the HTML fixtures were captured (Europe/Budapest is UTC+1 in December).
+FROZEN_TIME = "2026-12-18T16:30:00+00:00"
+ENTRY_ID = "01TESTENTRYID"
+
+PAGE_FIXTURES: dict[Page, str] = {
+    Page.CURRENT: "current_budapest.html",
+    Page.HOURLY: "hourly_budapest.html",
+    Page.DAILY: "daily_budapest.html",
+}
+
+
+def load_fixture(name: str) -> str:
+    """Return the content of a fixture file."""
+    return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(
+    enable_custom_integrations: None,
+) -> None:
+    """Enable loading the custom integration in every test."""
+
+
+@pytest.fixture(autouse=True)
+def frozen_time(freezer) -> None:  # noqa: ANN001
+    """Run every test at the time the fixtures were captured."""
+    freezer.move_to(FROZEN_TIME)
 
 
 @pytest.fixture
-def mock_config_entry() -> Mock:
-    """Return a mock config entry."""
-    return Mock(spec=ConfigEntry)
+def pages() -> dict[Page, str | Exception]:
+    """Return the responses served per page (mutable per test)."""
+    return {page: load_fixture(name) for page, name in PAGE_FIXTURES.items()}
 
 
 @pytest.fixture
-def mock_config_entry_data() -> dict[str, str]:
-    """Return mock config entry data."""
-    return {
-        "location": "Budapest",
-    }
+def mock_get_page(
+    pages: dict[Page, str | Exception],
+) -> Generator[AsyncMock]:
+    """Patch the HTTP client to serve fixture pages."""
+
+    async def _get_page(page: Page) -> str:
+        result = pages[page]
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    with patch(
+        "custom_components.idokep.api.IdokepApiClient.async_get_page",
+        AsyncMock(side_effect=_get_page),
+    ) as mock:
+        yield mock
 
 
 @pytest.fixture
-def mock_hass() -> Mock:
-    """Return a mock Home Assistant instance."""
-    hass = Mock(spec=HomeAssistant)
-    hass.data = {}
-    return hass
+def config_entry(hass: HomeAssistant) -> MockConfigEntry:
+    """Return a Budapest config entry added to hass."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Budapest",
+        unique_id="budapest",
+        entry_id=ENTRY_ID,
+        data={"location": "Budapest"},
+    )
+    entry.add_to_hass(hass)
+    return entry
 
 
 @pytest.fixture
-def mock_coordinator_data() -> dict[str, Any]:
-    """Return mock coordinator data."""
-    return {
-        "temperature": 20.5,
-        "condition": "sunny",
-        "precipitation": 0,
-        "precipitation_probability": 10,
-        "short_forecast": "Sunny weather",
-        "hourly_forecast": [
-            {
-                "datetime": "2025-07-04T12:00:00",
-                "temperature": 22.0,
-                "condition": "sunny",
-                "precipitation": 0,
-            },
-            {
-                "datetime": "2025-07-04T13:00:00",
-                "temperature": 23.5,
-                "condition": "partly-cloudy",
-                "precipitation": 0,
-            },
-        ],
-        "daily_forecast": [
-            {
-                "datetime": "2025-07-04",
-                "temperature": 25.0,
-                "templow": 15.0,
-                "condition": "sunny",
-                "precipitation": 0,
-            },
-            {
-                "datetime": "2025-07-05",
-                "temperature": 27.0,
-                "templow": 17.0,
-                "condition": "partly-cloudy",
-                "precipitation": 2.5,
-            },
-        ],
-    }
+def setup_integration(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_get_page: AsyncMock,
+) -> Callable[[], object]:
+    """Return a coroutine factory that sets up the config entry."""
 
+    async def _setup() -> MockConfigEntry:
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+        return config_entry
 
-@pytest.fixture
-def mock_coordinator(
-    mock_hass: Mock,  # pylint: disable=redefined-outer-name
-    mock_config_entry: Mock,  # pylint: disable=redefined-outer-name
-    mock_coordinator_data: dict[str, Any],  # pylint: disable=redefined-outer-name
-) -> Mock:
-    """Return a mock coordinator."""
-    coordinator = Mock(spec=IdokepDataUpdateCoordinator)
-    coordinator.hass = mock_hass
-    coordinator.config_entry = mock_config_entry
-    coordinator.config_entry.entry_id = "test_entry_id"
-    coordinator.config_entry.domain = DOMAIN
-    coordinator.config_entry.data = {"location": "Budapest"}
-    coordinator.data = mock_coordinator_data
-    coordinator.last_update_success = True
-    return coordinator
-
-
-@pytest.fixture
-def mock_idokep_data() -> Mock:
-    """Return mock IdokepData."""
-    return Mock(spec=IdokepData)
-
-
-@pytest.fixture
-def mock_api_client() -> AsyncMock:
-    """Return a mock API client."""
-    client = AsyncMock()
-    client.get_weather_data = AsyncMock()
-    return client
+    return _setup

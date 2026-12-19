@@ -5,11 +5,9 @@ on:
   schedule:
     - cron:  "0 0 * * *"
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
 
 permissions: {}
 
@@ -18,17 +16,17 @@ jobs:
     name: Hassfest validation
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout the repository
+      - name: Tároló letöltése
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Run hassfest validation
+      - name: Hassfest-ellenőrzés futtatása
         uses: home-assistant/actions/hassfest@f6f29a7ee3fa0eccadf3620a7b9ee00ab54ec03b # master
 
   hacs: # https://github.com/hacs/action
     name: HACS validation
     runs-on: ubuntu-latest
     steps:
-      - name: Run HACS validation
+      - name: HACS-ellenőrzés futtatása
         uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
           category: integration
