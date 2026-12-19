@@ -10,8 +10,8 @@ from homeassistant.components.weather import (
     ATTR_CONDITION_SUNNY,
     Forecast,
     SingleCoordinatorWeatherEntity,
-    WeatherEntityFeature,
 )
+from homeassistant.components.weather.const import WeatherEntityFeature
 from homeassistant.const import UnitOfPrecipitationDepth, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.helpers import sun

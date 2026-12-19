@@ -13,7 +13,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
 from custom_components.idokep.const import DOMAIN
 
-from .conftest import load_fixture
+from .conftest import ENTRY_ID, load_fixture
 
 PECS_PAGE = load_fixture("current_budapest.html").replace(
     "<title>Budapest", "<title>Pécs"
@@ -136,7 +136,7 @@ async def test_reconfigure_errors(
     pages: dict,
     mock_get_page: AsyncMock,
 ) -> None:
-    """Validation errors are shown in the reconfigure form."""
+    """Reconfigure validation errors can recover without replacing the entry."""
     pages[Page.CURRENT] = IdokepApiClientCommunicationError("down")
     result = await config_entry.start_reconfigure_flow(hass)
     result = await hass.config_entries.flow.async_configure(
@@ -144,6 +144,16 @@ async def test_reconfigure_errors(
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
+
+    pages[Page.CURRENT] = PECS_PAGE
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"location": "Pécs"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert config_entry.entry_id == ENTRY_ID
+    assert config_entry.unique_id == "pecs"
+    assert config_entry.data == {"location": "Pécs"}
 
 
 async def test_reconfigure_to_existing_location(

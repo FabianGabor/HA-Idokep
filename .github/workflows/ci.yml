@@ -39,7 +39,7 @@ jobs:
         run: ruff format --check .
 
       - name: Mypy
-        run: mypy custom_components/idokep --ignore-missing-imports
+        run: mypy custom_components/idokep --strict --ignore-missing-imports
 
   tests:
     name: Tests

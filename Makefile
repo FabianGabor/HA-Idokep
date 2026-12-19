@@ -15,7 +15,7 @@ format:  ## Format and auto-fix with ruff
 	ruff check . --fix
 
 typecheck:  ## Run mypy
-	mypy custom_components/idokep --ignore-missing-imports
+	mypy custom_components/idokep --strict --ignore-missing-imports
 
 test:  ## Run the test suite
 	python -m pytest

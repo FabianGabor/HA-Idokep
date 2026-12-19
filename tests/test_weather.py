@@ -49,23 +49,22 @@ async def test_forecasts(hass: HomeAssistant, setup_integration: Callable) -> No
     await setup_integration()
     entity_id = _weather_entity_id(hass)
 
-    for forecast_type, count in (("daily", 30), ("hourly", 36)):
-        response = await hass.services.async_call(
-            WEATHER_DOMAIN,
-            SERVICE_GET_FORECASTS,
-            {"entity_id": entity_id, "type": forecast_type},
-            blocking=True,
-            return_response=True,
-        )
-        assert len(response[entity_id]["forecast"]) == count
-
-    daily = response = await hass.services.async_call(
+    daily = await hass.services.async_call(
         WEATHER_DOMAIN,
         SERVICE_GET_FORECASTS,
         {"entity_id": entity_id, "type": "daily"},
         blocking=True,
         return_response=True,
     )
+    hourly = await hass.services.async_call(
+        WEATHER_DOMAIN,
+        SERVICE_GET_FORECASTS,
+        {"entity_id": entity_id, "type": "hourly"},
+        blocking=True,
+        return_response=True,
+    )
+    assert len(daily[entity_id]["forecast"]) == 30
+    assert len(hourly[entity_id]["forecast"]) == 36
     assert daily[entity_id]["forecast"][3] == {
         "datetime": "2026-12-21",
         "temperature": 11,
