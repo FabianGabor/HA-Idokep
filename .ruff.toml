@@ -25,6 +25,7 @@ ignore = [
 "check.py" = ["T201", "S603", "BLE001", "PLR0912", "PLR0915"]  # Allow prints, subprocess, broad exceptions, and complexity in test runner
 "fast_test.py" = ["T201", "S603", "BLE001", "PLR0912", "PLR0915"]  # Allow prints, subprocess, broad exceptions, and complexity in test runner
 "run_tests.py" = ["T201", "S603", "BLE001", "PLR0912", "PLR0915"]  # Allow prints, subprocess, broad exceptions, and complexity in test runner
+"scripts/*.py" = ["T201", "S603", "S607", "INP001"]  # CLI helpers run by workflows: prints, git subprocess, not a package
 
 [lint.flake8-pytest-style]
 fixture-parentheses = false

@@ -52,6 +52,15 @@ A tesztek a [pytest-homeassistant-custom-component](https://github.com/MatthewFl
 
 A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/manifest.json) és a [`test-requirements.txt`](./test-requirements.txt) fájlban együtt frissítsd. Ellenőrizd az új verzió PyPI-kiadásának eredetét és azt, hogy a legkorábbi támogatott, valamint az aktuális stabil Home Assistant is telepíti.
 
+## Kiadás
+
+A projekt a GitHub Flow-t követi: minden pull request a `main` ágba kerül. Kiadást a karbantartó a GitHub Actions „Kiadás” munkafolyamatával indít:
+
+- **beta:** bármely ágról indítható. Előzetes kiadás lesz belőle, amelyet a HACS csak akkor ajánl fel, ha az integráció HACS-eszközén a (alapból letiltott) „Pre-release” diagnosztikai kapcsoló be van kapcsolva. Így egy fejlesztési ág is kipróbálható összevonás előtt. Teszteléshez a béta kiadást telepítsd, ne magát az ágat.
+- **stable:** csak a `main` ágról indítható.
+
+A verziószámot a munkafolyamat számítja ki a meglévő címkékből (`év.hónap.sorszám`, például `2026.12.0`; a sorszám minden hónapban 0-ról indul, a béta pedig `2026.12.0-beta.1` alakú), és beírja a címkézett kiadás `manifest.json` fájljába. A `version` mezőt ne módosítsd kézzel.
+
 ## Home Assistant minőségi skála
 
 A [`quality_scale.yaml`](./custom_components/idokep/quality_scale.yaml) a HACS-integráció önértékelése, nem hivatalos Gold minősítés. A Core-ba kerüléshez az Időkép-kliensnek külön PyPI-csomagként is elérhetőnek kell lennie, a dokumentációnak a home-assistant.io oldalon, az ikonnak pedig a Brands tároló Core-integrációi között kell megjelennie. A minősítést a Home Assistant csapata hagyja jóvá.
