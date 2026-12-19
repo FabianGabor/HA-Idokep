@@ -8,7 +8,7 @@
           "location": "Helyszín"
         },
         "data_description": {
-          "location": "Az idokep.hu URL-ben használt településnév, pl. https://www.idokep.hu/idojaras/Győr. Ékezetek megengedettek."
+          "location": "Az Időképen szereplő településnév, például Győr. Ékezetekkel és anélkül is megadható."
         }
       },
       "reconfigure": {
@@ -18,7 +18,7 @@
           "location": "Helyszín"
         },
         "data_description": {
-          "location": "Az idokep.hu URL-ben használt településnév, pl. https://www.idokep.hu/idojaras/Győr. Ékezetek megengedettek."
+          "location": "Az Időképen szereplő településnév, például Győr. Ékezetekkel és anélkül is megadható."
         }
       }
     },

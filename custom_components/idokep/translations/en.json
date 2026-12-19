@@ -8,7 +8,7 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Settlement name used in the idokep.hu URL, e.g. https://www.idokep.hu/idojaras/Győr. Accents are allowed."
+          "location": "Enter a settlement name as shown on Időkép, for example Győr. Accents are optional."
         }
       },
       "reconfigure": {
@@ -18,7 +18,7 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Settlement name used in the idokep.hu URL, e.g. https://www.idokep.hu/idojaras/Győr. Accents are allowed."
+          "location": "Enter a settlement name as shown on Időkép, for example Győr. Accents are optional."
         }
       }
     },
