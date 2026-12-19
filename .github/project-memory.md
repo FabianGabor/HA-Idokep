@@ -26,7 +26,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Pitfalls
 
-- HACS beta testing: HACS 2 shows pre-releases only when the repository's „Pre-release” switch (diagnostic, disabled by default) is on. Installing a **branch** stores a commit hash as the installed version; HACS can't compare it with the latest tag and offers the stable release as an "update". Install the beta release tag instead. (Verified in HACS source. The cause of the 2026-12-18 report, where HACS offered `2026.7.1` over `2026.12.0-beta.1`, is unconfirmed; that beta's manifest also still said `2026.7.1`.)
+- HACS beta testing: HACS 2 shows pre-releases only when the repository's „Pre-release” switch (diagnostic, disabled by default) is on. Installing a **branch** stores a commit hash as the installed version; HACS can't compare it with the latest tag and offers the stable release as an "update". Install the beta release tag instead. (Verified in HACS source and confirmed on 2026-12-19: HACS showed installed version `feature/idokep-robustness` and offered a release as an update. HACS also caches the release list, so a new pre-release appears only after its next refresh or a manual „Update information”.)
 - Hassfest fails on URLs inside translation strings.
 - pytest imports the parser in `conftest.py` before HA installs manifest requirements, so runtime parser deps must also be in `test-requirements.txt`.
 - `UpdateFailedUnreachable` exists only from HA 2026.12; `coordinator.py` falls back to `UpdateFailed`.
