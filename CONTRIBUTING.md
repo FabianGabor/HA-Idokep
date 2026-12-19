@@ -50,6 +50,12 @@ A projekt konténeres fejlesztői környezetet tartalmaz, amely Visual Studio Co
 
 A tesztek a [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) csomagot használják. A függőségeket a `make install` paranccsal telepítheted (Python 3.14 szükséges). A feldolgozók tesztjei a `tests/fixtures` mappába mentett idokep.hu-oldalakkal futnak. Ha az Időkép megváltoztatja az oldalak szerkezetét, frissítsd ezeket és a tesztek elvárásait.
 
+A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/manifest.json) és a [`test-requirements.txt`](./test-requirements.txt) fájlban együtt frissítsd. Ellenőrizd az új verzió PyPI-kiadásának eredetét és azt, hogy a legkorábbi támogatott, valamint az aktuális stabil Home Assistant is telepíti.
+
+## Home Assistant minőségi skála
+
+A [`quality_scale.yaml`](./custom_components/idokep/quality_scale.yaml) a HACS-integráció önértékelése, nem hivatalos Gold minősítés. A Core-ba kerüléshez az Időkép-kliensnek külön PyPI-csomagként is elérhetőnek kell lennie, a dokumentációnak a home-assistant.io oldalon, az ikonnak pedig a Brands tároló Core-integrációi között kell megjelennie. A minősítést a Home Assistant csapata hagyja jóvá.
+
 ## Licenc
 
 Hozzájárulásod beküldésével elfogadod, hogy arra az MIT licenc vonatkozik.

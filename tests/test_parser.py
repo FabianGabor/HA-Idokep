@@ -100,6 +100,21 @@ def test_parse_current_minimal_page() -> None:
     }
 
 
+def test_parse_current_uses_visible_weather_data() -> None:
+    """Noscript placeholders and script text are not weather readings."""
+    result = parse_current(
+        """<title>Budapest időjárás - Időkép</title>
+        <noscript><div class="current-temperature">99 °C</div></noscript>
+        <div class="current-temperature">
+          <script>const cachedTemperature = "88 °C";</script>
+          <span>7</span> °C
+        </div>""",
+        NOW,
+    )
+
+    assert result["temperature"] == 7
+
+
 @pytest.mark.parametrize(
     "html",
     [

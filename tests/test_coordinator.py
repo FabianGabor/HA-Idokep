@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from collections.abc import Callable
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.idokep import coordinator as coordinator_module
 from custom_components.idokep.api import (
     IdokepApiClientCommunicationError,
     IdokepApiClientRateLimitError,
@@ -189,11 +190,13 @@ async def test_unexpected_current_error_propagates(
 
 async def test_unexpected_parser_exception_is_parse_error(
     coordinator: IdokepDataUpdateCoordinator,
-    pages: dict,
+    monkeypatch: pytest.MonkeyPatch,
     freezer: FrozenDateTimeFactory,
 ) -> None:
     """Parser crashes on odd markup are treated as parse errors."""
-    pages[Page.CURRENT] = None  # BeautifulSoup raises TypeError
+    monkeypatch.setitem(
+        coordinator_module._PARSERS, Page.CURRENT, Mock(side_effect=TypeError)
+    )
     freezer.tick(UPDATE_INTERVAL)
     await coordinator.async_refresh()
     assert not coordinator.last_update_success

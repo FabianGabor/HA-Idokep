@@ -1,19 +1,26 @@
+# Local HACS self-assessment, not an official Home Assistant Core rating.
 rules:
   # Bronze
   action-setup:
     status: exempt
     comment: The integration registers no service actions.
   appropriate-polling: done
-  brands: done
+  brands:
+    status: done
+    comment: >
+      The Idokep icon is in custom_integrations/idokep in Home Assistant Brands.
+      An upstream Core submission would need it in core_integrations instead.
   common-modules: done
   config-flow: done
   config-flow-test-coverage: done
   dependency-transparency:
-    status: todo
+    status: done
     comment: >
-      Beautiful Soup is open source and on PyPI, but public CI publishing is not
-      verified. HACS keeps a compatible version range because supported Home
-      Assistant releases constrain different versions of Beautiful Soup.
+      The manifest pins selectolax, an MIT-licensed parser with an Apache-2.0
+      backend and no runtime dependencies. The tagged release builds and
+      publishes from public CI; PyPI verifies its release provenance.
+      See https://github.com/rushter/selectolax/releases/tag/v1.0.2
+      and https://pypi.org/project/selectolax/1.0.2/#security.
   docs-actions:
     status: exempt
     comment: The integration registers no service actions.

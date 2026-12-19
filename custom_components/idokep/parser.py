@@ -2,7 +2,7 @@
 Pure HTML parsers for idokep.hu pages.
 
 This module has no Home Assistant imports so it can be tested in isolation and
-executed in an executor thread (BeautifulSoup parsing is CPU bound).
+executed in an executor thread.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import unicodedata
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from bs4 import BeautifulSoup, Tag
+from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from .const import LOGGER
 
@@ -153,20 +153,18 @@ def location_matches(requested: str, resolved: str | None) -> bool:
     return bool(req and resolved and req == normalize_location(resolved))
 
 
-def _soup(html: str) -> BeautifulSoup:
-    return BeautifulSoup(html, "html.parser")
+def _document(html: str) -> LexborHTMLParser:
+    document = LexborHTMLParser(html, scripting=True)
+    document.strip_tags(["script", "style"])
+    return document
 
 
-def _find(parent: Tag, name: str, class_: str) -> Tag | None:
-    found = parent.find(name, class_=class_)
-    return found if isinstance(found, Tag) else None
+def _attr(tag: LexborNode | None, attr: str) -> str | None:
+    return tag.attrs.get(attr) if tag is not None else None
 
 
-def _attr(tag: Tag | None, attr: str) -> str | None:
-    if tag is None:
-        return None
-    value = tag.get(attr)
-    return value if isinstance(value, str) else None
+def _text(tag: LexborNode | None, *, strip: bool = False) -> str:
+    return tag.text(strip=strip) if tag is not None else ""
 
 
 def _first_int(text: str | None) -> int | None:
@@ -192,19 +190,21 @@ def _today(now: dt.datetime | None) -> dt.date:
     return _local_now(now).date()
 
 
-def _parse_location_name(soup: BeautifulSoup) -> str | None:
-    if soup.title and (match := _TITLE_RE.match(soup.title.get_text())):
+def _parse_location_name(document: LexborHTMLParser) -> str | None:
+    if match := _TITLE_RE.match(_text(document.css_first("head title"))):
         return match.group(1).strip()
     return None
 
 
-def _parse_sun_times(soup: BeautifulSoup, today: dt.date) -> dict[str, dt.datetime]:
+def _parse_sun_times(
+    document: LexborHTMLParser, today: dt.date
+) -> dict[str, dt.datetime]:
     result: dict[str, dt.datetime] = {}
     for key, label in (("sunrise", "Napkelte"), ("sunset", "Napnyugta")):
-        for img in soup.find_all("img", alt=label):
-            if not isinstance(img, Tag) or not isinstance(img.parent, Tag):
-                continue
-            if match := _TIME_RE.search(img.parent.get_text(" ", strip=True)):
+        for img in document.css(f'img[alt="{label}"]'):
+            if (parent := img.parent) is not None and (
+                match := _TIME_RE.search(parent.text(separator=" ", strip=True))
+            ):
                 result[key] = dt.datetime.combine(
                     today,
                     dt.time(int(match.group(1)), int(match.group(2))),
@@ -214,22 +214,13 @@ def _parse_sun_times(soup: BeautifulSoup, today: dt.date) -> dict[str, dt.dateti
     return result
 
 
-def _parse_short_forecast(soup: BeautifulSoup) -> str | None:
-    container = soup.find("div", class_="shortCurrentWeatherText")
-    if isinstance(container, Tag) and (
-        desc := _find(container, "div", "scTextDescription")
-    ):
-        return desc.get_text(strip=True) or None
-    return None
-
-
-def _daily_precipitation(col: Tag) -> float | None:
+def _daily_precipitation(col: LexborNode) -> float | None:
     """Return the daily precipitation amount in mm ("." means none)."""
-    span = _find(col, "span", "mm")
+    span = col.css_first("span.mm")
     if span is None:
         # Időkép only draws a rain bar for days with expected precipitation.
-        return None if col.find("div", class_="rainlevel-container") else 0.0
-    text = span.get_text(strip=True)
+        return None if col.css_first("div.rainlevel-container") is not None else 0.0
+    text = span.text(strip=True)
     if text in ("", "."):
         return 0.0
     return _mm(text)
@@ -237,14 +228,13 @@ def _daily_precipitation(col: Tag) -> float | None:
 
 def parse_current(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     """Parse the current conditions page (/idojaras/<location>)."""
-    soup = _soup(html)
-    temp_div = soup.find("div", class_="current-temperature")
-    match = _TEMP_RE.search(temp_div.get_text()) if isinstance(temp_div, Tag) else None
+    document = _document(html)
+    match = _TEMP_RE.search(_text(document.css_first("div.current-temperature")))
     if match is None:
         msg = "Current temperature not found on the page"
         raise IdokepParseError(msg)
 
-    if not (location := _parse_location_name(soup)):
+    if not (location := _parse_location_name(document)):
         msg = "Current location not found in the page title"
         raise IdokepParseError(msg)
 
@@ -252,19 +242,18 @@ def parse_current(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
         "location_name": location,
         "temperature": int(match.group(1)),
     }
-    cond_div = soup.find("div", class_="current-weather")
-    if isinstance(cond_div, Tag) and (condition_hu := cond_div.get_text(strip=True)):
+    cond_div = document.css_first("div.current-weather")
+    if condition_hu := _text(cond_div, strip=True):
         result["condition_hu"] = condition_hu
         result["condition"] = map_condition(condition_hu)
-    title_div = soup.find("div", class_="current-weather-title")
-    if isinstance(title_div, Tag):
-        result["weather_title"] = title_div.get_text(strip=True)
-    result.update(_parse_sun_times(soup, _today(now)))
-    if short_forecast := _parse_short_forecast(soup):
+    if (title_div := document.css_first("div.current-weather-title")) is not None:
+        result["weather_title"] = title_div.text(strip=True)
+    result.update(_parse_sun_times(document, _today(now)))
+    desc = document.css_first("div.shortCurrentWeatherText div.scTextDescription")
+    if short_forecast := _text(desc, strip=True):
         result["short_forecast"] = short_forecast
     # The current page embeds the daily forecast strip; its first column is today.
-    first_col = soup.find("div", class_="dailyForecastCol")
-    if isinstance(first_col, Tag):
+    if (first_col := document.css_first("div.dailyForecastCol")) is not None:
         result["precipitation"] = _daily_precipitation(first_col)
     return result
 
@@ -277,7 +266,7 @@ def _alert_type(description: str) -> str:
     return "general"
 
 
-def _parse_alerts(soup: BeautifulSoup) -> list[dict[str, Any]]:
+def _parse_alerts(document: LexborHTMLParser) -> list[dict[str, Any]]:
     alerts: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
 
@@ -294,27 +283,25 @@ def _parse_alerts(soup: BeautifulSoup) -> list[dict[str, Any]]:
             }
         )
 
-    bar = soup.find("div", id="topalertbar")
-    if isinstance(bar, Tag):
-        classes: list[str] = bar.get_attribute_list("class")
+    bar = document.css_first("div#topalertbar")
+    if bar is not None:
+        classes = (_attr(bar, "class") or "").split()
         level = next((lvl for lvl in ALERT_LEVELS if lvl in classes), None)
-        link = bar.find("a")
-        if level and isinstance(link, Tag):
-            text = link.get_text(strip=True)
+        link = bar.css_first("a")
+        if level and link is not None:
+            text = link.text(strip=True)
             add(level, re.sub(r"^[\s\S]*?riasztás", "riasztás", text).strip(), None)
 
-    for container in soup.find_all("div", class_="genericHourlyAlert"):
-        if not isinstance(container, Tag):
-            continue
-        link = _find(container, "a", "hover-over")
+    for container in document.css("div.genericHourlyAlert"):
+        link = container.css_first("a.hover-over")
         description = _attr(link, "data-bs-content")
-        if not link or not description:
+        if link is None or not description:
             continue
         lowered = description.lower()
         level = next((lvl for word, lvl in _ALERT_LEVEL_WORDS if word in lowered), None)
         if level is None:
             continue
-        src = _attr(_find(link, "img", "forecast-alert-icon"), "src")
+        src = _attr(link.css_first("img.forecast-alert-icon"), "src")
         icon_url = f"{BASE_URL}{src}" if src and src.startswith("/") else src
         add(level, description, icon_url)
     return alerts
@@ -328,42 +315,36 @@ def alerts_by_level(alerts: list[dict[str, Any]]) -> dict[str, list[dict[str, An
     return grouped
 
 
-def _hourly_precipitation(card: Tag) -> float | None:
-    if card.find("div", class_="rainlevel-na"):
+def _hourly_precipitation(card: LexborNode) -> float | None:
+    if card.css_first("div.rainlevel-na") is not None:
         return 0.0
-    rainlevel = card.find("div", class_="rainlevel")
-    if not isinstance(rainlevel, Tag):
+    rainlevel = card.css_first("div.rainlevel")
+    if rainlevel is None:
         return None
     # Bar heights are pixels, not millimetres: only report explicit mm values.
-    container = rainlevel.parent if isinstance(rainlevel.parent, Tag) else card
-    texts = [container.get_text(" ", strip=True)]
+    container = rainlevel.parent or card
+    texts = [container.text(separator=" ", strip=True)]
     texts += [
         value
-        for el in container.find_all(None, attrs={"data-bs-content": True})
-        if isinstance(el, Tag) and (value := _attr(el, "data-bs-content"))
+        for el in container.css("[data-bs-content]")
+        if (value := _attr(el, "data-bs-content"))
     ]
     return next((mm for text in texts if (mm := _mm(text)) is not None), None)
 
 
 def _parse_hourly_card(
-    card: Tag, day: dt.date, hour: int, minute: int
+    card: LexborNode, day: dt.date, hour: int, minute: int
 ) -> dict[str, Any]:
-    temp_div = _find(card, "div", "tempValue")
-    temp_a = temp_div.find("a") if temp_div else None
-    icon = _find(card, "div", "forecast-icon-container")
-    icon_a = icon.find("a") if icon else None
-    chance_div = _find(card, "div", "hourly-rain-chance")
-    chance = _PERCENT_RE.search(chance_div.get_text()) if chance_div else None
+    temp = card.css_first("div.tempValue a")
+    icon = card.css_first("div.forecast-icon-container a")
+    chance_div = card.css_first("div.hourly-rain-chance")
+    chance = _PERCENT_RE.search(_text(chance_div))
     return {
         "datetime": dt.datetime.combine(
             day, dt.time(hour, minute), tzinfo=BUDAPEST_TZ
         ).isoformat(),
-        "temperature": _first_int(temp_a.get_text())
-        if isinstance(temp_a, Tag)
-        else None,
-        "condition": map_condition(
-            _attr(icon_a if isinstance(icon_a, Tag) else None, "data-bs-content")
-        ),
+        "temperature": _first_int(_text(temp)),
+        "condition": map_condition(_attr(icon, "data-bs-content")),
         "precipitation": _hourly_precipitation(card),
         "precipitation_probability": int(chance.group(1)) if chance else None,
     }
@@ -371,16 +352,14 @@ def _parse_hourly_card(
 
 def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     """Parse the hourly forecast page (/elorejelzes/<location>), including alerts."""
-    soup = _soup(html)
+    document = _document(html)
     local_now = _local_now(now)
     day = local_now.date()
     last_hour: int | None = local_now.hour
     forecast: list[dict[str, Any]] = []
-    for card in soup.find_all("div", class_="wide-hourly-forecast-card"):
-        if not isinstance(card, Tag):
-            continue
-        hour_div = _find(card, "div", "wide-hourly-forecast-hour")
-        match = _TIME_RE.search(hour_div.get_text()) if hour_div else None
+    for card in document.css("div.wide-hourly-forecast-card"):
+        hour_div = card.css_first("div.wide-hourly-forecast-hour")
+        match = _TIME_RE.search(_text(hour_div))
         if match is None:
             continue
         hour, minute = int(match.group(1)), int(match.group(2))
@@ -393,7 +372,7 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     if not forecast:
         msg = "No hourly forecast found on the page"
         raise IdokepParseError(msg)
-    alerts = _parse_alerts(soup)
+    alerts = _parse_alerts(document)
     return {
         "hourly_forecast": forecast,
         "alerts": alerts,
@@ -401,9 +380,8 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     }
 
 
-def _daily_date(col: Tag, fallback: dt.date) -> dt.date:
-    icon_alert = _find(col, "div", "dfIconAlert")
-    title = _attr(_find(icon_alert, "a", "interact") if icon_alert else None, "title")
+def _daily_date(col: LexborNode, fallback: dt.date) -> dt.date:
+    title = _attr(col.css_first("div.dfIconAlert a.interact"), "title")
     if title and (match := _HU_DATE_RE.search(title)):
         month = _HU_MONTHS.get(match.group(2).lower())
         if month:
@@ -411,8 +389,8 @@ def _daily_date(col: Tag, fallback: dt.date) -> dt.date:
                 return dt.date(int(match.group(1)), month, int(match.group(3)))
             except ValueError:
                 pass
-    day_num = _find(col, "span", "dfDayNum")
-    day = _first_int(day_num.get_text() if day_num else None)
+    day_num = col.css_first("span.dfDayNum")
+    day = _first_int(_text(day_num))
     if day is not None and 1 <= day <= _MAX_DAY_NUMBER:
         candidates: list[dt.date] = []
         for month_offset in (-1, 0, 1):
@@ -429,25 +407,25 @@ def _daily_date(col: Tag, fallback: dt.date) -> dt.date:
     return fallback
 
 
-def _daily_temperatures(col: Tag) -> tuple[int | None, int | None]:
-    close = col.find("div", class_=["min-max-close", "min-max-closer"])
-    if isinstance(close, Tag):
-        links = close.find_all("a")
+def _daily_temperatures(col: LexborNode) -> tuple[int | None, int | None]:
+    close = col.css_first("div.min-max-close, div.min-max-closer")
+    if close is not None:
+        links = close.css("a")
         if len(links) >= 2:  # noqa: PLR2004
-            return _first_int(links[0].get_text()), _first_int(links[1].get_text())
+            return (
+                _first_int(_text(links[0])),
+                _first_int(_text(links[1])),
+            )
 
     def temp(class_: str) -> int | None:
-        div = _find(col, "div", class_)
-        link = div.find("a") if div else None
-        return _first_int(link.get_text()) if isinstance(link, Tag) else None
+        link = col.css_first(f"div.{class_} a")
+        return _first_int(_text(link))
 
     return temp("max"), temp("min")
 
 
-def _daily_condition(col: Tag) -> str | None:
-    icon_alert = _find(col, "div", "dfIconAlert")
-    link = icon_alert.find("a") if icon_alert else None
-    popover = _attr(link if isinstance(link, Tag) else None, "data-bs-content")
+def _daily_condition(col: LexborNode) -> str | None:
+    popover = _attr(col.css_first("div.dfIconAlert a"), "data-bs-content")
     if not popover:
         return None
     if match := _POPOVER_ALT_RE.search(popover):
@@ -459,12 +437,10 @@ def _daily_condition(col: Tag) -> str | None:
 
 def parse_daily(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     """Parse the 30 day forecast page (/30napos/<location>)."""
-    soup = _soup(html)
+    document = _document(html)
     today = _today(now)
     forecast: list[dict[str, Any]] = []
-    for index, col in enumerate(soup.find_all("div", class_="dailyForecastCol")):
-        if not isinstance(col, Tag):
-            continue
+    for index, col in enumerate(document.css("div.dailyForecastCol")):
         high, low = _daily_temperatures(col)
         forecast.append(
             {
