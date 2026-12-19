@@ -21,13 +21,11 @@ from custom_components.idokep.api import (
 from custom_components.idokep.const import (
     DOMAIN,
     HOURLY_REFRESH_INTERVAL,
-    PARSE_FAILURE_ISSUE_THRESHOLD,
     UPDATE_INTERVAL,
 )
 from custom_components.idokep.coordinator import (
     IdokepDataUpdateCoordinator,
     location_issue_id,
-    parse_issue_id,
 )
 
 from .conftest import ENTRY_ID, load_fixture
@@ -234,30 +232,38 @@ async def test_unreachable_then_recovers(
     assert coordinator.last_update_success
 
 
-async def test_parse_failure_repair_issue(
-    hass: HomeAssistant,
-    issue_registry: ir.IssueRegistry,
+@pytest.mark.parametrize(
+    "html",
+    ["<html>new layout</html>", '<div class="current-temperature">12 °C</div>'],
+    ids=["no_temperature", "no_location"],
+)
+async def test_parse_failures_log_once_and_recover_without_repair(
     coordinator: IdokepDataUpdateCoordinator,
     pages: dict,
     freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    html: str,
 ) -> None:
-    """Repeated parse failures raise a repair issue that clears on recovery."""
-    pages[Page.CURRENT] = "<html>new layout</html>"
-    issue_key = (DOMAIN, parse_issue_id(ENTRY_ID))
+    """Bad upstream markup is logged once, without an unfixable repair."""
+    pages[Page.CURRENT] = html
+    issue_registry = ir.async_get(coordinator.hass)
 
-    for attempt in range(1, PARSE_FAILURE_ISSUE_THRESHOLD + 1):
-        assert issue_registry.async_get_issue(*issue_key) is None
+    for attempt in range(1, 4):
         freezer.tick(UPDATE_INTERVAL)
         await coordinator.async_refresh()
         assert coordinator.parse_failures == attempt
+        assert not coordinator.last_update_success
+        assert not [key for key in issue_registry.issues if key[0] == DOMAIN]
     assert coordinator.last_exception.translation_key == "parse_error"
-    assert issue_registry.async_get_issue(*issue_key) is not None
+    assert caplog.text.count("Error fetching idokep Budapest data") == 1
 
     pages[Page.CURRENT] = load_fixture("current_budapest.html")
     freezer.tick(UPDATE_INTERVAL)
-    await coordinator.async_refresh()
+    with caplog.at_level(logging.INFO):
+        await coordinator.async_refresh()
     assert coordinator.parse_failures == 0
-    assert issue_registry.async_get_issue(*issue_key) is None
+    assert coordinator.last_update_success
+    assert "Fetching idokep Budapest data recovered" in caplog.text
 
 
 async def test_location_not_found_issue(

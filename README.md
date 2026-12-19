@@ -37,7 +37,7 @@ Másold a `custom_components/idokep` mappát a Home Assistant konfigurációs k�
 
 Mentéskor az integráció lekéri a helyszín oldalát. Ha a webhely nem érhető el, vagy az Időkép nem ismeri a települést, hibaüzenetet kapsz. Ilyenkor az Időkép ugyanis csendben Budapest adatait adná vissza.
 
-Több helyszín is felvehető, mindegyik külön bejegyzésként. Ugyanaz a helyszín csak egyszer adható hozzá.
+Több helyszín is felvehető, mindegyik külön bejegyzésként. Ugyanaz a helyszín csak egyszer adható hozzá. Az Időkép a budapesti kerületekre is Budapest előrejelzését adja, ezért ezeket nem lehet külön helyszínként felvenni.
 
 ### Helyszín módosítása
 
@@ -124,7 +124,7 @@ automation:
           entity_id: switch.ontozes
 ```
 
-Az előrejelzés lekérése sablonhoz:
+Az előrejelzés lekérése sablonhoz (a példa magyarországi időzónára állított Home Assistantot feltételez):
 
 ```yaml
 actions:
@@ -137,9 +137,11 @@ actions:
   - action: notify.mobile_app
     data:
       message: >
-        {% set forecast = elorejelzes['weather.idokep_budapest'].forecast %}
-        {% if forecast | length > 1 %}
-          Holnap: {{ forecast[1].temperature }} °C
+        {% set forecast = elorejelzes.get('weather.idokep_budapest', {}).get('forecast') or [] %}
+        {% set holnap = (now().date() + timedelta(days=1)).isoformat() %}
+        {% set nap = forecast | selectattr('datetime', 'eq', holnap) | first | default({}) %}
+        {% if nap.get('temperature') is number %}
+          Holnap: {{ nap.temperature }} °C
         {% else %}
           A holnapi előrejelzés nem érhető el.
         {% endif %}
@@ -147,7 +149,7 @@ actions:
 
 ## Ismert korlátok
 
-- Az adatok weboldalról származnak. Ha az Időkép megváltoztatja az oldal felépítését, a feldolgozás elromolhat. Ilyenkor az entitások nem elérhetők lesznek, és a **Javítások** között hibajelzés jelenik meg.
+- Az adatok weboldalról származnak. Ha az Időkép megváltoztatja az oldal felépítését, a feldolgozás elromolhat. Ha az aktuális oldal nem olvasható, az időjárási adatok nem érhetők el, és a Home Assistant naplója jelzi a hibát.
 - Csak magyarországi települések támogatottak. Ismeretlen helyszínnél az Időkép más település (gyakran Budapest) adatait adhatja; az integráció ezt felismeri, elutasítja a hibás adatot, és javítási figyelmeztetést jelenít meg.
 - A hőmérsékletek egész fokban érhetők el.
 - Óránkénti csapadékmennyiség (mm) az oldalon általában nincs, ezért az óránkénti előrejelzésben többnyire csak a csapadék valószínűsége szerepel.
@@ -157,8 +159,9 @@ actions:
 ## Hibaelhárítás
 
 - **Az entitások nem elérhetők:** nézd meg az *Időkép connectivity* szenzort és a Home Assistant naplót. Átmeneti hálózati hibánál az integráció magától helyreáll.
-- **„Az Időkép adatai nem olvashatók” javítási figyelmeztetés:** az oldal többször egymás után nem volt feldolgozható, valószínűleg megváltozott a felépítése. Frissíts a legújabb verzióra, vagy nyiss egy issue-t.
+- **„Az Időkép adatai nem olvashatók” hiba beállításkor vagy feldolgozási hiba a naplóban:** próbáld újra később. Ha a hiba tartós és már a legújabb verziót használod, jelentsd a problémát a GitHubon.
 - **„Az Időkép nem ismeri a helyszínt” figyelmeztetés:** a helyszín neve nem egyezik az Időkép által ismerttel. Javítsd a bejegyzés újrakonfigurálásával.
+- **A weboldalon frissebb az előrejelzés:** a Home Assistant a következő ütemezett lekérésig a korábbi előrejelzést mutatja. Ellenőrzéshez töltsd újra az Időkép bejegyzést, majd kérd le újra a napi vagy órás adatokat a `weather.get_forecasts` akcióval.
 - **A beállítás kapcsolódási hibával megáll:** ellenőrizd, hogy a Home Assistant eléri-e a `https://www.idokep.hu` címet.
 - **Hibabejelentéshez:** töltsd le a diagnosztikai adatokat (bejegyzés menüje > **Diagnosztika letöltése**), és kapcsold be a részletes naplózást:
 

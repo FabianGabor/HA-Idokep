@@ -18,12 +18,20 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry (no credentials are stored)."""
     coordinator = entry.runtime_data.coordinator
-    data = dict(coordinator.data or {})
-    data.pop("location_name", None)
+    current = coordinator.data or {}
+    data: dict[str, object] = {
+        key: current[key]
+        for key in ("temperature", "condition", "precipitation")
+        if key in current
+    }
     for key in ("hourly_forecast", "daily_forecast"):
-        if key in data:
-            items = data[key]
+        if key in current:
+            items = current[key]
             data[key] = {"count": len(items), "first": items[:_FORECAST_SAMPLE]}
+    if "alerts_by_level" in current:
+        data["alert_counts_by_level"] = {
+            level: len(alerts) for level, alerts in current["alerts_by_level"].items()
+        }
     return {
         "entry": {"entry_id": entry.entry_id},
         "coordinator": {

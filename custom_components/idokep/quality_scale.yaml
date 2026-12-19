@@ -8,7 +8,12 @@ rules:
   common-modules: done
   config-flow: done
   config-flow-test-coverage: done
-  dependency-transparency: done
+  dependency-transparency:
+    status: todo
+    comment: >
+      Beautiful Soup is open source and on PyPI, but public CI publishing is not
+      verified. HACS keeps a compatible version range because supported Home
+      Assistant releases constrain different versions of Beautiful Soup.
   docs-actions:
     status: exempt
     comment: The integration registers no service actions.
@@ -21,9 +26,7 @@ rules:
   docs-triggers:
     status: exempt
     comment: The integration provides no triggers.
-  entity-event-setup:
-    status: exempt
-    comment: Entities only subscribe to the coordinator via CoordinatorEntity.
+  entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done
   runtime-data: done
@@ -85,4 +88,6 @@ rules:
   # Platinum
   async-dependency: done
   inject-websession: done
-  strict-typing: done
+  strict-typing:
+    status: todo
+    comment: Strict mypy passes, but the internal weather payloads still use Any.

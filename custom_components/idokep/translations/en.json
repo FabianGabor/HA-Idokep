@@ -24,6 +24,7 @@
     },
     "error": {
       "cannot_connect": "Could not reach idokep.hu. Check your internet connection and try again.",
+      "cannot_read_data": "Could not read the data from idokep.hu. Try again later.",
       "invalid_location": "Időkép does not know this location. Check the spelling on idokep.hu.",
       "unknown": "Unexpected error, see the Home Assistant log for details."
     },
@@ -104,13 +105,9 @@
     }
   },
   "issues": {
-    "parse_error": {
-      "title": "Időkép data cannot be read for {location}",
-      "description": "The idokep.hu page for {location} has repeatedly failed to parse. The site layout has probably changed. Update the integration or report the problem on GitHub; this issue clears itself once data can be read again."
-    },
     "location_not_found": {
       "title": "Időkép does not know the location {location}",
-      "description": "idokep.hu returned data for {resolved} instead of {location}, so your entities show the wrong place. Reconfigure the integration entry with a valid settlement name; this issue clears itself once the location is recognised."
+      "description": "idokep.hu returned data for {resolved} instead of {location}, so entities that report weather data are unavailable. Open Settings → Devices & services → Időkép and reconfigure the entry with a valid settlement name. This issue clears once the location is recognised."
     }
   }
 }

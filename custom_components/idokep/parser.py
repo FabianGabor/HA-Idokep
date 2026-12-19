@@ -104,6 +104,10 @@ _MM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*mm")
 _HU_DATE_RE = re.compile(r"(\d{4})\.\s*([a-záéíóöőúüű]+)\s+(\d{1,2})\.", re.IGNORECASE)
 _MAX_DAY_NUMBER = 31
 _TITLE_RE = re.compile(r"^\s*(.+?)\s+időjárás\b", re.IGNORECASE)
+_BUDAPEST_DISTRICT_RE = re.compile(
+    r"budapest (?:[1-9]|1[0-9]|2[0-3]|i|ii|iii|iv|v|vi|vii|viii|ix|"
+    r"x|xi|xii|xiii|xiv|xv|xvi|xvii|xviii|xix|xx|xxi|xxii|xxiii)\.? kerulet"
+)
 _POPOVER_ALT_RE = re.compile(
     r"forecastIcons/[^'\"]+['\"][^>]*alt=['\"]([^'\"]+)['\"]"
     r"|alt=['\"]([^'\"]+)['\"][^>]*forecastIcons/"
@@ -130,11 +134,12 @@ def map_condition(text: str | None) -> str | None:
     return None
 
 
-def _fold(text: str) -> str:
-    """Lowercase and strip accents/extra whitespace for loose comparisons."""
+def normalize_location(text: str) -> str:
+    """Normalize a place name; Időkép serves Budapest districts as Budapest."""
     decomposed = unicodedata.normalize("NFKD", text)
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
-    return " ".join(stripped.casefold().split())
+    name = " ".join(stripped.casefold().split())
+    return "budapest" if _BUDAPEST_DISTRICT_RE.fullmatch(name) else name
 
 
 def location_matches(requested: str, resolved: str | None) -> bool:
@@ -144,12 +149,8 @@ def location_matches(requested: str, resolved: str | None) -> bool:
     Időkép silently falls back to Budapest for unknown locations (HTTP 200), so
     the resolved name from the page title is compared with the request.
     """
-    if not resolved:
-        return False
-    req, res = _fold(requested), _fold(resolved)
-    return bool(req) and (
-        req == res or req.startswith(f"{res} ") or res.startswith(f"{req} ")
-    )
+    req = normalize_location(requested)
+    return bool(req and resolved and req == normalize_location(resolved))
 
 
 def _soup(html: str) -> BeautifulSoup:
@@ -243,8 +244,12 @@ def parse_current(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
         msg = "Current temperature not found on the page"
         raise IdokepParseError(msg)
 
+    if not (location := _parse_location_name(soup)):
+        msg = "Current location not found in the page title"
+        raise IdokepParseError(msg)
+
     result: dict[str, Any] = {
-        "location_name": _parse_location_name(soup),
+        "location_name": location,
         "temperature": int(match.group(1)),
     }
     cond_div = soup.find("div", class_="current-weather")

@@ -86,13 +86,18 @@ def test_parse_current_naive_time_uses_budapest_timezone() -> None:
 
 
 def test_parse_current_minimal_page() -> None:
-    """Only the temperature is mandatory."""
+    """Only the location and temperature are mandatory."""
     result = parse_current(
+        "<title>Budapest időjárás - Időkép</title>"
         '<div class="current-temperature">-12 ˚C</div>'
         '<div class="dailyForecastCol"><span class="mm">3,5 mm</span></div>',
         NOW,
     )
-    assert result == {"location_name": None, "temperature": -12, "precipitation": 3.5}
+    assert result == {
+        "location_name": "Budapest",
+        "temperature": -12,
+        "precipitation": 3.5,
+    }
 
 
 @pytest.mark.parametrize(
@@ -107,6 +112,12 @@ def test_parse_current_without_temperature(html: str) -> None:
     """A page without temperature is a parse error, not a zero reading."""
     with pytest.raises(IdokepParseError):
         parse_current(html, NOW)
+
+
+def test_parse_current_without_location() -> None:
+    """A valid temperature without a location is not trustworthy."""
+    with pytest.raises(IdokepParseError, match="location"):
+        parse_current('<div class="current-temperature">12 °C</div>', NOW)
 
 
 def test_parse_hourly_fixture() -> None:
@@ -330,6 +341,9 @@ def test_condition_map_values_are_valid() -> None:
         ("Budapest", "Budapest", True),
         ("pecs", "Pécs", True),
         ("Budapest XI. kerület", "Budapest", True),
+        ("Budapest 23. kerület", "Budapest", True),
+        ("Budapest 24. kerület", "Budapest", False),
+        ("Budapest Nemletezo", "Budapest", False),
         ("Budapest", None, False),
         ("Bud", "Budapest", False),
         ("Gyor", "Budapest", False),

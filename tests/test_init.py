@@ -15,7 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
 from custom_components.idokep.const import DOMAIN
-from custom_components.idokep.coordinator import location_issue_id, parse_issue_id
+from custom_components.idokep.coordinator import location_issue_id
 
 from .conftest import ENTRY_ID
 
@@ -137,17 +137,41 @@ async def test_remove_entry_deletes_issues(
 ) -> None:
     """Removing the entry removes its repair issues."""
     entry: MockConfigEntry = await setup_integration()
-    for issue_id in (parse_issue_id(ENTRY_ID), location_issue_id(ENTRY_ID)):
+    for issue_id, key in (
+        (f"parse_error_{ENTRY_ID}", "parse_error"),
+        (location_issue_id(ENTRY_ID), "location_not_found"),
+    ):
         ir.async_create_issue(
             hass,
             DOMAIN,
             issue_id,
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="parse_error",
+            translation_key=key,
         )
 
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
 
     assert not [i for i in issue_registry.issues if i[0] == DOMAIN]
+
+
+async def test_setup_clears_legacy_parse_repair(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+) -> None:
+    """Old parser issues do not linger after an upgrade."""
+    issue_id = f"parse_error_{ENTRY_ID}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="parse_error",
+    )
+
+    await setup_integration()
+
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None

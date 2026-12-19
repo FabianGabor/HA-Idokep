@@ -23,7 +23,6 @@ from .const import (
     DOMAIN,
     HOURLY_REFRESH_INTERVAL,
     LOGGER,
-    PARSE_FAILURE_ISSUE_THRESHOLD,
     UPDATE_INTERVAL,
 )
 from .parser import (
@@ -71,11 +70,6 @@ def _bounded_retry_after(value: float | None) -> float | None:
     if value is None or not math.isfinite(value):
         return None
     return min(max(value, 0.0), _MAX_RETRY_AFTER.total_seconds())
-
-
-def parse_issue_id(entry_id: str) -> str:
-    """Return the repair issue id for persistent parse failures."""
-    return f"parse_error_{entry_id}"
 
 
 def location_issue_id(entry_id: str) -> str:
@@ -168,8 +162,8 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         current = outcome.pop(Page.CURRENT)
         if isinstance(current, BaseException):
             self._raise_current_failure(current)
-        self._clear_parse_failures()
-        self._check_location(current)
+        self.parse_failures = 0
+        self._check_location(current["location_name"])
 
         for page, result in outcome.items():
             self._store_section(page, result, now)
@@ -193,17 +187,6 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) from err
         if isinstance(err, IdokepParseError):
             self.parse_failures += 1
-            if self.parse_failures == PARSE_FAILURE_ISSUE_THRESHOLD:
-                ir.async_create_issue(
-                    self.hass,
-                    DOMAIN,
-                    parse_issue_id(self.config_entry.entry_id),
-                    is_fixable=False,
-                    severity=ir.IssueSeverity.ERROR,
-                    translation_key="parse_error",
-                    translation_placeholders=placeholders,
-                    learn_more_url="https://github.com/FabianGabor/HA-Idokep/issues",
-                )
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="parse_error",
@@ -211,39 +194,25 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) from err
         raise err
 
-    def _clear_parse_failures(self) -> None:
-        if self.parse_failures >= PARSE_FAILURE_ISSUE_THRESHOLD:
-            ir.async_delete_issue(
-                self.hass, DOMAIN, parse_issue_id(self.config_entry.entry_id)
-            )
-        self.parse_failures = 0
-
-    def _check_location(self, current: dict[str, Any]) -> None:
+    def _check_location(self, resolved: str) -> None:
         issue_id = location_issue_id(self.config_entry.entry_id)
-        resolved = current.get("location_name")
         if location_matches(self.location, resolved):
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
-        resolved_name = str(resolved or "unknown")
+        placeholders = {"location": self.location, "resolved": resolved}
         ir.async_create_issue(
             self.hass,
             DOMAIN,
             issue_id,
             is_fixable=False,
-            severity=ir.IssueSeverity.WARNING,
+            severity=ir.IssueSeverity.ERROR,
             translation_key="location_not_found",
-            translation_placeholders={
-                "location": self.location,
-                "resolved": resolved_name,
-            },
+            translation_placeholders=placeholders,
         )
         raise UpdateFailed(
             translation_domain=DOMAIN,
             translation_key="wrong_location",
-            translation_placeholders={
-                "location": self.location,
-                "resolved": resolved_name,
-            },
+            translation_placeholders=placeholders,
         )
 
     def _store_section(

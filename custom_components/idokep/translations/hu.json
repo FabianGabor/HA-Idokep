@@ -24,6 +24,7 @@
     },
     "error": {
       "cannot_connect": "Az idokep.hu nem érhető el. Ellenőrizd az internetkapcsolatot, majd próbáld újra.",
+      "cannot_read_data": "Az idokep.hu adatai nem olvashatók. Próbáld újra később.",
       "invalid_location": "Az Időkép nem ismeri ezt a helyszínt. Ellenőrizd az írásmódot az idokep.hu oldalon.",
       "unknown": "Váratlan hiba, a részleteket a Home Assistant naplóban találod."
     },
@@ -104,13 +105,9 @@
     }
   },
   "issues": {
-    "parse_error": {
-      "title": "Az Időkép adatai nem olvashatók ({location})",
-      "description": "Az idokep.hu oldal ({location}) ismételten nem dolgozható fel, valószínűleg megváltozott az oldal felépítése. Frissítsd az integrációt vagy jelezd a hibát a GitHubon. A probléma magától megszűnik, amint az adatok újra olvashatók."
-    },
     "location_not_found": {
       "title": "Az Időkép nem ismeri a(z) {location} helyszínt",
-      "description": "Az idokep.hu a(z) {location} helyett {resolved} adatait küldte, így az entitások rossz helyszínt mutatnak. Állítsd be újra az integrációt érvényes településnévvel. A probléma magától megszűnik, amint a helyszín felismerhető."
+      "description": "Az idokep.hu a(z) {location} helyett {resolved} adatait küldte, ezért az időjárási adatokat mutató entitások nem érhetők el. A Beállítások → Eszközök és szolgáltatások → Időkép oldalon konfiguráld újra a bejegyzést érvényes településnévvel. A probléma megszűnik, amint az Időkép felismeri a helyszínt."
     }
   }
 }

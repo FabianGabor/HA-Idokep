@@ -15,7 +15,6 @@ from .const import CONF_LOCATION, DOMAIN, LOGGER
 from .coordinator import (
     IdokepDataUpdateCoordinator,
     location_issue_id,
-    parse_issue_id,
 )
 from .data import IdokepData
 from .entity import weather_unique_id
@@ -34,6 +33,7 @@ PLATFORMS: list[Platform] = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bool:
     """Set up Időkép from a config entry."""
+    _async_clear_legacy_parse_issue(hass, entry)
     client = IdokepApiClient(async_get_clientsession(hass), entry.data[CONF_LOCATION])
     coordinator = IdokepDataUpdateCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
@@ -52,8 +52,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> b
 
 async def async_remove_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> None:
     """Clean up repair issues when an entry is removed."""
-    ir.async_delete_issue(hass, DOMAIN, parse_issue_id(entry.entry_id))
+    _async_clear_legacy_parse_issue(hass, entry)
     ir.async_delete_issue(hass, DOMAIN, location_issue_id(entry.entry_id))
+
+
+def _async_clear_legacy_parse_issue(
+    hass: HomeAssistant, entry: IdokepConfigEntry
+) -> None:
+    """Remove old repairs for upstream parser failures, now reported in the log."""
+    ir.async_delete_issue(hass, DOMAIN, f"parse_error_{entry.entry_id}")
 
 
 def _async_migrate_weather_unique_id(

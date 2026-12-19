@@ -19,7 +19,12 @@ async def test_diagnostics(
     setup_integration: Callable,
     pages: dict,
 ) -> None:
-    """Diagnostics contain the coordinator state and truncated forecasts."""
+    """Diagnostics keep useful weather data without raw text or location clues."""
+    pages[Page.HOURLY] += (
+        '<div class="genericHourlyAlert"><a class="hover-over" '
+        'data-bs-content="Sárga figyelmeztetés: Budapest">'
+        '<img class="forecast-alert-icon" src="/Budapest.svg"></a></div>'
+    )
     entry = await setup_integration()
 
     result = await get_diagnostics_for_config_entry(hass, hass_client, entry)
@@ -37,6 +42,12 @@ async def test_diagnostics(
     assert result["data"]["temperature"] == 7
     assert result["data"]["hourly_forecast"]["count"] == 36
     assert len(result["data"]["daily_forecast"]["first"]) == 3
+    assert result["data"]["alert_counts_by_level"] == {
+        "yellow": 1,
+        "orange": 0,
+        "red": 0,
+    }
+    assert "sunrise" not in result["data"]
 
     pages[Page.CURRENT] = IdokepApiClientCommunicationError("private detail")
     await entry.runtime_data.coordinator.async_refresh()

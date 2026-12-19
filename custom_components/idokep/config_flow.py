@@ -12,7 +12,12 @@ from slugify import slugify
 
 from .api import IdokepApiClient, IdokepApiClientCommunicationError, Page
 from .const import CONF_LOCATION, DOMAIN, LOGGER
-from .parser import IdokepParseError, location_matches, parse_current
+from .parser import (
+    IdokepParseError,
+    location_matches,
+    normalize_location,
+    parse_current,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -35,7 +40,7 @@ async def async_validate_location(hass: HomeAssistant, location: str) -> None:
     client = IdokepApiClient(async_get_clientsession(hass), location)
     html = await client.async_get_page(Page.CURRENT)
     current = await hass.async_add_executor_job(parse_current, html, None)
-    if not location_matches(location, current.get("location_name")):
+    if not location_matches(location, current["location_name"]):
         raise InvalidLocationError
 
 
@@ -50,12 +55,21 @@ class IdokepFlowHandler(ConfigFlow, domain=DOMAIN):
             await async_validate_location(self.hass, location)
         except IdokepApiClientCommunicationError:
             errors["base"] = "cannot_connect"
-        except InvalidLocationError, IdokepParseError:
+        except InvalidLocationError:
             errors[CONF_LOCATION] = "invalid_location"
+        except IdokepParseError:
+            errors["base"] = "cannot_read_data"
         except Exception:  # noqa: BLE001
             LOGGER.exception("Unexpected error while validating %s", location)
             errors["base"] = "unknown"
         return errors
+
+    def _location_is_configured(self, location: str) -> bool:
+        """Check locations whose older unique ID was based on an alias."""
+        return any(
+            location_matches(location, entry.data.get(CONF_LOCATION))
+            for entry in self._async_current_entries()
+        )
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -64,8 +78,10 @@ class IdokepFlowHandler(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             location = user_input[CONF_LOCATION].strip()
-            await self.async_set_unique_id(slugify(location))
+            await self.async_set_unique_id(slugify(normalize_location(location)))
             self._abort_if_unique_id_configured()
+            if self._location_is_configured(location):
+                return self.async_abort(reason="already_configured")
             if not (errors := await self._async_validate(location)):
                 return self.async_create_entry(
                     title=location, data={CONF_LOCATION: location}
@@ -84,10 +100,17 @@ class IdokepFlowHandler(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             location = user_input[CONF_LOCATION].strip()
-            unique_id = slugify(location)
+            same_location = location_matches(location, entry.data.get(CONF_LOCATION))
+            unique_id = (
+                entry.unique_id
+                if same_location and entry.unique_id
+                else slugify(normalize_location(location))
+            )
             if unique_id != entry.unique_id:
                 await self.async_set_unique_id(unique_id)
                 self._abort_if_unique_id_configured()
+                if not same_location and self._location_is_configured(location):
+                    return self.async_abort(reason="already_configured")
             if not (errors := await self._async_validate(location)):
                 return self.async_update_reload_and_abort(
                     entry,
