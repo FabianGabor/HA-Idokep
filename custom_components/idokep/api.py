@@ -100,6 +100,9 @@ class IdokepApiClient:
         except TimeoutError as err:
             msg = f"Timeout fetching {url}"
             raise IdokepApiClientCommunicationError(msg) from err
+        except UnicodeDecodeError as err:
+            msg = f"Invalid text encoding in the {page} response"
+            raise IdokepApiClientCommunicationError(msg) from err
         except aiohttp.ClientError as err:
             msg = f"Error fetching {url}: {err}"
             raise IdokepApiClientCommunicationError(msg) from err

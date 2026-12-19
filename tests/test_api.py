@@ -69,12 +69,17 @@ async def test_rate_limited(
 
 @pytest.mark.parametrize(
     "kwargs",
-    [{"status": 500}, {"exc": TimeoutError()}, {"exc": aiohttp.ClientError()}],
+    [
+        {"status": 500},
+        {"exc": TimeoutError()},
+        {"exc": aiohttp.ClientError()},
+        {"content": b"\xff", "headers": {"Content-Type": "text/html; charset=utf-8"}},
+    ],
 )
 async def test_communication_errors(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, kwargs: dict
 ) -> None:
-    """Server errors and timeouts become communication errors."""
+    """Server errors, timeouts and undecodable responses become communication errors."""
     aioclient_mock.get(URL, **kwargs)
     client = IdokepApiClient(async_get_clientsession(hass), "Budapest")
 
