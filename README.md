@@ -4,15 +4,17 @@ Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) a
 
 Az Időkép nem kínál nyilvános API-t, ezért az integráció a nyilvános weboldalakat olvassa be (HTML feldolgozás). Felhasználói fiók vagy API kulcs nem kell.
 
+[![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
+
 ## Követelmények
 
 - Home Assistant **2026.10.0** vagy újabb
-- Önálló Home Assistant Core telepítésnél Python **3.14**
+- A Python-függőségeket a Home Assistant kezeli; külön telepítésük nem szükséges
 - Magyarországi település, amelyet az idokep.hu ismer
 
 ## Telepítés HACS-on keresztül
 
-1. **Hozzáadás a HACS-hoz:**
+1. **Hozzáadás a HACS-hoz:** kattints a fenti gombra, vagy:
    - Nyisd meg a Home Assistantot böngészőben, és navigálj a **HACS** menüponthoz.
    - Kattints a jobb felső sarokban a **⋮** gombra, és válaszd az **Egyedi repók** menüpontot.
    - Add hozzá ennek a tárolónak az URL-jét: `https://github.com/FabianGabor/HA-Idokep`
@@ -86,7 +88,7 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 Indításkor egyszer mindhárom oldal letöltődik, utána rendszerint 15 percenként frissül az aktuális oldal; amikor esedékes, az előrejelzésoldalak is letöltődnek. Az Időkép saját frissítési gyakorisága nem ismert. A feldolgozás a Home Assistant eseményhurkán kívül fut, és csak a ténylegesen megváltozott adatok kerülnek az adatbázisba.
 
-Ha az előrejelzés-oldalak egyike átmenetileg nem érhető el, az utolsó sikeresen letöltött előrejelzés marad meg; a már elmúlt órák és napok kiesnek belőle. Ha az aktuális időjárás oldala nem érhető el, az entitások „nem elérhető” állapotba kerülnek, és a következő sikeres frissítéskor maguktól helyreállnak.
+Ha valamelyik előrejelzés-oldal átmenetileg nem érhető el, az utolsó sikeres adat legfeljebb 1 óráig (órás oldal) vagy 26 óráig (napi oldal) használható; ezután az elavult előrejelzés kimarad. Friss órás adatok nélkül a riasztást és zivatar-előrejelzést jelző bináris szenzorok „nem elérhető” állapotba kerülnek, nem jeleznek tévesen. Ha az aktuális időjárás oldala nem érhető el, az időjárási entitás is „nem elérhető” lesz, és a következő sikeres frissítéskor magától helyreáll.
 
 ## Felhasználási példák
 
@@ -113,7 +115,9 @@ automation:
         at: "06:00:00"
     conditions:
       - condition: template
-        value_template: "{{ (state_attr('weather.idokep_budapest', 'precipitation') or 0) < 2 }}"
+        value_template: >
+          {% set precipitation = state_attr('weather.idokep_budapest', 'precipitation') %}
+          {{ precipitation is number and precipitation < 2 }}
     actions:
       - action: switch.turn_on
         target:
@@ -133,13 +137,18 @@ actions:
   - action: notify.mobile_app
     data:
       message: >
-        Holnap: {{ elorejelzes['weather.idokep_budapest'].forecast[1].temperature }} °C
+        {% set forecast = elorejelzes['weather.idokep_budapest'].forecast %}
+        {% if forecast | length > 1 %}
+          Holnap: {{ forecast[1].temperature }} °C
+        {% else %}
+          A holnapi előrejelzés nem érhető el.
+        {% endif %}
 ```
 
 ## Ismert korlátok
 
 - Az adatok weboldalról származnak. Ha az Időkép megváltoztatja az oldal felépítését, a feldolgozás elromolhat. Ilyenkor az entitások nem elérhetők lesznek, és a **Javítások** között hibajelzés jelenik meg.
-- Csak magyarországi települések támogatottak. Ismeretlen helyszínnél az Időkép Budapest adatait adja; ezt az integráció felismeri, és javítási figyelmeztetést jelenít meg.
+- Csak magyarországi települések támogatottak. Ismeretlen helyszínnél az Időkép más település (gyakran Budapest) adatait adhatja; az integráció ezt felismeri, elutasítja a hibás adatot, és javítási figyelmeztetést jelenít meg.
 - A hőmérsékletek egész fokban érhetők el.
 - Óránkénti csapadékmennyiség (mm) az oldalon általában nincs, ezért az óránkénti előrejelzésben többnyire csak a csapadék valószínűsége szerepel.
 - A figyelmeztetések szövege magyar nyelvű, ahogy az Időképen megjelenik.
@@ -148,9 +157,9 @@ actions:
 ## Hibaelhárítás
 
 - **Az entitások nem elérhetők:** nézd meg az *Időkép connectivity* szenzort és a Home Assistant naplót. Átmeneti hálózati hibánál az integráció magától helyreáll.
-- **„Időkép data cannot be read” javítási figyelmeztetés:** az oldal többször egymás után nem volt feldolgozható, valószínűleg megváltozott a felépítése. Frissíts a legújabb verzióra, vagy nyiss egy issue-t.
-- **„Időkép does not know the location” figyelmeztetés:** a helyszín neve nem egyezik az Időkép által ismerttel. Javítsd a bejegyzés újrakonfigurálásával.
-- **A beállítás „cannot connect” hibával megáll:** ellenőrizd, hogy a Home Assistant eléri-e a `https://www.idokep.hu` címet.
+- **„Az Időkép adatai nem olvashatók” javítási figyelmeztetés:** az oldal többször egymás után nem volt feldolgozható, valószínűleg megváltozott a felépítése. Frissíts a legújabb verzióra, vagy nyiss egy issue-t.
+- **„Az Időkép nem ismeri a helyszínt” figyelmeztetés:** a helyszín neve nem egyezik az Időkép által ismerttel. Javítsd a bejegyzés újrakonfigurálásával.
+- **A beállítás kapcsolódási hibával megáll:** ellenőrizd, hogy a Home Assistant eléri-e a `https://www.idokep.hu` címet.
 - **Hibabejelentéshez:** töltsd le a diagnosztikai adatokat (bejegyzés menüje > **Diagnosztika letöltése**), és kapcsold be a részletes naplózást:
 
 ```yaml
