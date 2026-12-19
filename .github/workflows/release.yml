@@ -34,12 +34,12 @@ jobs:
           exit 1
 
       - name: Tároló letöltése
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Python beállítása
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: "pip"
@@ -64,7 +64,7 @@ jobs:
         run: python -m pytest
 
       - name: Hassfest-ellenőrzés
-        uses: home-assistant/actions/hassfest@f6f29a7ee3fa0eccadf3620a7b9ee00ab54ec03b # master
+        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
       - name: HACS-ellenőrzés
         uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
@@ -107,7 +107,7 @@ jobs:
           (cd dist && zip -qr "$RUNNER_TEMP/idokep-$VERSION.zip" custom_components/idokep)
 
       - name: GitHub-kiadás létrehozása
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ steps.version.outputs.version }}
           name: Időkép v${{ steps.version.outputs.version }}
