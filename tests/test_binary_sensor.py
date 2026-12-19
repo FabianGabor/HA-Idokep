@@ -6,12 +6,14 @@ import datetime as dt
 from collections.abc import Callable
 
 import pytest
-from homeassistant.const import STATE_OFF, STATE_ON
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 
 from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
 from custom_components.idokep.binary_sensor import storm_expected
 
+from .conftest import load_fixture
 from .helpers import entity_id
 
 NOW = dt.datetime(2026, 12, 18, 16, 30, tzinfo=dt.UTC)
@@ -98,3 +100,25 @@ async def test_connectivity_sensor(
     state = hass.states.get(connectivity)
     assert state.state == STATE_OFF
     assert "alert_count" not in state.attributes
+
+
+async def test_alert_sensors_unavailable_without_fresh_hourly_data(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Alert states are unavailable at cold start and after forecast expiry."""
+    pages[Page.HOURLY] = IdokepApiClientCommunicationError("down")
+    entry = await setup_integration()
+    alert_entity = entity_id(hass, "binary_sensor", "weather_alert")
+    assert hass.states.get(alert_entity).state == STATE_UNAVAILABLE
+
+    pages[Page.HOURLY] = load_fixture("hourly_budapest.html")
+    await entry.runtime_data.coordinator.async_refresh()
+    assert hass.states.get(alert_entity).state == STATE_OFF
+
+    pages[Page.HOURLY] = IdokepApiClientCommunicationError("down")
+    freezer.tick(dt.timedelta(hours=2))
+    await entry.runtime_data.coordinator.async_refresh()
+    assert hass.states.get(alert_entity).state == STATE_UNAVAILABLE

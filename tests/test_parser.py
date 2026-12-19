@@ -12,7 +12,6 @@ from custom_components.idokep.parser import (
     BUDAPEST_TZ,
     CONDITIONS,
     IdokepParseError,
-    alerts_by_level,
     location_matches,
     map_condition,
     parse_current,
@@ -75,6 +74,15 @@ def test_parse_current_fixture() -> None:
     assert result["sunset"] == dt.datetime(2026, 12, 18, 15, 53, tzinfo=BUDAPEST_TZ)
     assert result["short_forecast"] == "Melegfronti tünetek jelentkezhetnek"
     assert result["precipitation"] == 0.0
+
+
+def test_parse_current_naive_time_uses_budapest_timezone() -> None:
+    """A naive parser timestamp is interpreted in the source timezone."""
+    now = dt.datetime(2026, 12, 18, 23, 30)  # noqa: DTZ001
+
+    result = parse_current(load_fixture("current_budapest.html"), now)
+
+    assert result["sunrise"].date() == dt.date(2026, 12, 18)
 
 
 def test_parse_current_minimal_page() -> None:
@@ -161,6 +169,27 @@ def test_parse_hourly_synthetic_page() -> None:
         },
     ]
     assert [len(v) for v in result["alerts_by_level"].values()] == [1, 1, 1]
+    assert result["alerts_by_level"]["yellow"] == [
+        {
+            "type": "thunderstorm",
+            "description": "Sárga figyelmeztetés zivatar miatt",
+            "icon_url": "https://www.idokep.hu/assets/alert.png",
+        }
+    ]
+
+
+def test_parse_hourly_rollover_at_midnight() -> None:
+    """The first midnight forecast is dated tomorrow when fetched before midnight."""
+    html = """
+    <div class="wide-hourly-forecast-card">
+      <div class="wide-hourly-forecast-hour">0:00</div>
+    </div>
+    """
+    now = dt.datetime(2026, 12, 31, 23, 55, tzinfo=BUDAPEST_TZ)
+
+    result = parse_hourly(html, now)
+
+    assert result["hourly_forecast"][0]["datetime"] == "2027-01-01T00:00:00+01:00"
 
 
 def test_parse_hourly_empty() -> None:
@@ -225,6 +254,33 @@ def test_parse_daily_fallbacks() -> None:
     assert forecast[2]["precipitation"] == 0.0
 
 
+@pytest.mark.parametrize(
+    ("now", "day_number", "expected"),
+    [
+        (NOW, "19", "2026-12-19"),
+        (
+            dt.datetime(2026, 12, 31, 12, tzinfo=BUDAPEST_TZ),
+            "1",
+            "2027-01-01",
+        ),
+    ],
+)
+def test_parse_daily_uses_header_day_without_title(
+    now: dt.datetime, day_number: str, expected: str
+) -> None:
+    """The displayed day number provides a date fallback across month/year ends."""
+    html = f"""
+    <div class="dailyForecastCol">
+      <span class="dfDayNum">{day_number}</span>
+      <div class="dfIconAlert"><a class="interact"></a></div>
+    </div>
+    """
+
+    result = parse_daily(html, now)
+
+    assert result["daily_forecast"][0]["datetime"] == expected
+
+
 def test_parse_daily_empty() -> None:
     """A page without daily columns is a parse error."""
     with pytest.raises(IdokepParseError):
@@ -274,7 +330,8 @@ def test_condition_map_values_are_valid() -> None:
         ("Budapest", "Budapest", True),
         ("pecs", "Pécs", True),
         ("Budapest XI. kerület", "Budapest", True),
-        ("Győr", None, True),
+        ("Budapest", None, False),
+        ("Bud", "Budapest", False),
         ("Gyor", "Budapest", False),
         ("   ", "Budapest", False),
     ],
@@ -284,9 +341,3 @@ def test_location_matches(
 ) -> None:
     """Időkép's silent fallback to Budapest is detected."""
     assert location_matches(requested, resolved) is expected
-
-
-def test_alerts_by_level_drops_level_key() -> None:
-    """Grouped alerts do not repeat their level."""
-    grouped = alerts_by_level([{"level": "red", "type": "wind", "description": "x"}])
-    assert grouped["red"] == [{"type": "wind", "description": "x"}]

@@ -102,6 +102,7 @@ _TIME_RE = re.compile(r"(\d{1,2}):(\d{2})")
 _PERCENT_RE = re.compile(r"(\d{1,3})\s*%")
 _MM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*mm")
 _HU_DATE_RE = re.compile(r"(\d{4})\.\s*([a-záéíóöőúüű]+)\s+(\d{1,2})\.", re.IGNORECASE)
+_MAX_DAY_NUMBER = 31
 _TITLE_RE = re.compile(r"^\s*(.+?)\s+időjárás\b", re.IGNORECASE)
 _POPOVER_ALT_RE = re.compile(
     r"forecastIcons/[^'\"]+['\"][^>]*alt=['\"]([^'\"]+)['\"]"
@@ -144,9 +145,11 @@ def location_matches(requested: str, resolved: str | None) -> bool:
     the resolved name from the page title is compared with the request.
     """
     if not resolved:
-        return True
+        return False
     req, res = _fold(requested), _fold(resolved)
-    return bool(req) and (req.startswith(res) or res.startswith(req))
+    return bool(req) and (
+        req == res or req.startswith(f"{res} ") or res.startswith(f"{req} ")
+    )
 
 
 def _soup(html: str) -> BeautifulSoup:
@@ -177,8 +180,15 @@ def _mm(text: str | None) -> float | None:
     return None
 
 
+def _local_now(now: dt.datetime | None) -> dt.datetime:
+    current = now or dt.datetime.now(BUDAPEST_TZ)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=BUDAPEST_TZ)
+    return current.astimezone(BUDAPEST_TZ)
+
+
 def _today(now: dt.datetime | None) -> dt.date:
-    return (now or dt.datetime.now(BUDAPEST_TZ)).astimezone(BUDAPEST_TZ).date()
+    return _local_now(now).date()
 
 
 def _parse_location_name(soup: BeautifulSoup) -> str | None:
@@ -357,8 +367,9 @@ def _parse_hourly_card(
 def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     """Parse the hourly forecast page (/elorejelzes/<location>), including alerts."""
     soup = _soup(html)
-    day = _today(now)
-    last_hour: int | None = None
+    local_now = _local_now(now)
+    day = local_now.date()
+    last_hour: int | None = local_now.hour
     forecast: list[dict[str, Any]] = []
     for card in soup.find_all("div", class_="wide-hourly-forecast-card"):
         if not isinstance(card, Tag):
@@ -395,6 +406,21 @@ def _daily_date(col: Tag, fallback: dt.date) -> dt.date:
                 return dt.date(int(match.group(1)), month, int(match.group(3)))
             except ValueError:
                 pass
+    day_num = _find(col, "span", "dfDayNum")
+    day = _first_int(day_num.get_text() if day_num else None)
+    if day is not None and 1 <= day <= _MAX_DAY_NUMBER:
+        candidates: list[dt.date] = []
+        for month_offset in (-1, 0, 1):
+            month_index = fallback.year * 12 + fallback.month - 1 + month_offset
+            year, month = divmod(month_index, 12)
+            try:
+                candidates.append(dt.date(year, month + 1, day))
+            except ValueError:
+                continue
+        if candidates:
+            return min(
+                candidates, key=lambda candidate: abs((candidate - fallback).days)
+            )
     return fallback
 
 

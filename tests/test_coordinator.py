@@ -98,7 +98,7 @@ async def test_failed_section_keeps_previous_data(
     freezer: FrozenDateTimeFactory,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A failing forecast page keeps old data, logs once and retries each cycle."""
+    """A failing forecast page keeps fresh old data, logs once and retries."""
     previous = coordinator.data["hourly_forecast"]
     pages[Page.HOURLY] = IdokepApiClientCommunicationError("boom")
 
@@ -118,6 +118,50 @@ async def test_failed_section_keeps_previous_data(
     assert Page.HOURLY in _fetched(mock_get_page)
     assert coordinator.failed_sections == set()
     assert "page for Budapest is back" in caplog.text
+
+
+async def test_rate_limited_section_waits_for_retry_after(
+    coordinator: IdokepDataUpdateCoordinator,
+    mock_get_page: AsyncMock,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A rate-limited forecast section is not retried on every coordinator cycle."""
+    pages[Page.HOURLY] = IdokepApiClientRateLimitError(3600)
+    freezer.tick(HOURLY_REFRESH_INTERVAL)
+    await coordinator.async_refresh()
+    assert coordinator.section_retry_after[Page.HOURLY] == dt.datetime(
+        2026, 12, 18, 18, 0, tzinfo=dt.UTC
+    )
+    assert Page.HOURLY in _fetched(mock_get_page)
+
+    freezer.tick(UPDATE_INTERVAL)
+    await coordinator.async_refresh()
+    assert _fetched(mock_get_page) == [Page.CURRENT]
+
+    pages[Page.HOURLY] = load_fixture("hourly_budapest.html")
+    freezer.tick(dt.timedelta(minutes=45))
+    await coordinator.async_refresh()
+    assert Page.HOURLY in _fetched(mock_get_page)
+    assert Page.HOURLY not in coordinator.section_retry_after
+
+
+async def test_expired_forecast_sections_are_not_merged(
+    coordinator: IdokepDataUpdateCoordinator,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Forecasts disappear after their maximum age rather than staying stale."""
+    pages[Page.HOURLY] = IdokepApiClientCommunicationError("down")
+    pages[Page.DAILY] = IdokepApiClientCommunicationError("down")
+    freezer.tick(dt.timedelta(hours=27))
+
+    await coordinator.async_refresh()
+
+    assert coordinator.last_update_success
+    assert "hourly_forecast" not in coordinator.data
+    assert "alerts" not in coordinator.data
+    assert "daily_forecast" not in coordinator.data
 
 
 async def test_unexpected_section_error_propagates(
@@ -230,8 +274,12 @@ async def test_location_not_found_issue(
     pages[Page.CURRENT] = load_fixture("current_budapest.html").replace(
         "<title>Budapest", "<title>Szeged"
     )
+    previous_temperature = coordinator.data["temperature"]
     freezer.tick(UPDATE_INTERVAL)
     await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert coordinator.last_exception.translation_key == "wrong_location"
+    assert coordinator.data["temperature"] == previous_temperature
     issue = issue_registry.async_get_issue(*issue_key)
     assert issue is not None
     assert issue.translation_placeholders == {

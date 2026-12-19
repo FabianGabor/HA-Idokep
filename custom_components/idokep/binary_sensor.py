@@ -7,13 +7,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import (
-    BinarySensorDeviceClass,
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.components.binary_sensor.const import BinarySensorDeviceClass
 from homeassistant.const import EntityCategory
 from homeassistant.util import dt as dt_util
 
+from .api import Page
 from .entity import IdokepEntity
 
 if TYPE_CHECKING:
@@ -150,6 +151,11 @@ class IdokepBinarySensor(IdokepEntity, BinarySensorEntity):
         self._attr_unique_id = (
             f"{coordinator.config_entry.entry_id}_{entity_description.key}"
         )
+
+    @property
+    def available(self) -> bool:
+        """Only report forecast-derived states while the hourly page is fresh."""
+        return super().available and self.coordinator.is_section_fresh(Page.HOURLY)
 
     @property
     def is_on(self) -> bool:

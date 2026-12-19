@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import math
+from email.utils import parsedate_to_datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from urllib.parse import quote
@@ -59,10 +62,20 @@ def page_url(page: Page, location: str) -> str:
 
 
 def _retry_after(headers: Mapping[str, str]) -> float | None:
+    value = headers.get("Retry-After", "")
     try:
-        return max(float(headers.get("Retry-After", "")), 0.0)
-    except ValueError:
+        delay = float(value)
+    except TypeError, ValueError:
+        try:
+            retry_at = parsedate_to_datetime(value)
+        except TypeError, ValueError, OverflowError:
+            return None
+        if retry_at.tzinfo is None:
+            retry_at = retry_at.replace(tzinfo=dt.UTC)
+        delay = (retry_at - dt.datetime.now(dt.UTC)).total_seconds()
+    if not math.isfinite(delay):
         return None
+    return max(delay, 0.0)
 
 
 class IdokepApiClient:

@@ -93,6 +93,9 @@
     "cannot_connect": {
       "message": "Could not reach idokep.hu for {location}: {error}"
     },
+    "wrong_location": {
+      "message": "idokep.hu returned {resolved} instead of {location}; refusing to publish data for the wrong location"
+    },
     "rate_limited": {
       "message": "idokep.hu is rate limiting requests for {location}, backing off"
     },

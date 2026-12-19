@@ -93,6 +93,9 @@
     "cannot_connect": {
       "message": "Az idokep.hu nem érhető el ({location}): {error}"
     },
+    "wrong_location": {
+      "message": "Az idokep.hu a(z) {location} helyett {resolved} adatait küldte; az integráció nem teszi közzé a rossz helyszín adatait"
+    },
     "rate_limited": {
       "message": "Az idokep.hu korlátozza a lekérdezéseket ({location}), várakozás"
     },

@@ -42,7 +42,15 @@ async def test_get_page(
 
 @pytest.mark.parametrize(
     ("headers", "retry_after"),
-    [({"Retry-After": "120"}, 120.0), ({"Retry-After": "soon"}, None), ({}, None)],
+    [
+        ({"Retry-After": "120"}, 120.0),
+        ({"Retry-After": "Fri, 18 Dec 2026 17:00:00 GMT"}, 1800.0),
+        ({"Retry-After": "Fri, 18 Dec 2026 16:00:00 GMT"}, 0.0),
+        ({"Retry-After": "soon"}, None),
+        ({"Retry-After": "nan"}, None),
+        ({"Retry-After": "inf"}, None),
+        ({}, None),
+    ],
 )
 async def test_rate_limited(
     hass: HomeAssistant,

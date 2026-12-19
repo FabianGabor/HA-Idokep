@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import math
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import issue_registry as ir
@@ -58,7 +59,18 @@ _REFRESH_INTERVALS: dict[Page, dt.timedelta] = {
     Page.HOURLY: HOURLY_REFRESH_INTERVAL,
     Page.DAILY: DAILY_REFRESH_INTERVAL,
 }
-_STALE_HOURLY = dt.timedelta(hours=1)
+_MAX_SECTION_AGE: dict[Page, dt.timedelta] = {
+    Page.HOURLY: dt.timedelta(hours=1),
+    Page.DAILY: dt.timedelta(hours=26),
+}
+_MAX_RETRY_AFTER = dt.timedelta(days=7)
+
+
+def _bounded_retry_after(value: float | None) -> float | None:
+    """Return a finite, non-negative retry delay with a safe upper bound."""
+    if value is None or not math.isfinite(value):
+        return None
+    return min(max(value, 0.0), _MAX_RETRY_AFTER.total_seconds())
 
 
 def parse_issue_id(entry_id: str) -> str:
@@ -100,6 +112,7 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.sections: dict[Page, dict[str, Any]] = {}
         self.section_fetched_at: dict[Page, dt.datetime] = {}
+        self.section_retry_after: dict[Page, dt.datetime] = {}
         self.failed_sections: set[Page] = set()
         self.parse_failures = 0
 
@@ -112,10 +125,24 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return [
             page
             for page, interval in _REFRESH_INTERVALS.items()
-            if page not in self.sections
-            or page in self.failed_sections
-            or now - self.section_fetched_at[page] >= interval
+            if not (
+                page in self.section_retry_after
+                and now < self.section_retry_after[page]
+            )
+            and (
+                page not in self.sections
+                or page in self.failed_sections
+                or now - self.section_fetched_at[page] >= interval
+            )
         ]
+
+    def is_section_fresh(self, page: Page, now: dt.datetime | None = None) -> bool:
+        """Return whether a cached forecast section is recent enough to use."""
+        fetched_at = self.section_fetched_at.get(page)
+        max_age = _MAX_SECTION_AGE.get(page)
+        if fetched_at is None or max_age is None:
+            return False
+        return (now or dt_util.utcnow()) - fetched_at <= max_age
 
     async def _async_fetch_parse(self, page: Page, now: dt.datetime) -> dict[str, Any]:
         html = await self.client.async_get_page(page)
@@ -156,7 +183,7 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 translation_domain=DOMAIN,
                 translation_key="rate_limited",
                 translation_placeholders=placeholders,
-                retry_after=err.retry_after,
+                retry_after=_bounded_retry_after(err.retry_after),
             ) from err
         if isinstance(err, IdokepApiClientCommunicationError):
             raise UpdateFailedUnreachable(
@@ -197,6 +224,7 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if location_matches(self.location, resolved):
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
+        resolved_name = str(resolved or "unknown")
         ir.async_create_issue(
             self.hass,
             DOMAIN,
@@ -206,7 +234,15 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             translation_key="location_not_found",
             translation_placeholders={
                 "location": self.location,
-                "resolved": str(resolved),
+                "resolved": resolved_name,
+            },
+        )
+        raise UpdateFailed(
+            translation_domain=DOMAIN,
+            translation_key="wrong_location",
+            translation_placeholders={
+                "location": self.location,
+                "resolved": resolved_name,
             },
         )
 
@@ -216,12 +252,22 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if isinstance(result, dict):
             self.sections[page] = result
             self.section_fetched_at[page] = now
+            self.section_retry_after.pop(page, None)
             if page in self.failed_sections:
                 self.failed_sections.discard(page)
                 LOGGER.info("Időkép %s page for %s is back", page, self.location)
             return
         if not isinstance(result, IdokepApiClientError | IdokepParseError):
             raise result
+        if isinstance(result, IdokepApiClientRateLimitError):
+            delay = _bounded_retry_after(result.retry_after)
+            self.section_retry_after[page] = now + dt.timedelta(
+                seconds=(
+                    delay
+                    if delay is not None
+                    else _REFRESH_INTERVALS[page].total_seconds()
+                )
+            )
         if page not in self.failed_sections:
             self.failed_sections.add(page)
             LOGGER.warning(
@@ -234,7 +280,10 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _merge(self, current: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
         data = dict(current)
         if hourly := self.sections.get(Page.HOURLY):
-            cutoff = now - _STALE_HOURLY
+            cutoff = now - _MAX_SECTION_AGE[Page.HOURLY]
+            if not self.is_section_fresh(Page.HOURLY, now):
+                hourly = {}
+        if hourly:
             data["alerts"] = hourly["alerts"]
             data["alerts_by_level"] = hourly["alerts_by_level"]
             data["hourly_forecast"] = [
@@ -242,7 +291,9 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 for item in hourly["hourly_forecast"]
                 if dt.datetime.fromisoformat(item["datetime"]) > cutoff
             ]
-        if daily := self.sections.get(Page.DAILY):
+        if (daily := self.sections.get(Page.DAILY)) and self.is_section_fresh(
+            Page.DAILY, now
+        ):
             today = now.astimezone(BUDAPEST_TZ).date().isoformat()
             data["daily_forecast"] = [
                 item for item in daily["daily_forecast"] if item["datetime"] >= today
