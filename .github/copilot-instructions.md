@@ -1,0 +1,54 @@
+# Copilot instructions: Időkép Home Assistant integration
+
+HACS custom integration (`domain: idokep`) that scrapes public weather pages from https://www.idokep.hu for Hungarian settlements. No API, no credentials. Read [project-memory.md](project-memory.md) before non-trivial changes; it holds decisions, Időkép quirks and the change log.
+
+## Architecture (`custom_components/idokep/`)
+
+- `api.py`: pure async HTTP client, no HA imports. Uses the HA shared `aiohttp` session, browser-like headers, 20 s timeout, maps 429/`Retry-After`, timeouts, HTTP and decode errors to `IdokepApiClient*Error`.
+- `parser.py`: pure, synchronous `selectolax.lexbor` parsers (`parse_current`, `parse_hourly`, `parse_daily`), no HA imports. Run them only via `hass.async_add_executor_job`. Holds `CONDITION_MAP` (Hungarian text → HA condition), `ALERT_TYPE_MAP`, location normalization/matching.
+- `coordinator.py`: one `DataUpdateCoordinator` per config entry. Fetches `/idojaras` every 15 min (required), `/elorejelzes` (hourly + alerts) every 30 min, `/30napos` every 60 min; intervals live in `const.py`. Failed forecast sections keep cached data for at most 1 h (hourly) / 26 h (daily). Raises translated `UpdateFailed`; creates a Repairs issue when Időkép serves a different location.
+- `weather.py`, `sensor.py`, `binary_sensor.py`: `CoordinatorEntity` subclasses via `entity.py`, `EntityDescription` + `value_fn`, `has_entity_name`, `translation_key`, `PARALLEL_UPDATES = 0`.
+- `config_flow.py`: user + reconfigure steps; validates by fetching and parsing the current page. Schemas use `probatio`, not `voluptuous`.
+- `data.py`: `type IdokepConfigEntry = ConfigEntry[IdokepData]`; use `entry.runtime_data`, never `hass.data[DOMAIN]`.
+- `diagnostics.py`: explicit allowlist. Never add the location, URLs or raw HTML.
+- `quality_scale.yaml`: local HACS self-assessment only; do not claim an official Quality Scale tier.
+
+## Commands
+
+Python 3.14 (CI). Install: `python -m pip install -r test-requirements.txt` (`make install`). Run what CI runs before committing:
+
+```sh
+ruff check .
+ruff format --check .
+mypy custom_components/idokep --strict --ignore-missing-imports
+python -m pytest --cov=custom_components.idokep --cov-report=term-missing
+```
+
+`make all` runs the same (lint, typecheck, coverage; fails below 95 %). `make` and `scripts/{setup,lint,develop}` are bash; on Windows use WSL or the devcontainer, or run the commands directly. `scripts/develop` starts a local HA with `config/configuration.yaml`.
+
+CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS on PRs to `main`, nightly). Releases: `release.yml` („Kiadás”, manual only).
+
+## Language rule
+
+- **User-facing text is Hungarian**: UI and config-flow strings, entity/state/attribute names, Repairs, exception messages, user docs (`README.md`, `WEATHER_ALERTS.md`), issue templates, GitHub workflow step names. `custom_components/idokep/translations/hu.json` is primary; `custom_components/idokep/translations/en.json` is the fallback and must have the same keys.
+- **Developer-facing text is English**: code, identifiers, comments, docstrings, log messages, commit messages, and these Copilot files.
+- Repo deviation (maintainer decision): `CONTRIBUTING.md` is in Hungarian.
+- Write natural Hungarian with correct accents (ő, ű) and standard meteorological terms (e.g. *zivatar*, *ónos eső*, *csapadék*, *figyelmeztetés*); no literal machine translation.
+
+## Hard rules
+
+- Never change entity `unique_id` formats (`{entry_id}_{description.key}`, weather `weather_unique_id()`), default entity IDs, config entry data (`{"location": ...}`) or `VERSION = 1` without an `async_migrate_entry` plan.
+- No blocking I/O or parsing in the event loop. No new `aiohttp.ClientSession`; use `async_get_clientsession(hass)`.
+- Keep `api.py` and `parser.py` free of Home Assistant imports.
+- Do not poll more often than the intervals above; Időkép shows ads and dislikes scraping.
+- Parser failures must raise `IdokepParseError` or degrade to `None`, never publish wrong data (wrong day, wrong location).
+- Keep `selectolax` pinned identically in `manifest.json` `requirements` and `test-requirements.txt`; pytest imports the parser before HA installs manifest requirements.
+- Minimum HA is `hacs.json` `homeassistant` (2026.10.0). Code must run there and on current stable; guard newer APIs (see `UpdateFailedUnreachable` fallback in `coordinator.py`).
+- Logs: lazy `%s` formatting, warn once on failure, info once on recovery; no per-cycle INFO.
+- Python 3.14 syntax such as `except TypeError, ValueError:` (PEP 758) is intentional and produced by Ruff; do not "fix" it.
+
+## Git
+
+- GitHub Flow: short-lived branches from `main`, PRs into `main`. The stale `dev` branch is retired; don't target it.
+- Releases: run the „Kiadás” workflow manually. `beta` works from any branch (GitHub pre-release); `stable` only from `main`. `scripts/next_version.py` derives `YYYY.M.N` (month unpadded, Budapest time, `N` restarts monthly) or `YYYY.M.N-beta.K` from existing tags. The workflow writes it into `manifest.json` in a release commit reachable only through the tag. Never edit `version` by hand; on `main` it is not authoritative.
+- Commit messages: English, imperative, one logical change per commit.
