@@ -19,20 +19,25 @@ async def async_get_config_entry_diagnostics(
     """Return diagnostics for a config entry (no credentials are stored)."""
     coordinator = entry.runtime_data.coordinator
     data = dict(coordinator.data or {})
+    data.pop("location_name", None)
     for key in ("hourly_forecast", "daily_forecast"):
         if key in data:
             items = data[key]
             data[key] = {"count": len(items), "first": items[:_FORECAST_SAMPLE]}
     return {
-        "entry": {"title": entry.title, "data": dict(entry.data)},
+        "entry": {"entry_id": entry.entry_id},
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
-            "last_exception": repr(coordinator.last_exception)
+            "last_exception": type(coordinator.last_exception).__name__
             if coordinator.last_exception
             else None,
             "update_interval": str(coordinator.update_interval),
             "parse_failures": coordinator.parse_failures,
             "failed_sections": sorted(coordinator.failed_sections),
+            "section_retry_after": {
+                str(page): retry_after.isoformat()
+                for page, retry_after in coordinator.section_retry_after.items()
+            },
             "section_fetched_at": {
                 str(page): fetched.isoformat()
                 for page, fetched in coordinator.section_fetched_at.items()
