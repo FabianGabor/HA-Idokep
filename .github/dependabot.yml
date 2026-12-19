@@ -16,5 +16,5 @@ updates:
     schedule:
       interval: "daily"
     ignore:
-      # Dependabot should not update Home Assistant as that should match the homeassistant key in hacs.json
+      # A Home Assistant verziója egyezzen a hacs.json homeassistant mezőjével.
       - dependency-name: "homeassistant"

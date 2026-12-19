@@ -11,97 +11,97 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout
+      - name: Tároló letöltése
         uses: actions/checkout@v6.0.2
         with:
-          fetch-depth: 0  # Full history for better changelog
+          fetch-depth: 0  # Teljes előzmény a változásnaplóhoz
 
-      - name: Get version info
+      - name: Verzióadatok lekérése
         id: version
         run: |
           VERSION=$(cat custom_components/idokep/manifest.json | jq -r '.version')
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-          # Check if this version already exists as a tag
+          # Ellenőrizzük, hogy létezik-e már ez a verzió címkeként.
           if git rev-parse "$VERSION" >/dev/null 2>&1; then
             echo "exists=true" >> $GITHUB_OUTPUT
-            echo "❌ Version $VERSION already exists as a tag!"
+            echo "❌ A(z) $VERSION verzió már létezik címkeként!"
             exit 1
           else
             echo "exists=false" >> $GITHUB_OUTPUT
-            echo "✅ New version $VERSION detected"
+            echo "✅ Új verzió észlelve: $VERSION"
           fi
 
-      - name: Setup Python
+      - name: Python beállítása
         uses: actions/setup-python@v6.2.0
         with:
           python-version: '3.14'
 
-      - name: Install dependencies and run tests
+      - name: Függőségek telepítése és tesztek futtatása
         run: |
           python -m pip install --upgrade pip
           pip install -r test-requirements.txt
           python -m pytest tests/ -v
 
-      - name: Validate HACS
+      - name: HACS-ellenőrzés
         uses: hacs/action@main
         with:
           category: integration
 
-      - name: Create release assets
+      - name: Kiadási fájlok elkészítése
         run: |
-          # Create a clean copy for release
+          # Tiszta másolat készítése a kiadáshoz.
           mkdir -p dist/custom_components
           cp -r custom_components/idokep dist/custom_components/
 
-          # Remove development files
+          # Fejlesztői fájlok eltávolítása.
           find dist/custom_components/idokep -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
           find dist/custom_components/idokep -name "*.pyc" -delete
           find dist/custom_components/idokep -name ".pytest_cache" -type d -exec rm -rf {} + 2>/dev/null || true
 
-          # Create zip
+          # ZIP-csomag készítése.
           cd dist
           zip -r ../idokep-${{ steps.version.outputs.version }}.zip custom_components/idokep/
 
-      - name: Generate changelog
+      - name: Változásnapló előállítása
         id: changelog
         run: |
-          # Get last tag
+          # Az utolsó címke lekérése.
           LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
 
           {
             echo "CHANGELOG<<EOF"
-            echo "## 🚀 What's New in v${{ steps.version.outputs.version }}"
+            echo "## 🚀 Újdonságok a v${{ steps.version.outputs.version }} verzióban"
             echo ""
 
             if [ -n "$LAST_TAG" ]; then
-              echo "### 📋 Changes since $LAST_TAG"
+              echo "### 📋 Változások a(z) $LAST_TAG verzió óta"
               git log --pretty=format:"- %s (%h)" "$LAST_TAG"..HEAD --no-merges | head -20
             else
-              echo "### 📋 Initial Release"
-              echo "- Initial release of Időkép integration"
+              echo "### 📋 Első kiadás"
+              echo "- Az Időkép integráció első kiadása"
             fi
 
             echo ""
-            echo "## 📦 Installation"
+            echo "## 📦 Telepítés"
             echo ""
-            echo "### 🏠 HACS (Recommended)"
-            echo "1. Open HACS in Home Assistant"
-            echo "2. Go to Integrations"
-            echo "3. Search for 'Időkép'"
-            echo "4. Download and restart Home Assistant"
-            echo "5. Add the integration via Settings → Devices & Services"
+            echo "### 🏠 HACS (ajánlott)"
+            echo "1. Nyisd meg a HACS-ot a Home Assistantban"
+            echo "2. Lépj az Integrációkhoz"
+            echo "3. Keress rá az 'Időkép' névre"
+            echo "4. Töltsd le, és indítsd újra a Home Assistantot"
+            echo "5. Add hozzá az integrációt a Beállítások → Eszközök és szolgáltatások menüben"
             echo ""
-            echo "### 📁 Manual Installation"
-            echo "1. Download \`idokep-${{ steps.version.outputs.version }}.zip\`"
-            echo "2. Extract to \`<config>/custom_components/\`"
-            echo "3. Restart Home Assistant"
+            echo "### 📁 Kézi telepítés"
+            echo "1. Töltsd le az \`idokep-${{ steps.version.outputs.version }}.zip\` fájlt"
+            echo "2. Csomagold ki a \`<config>/custom_components/\` mappába"
+            echo "3. Indítsd újra a Home Assistantot"
             echo ""
-            echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/$LAST_TAG...v${{ steps.version.outputs.version }}"
+            echo "**Teljes változásnapló**: https://github.com/${{ github.repository }}/compare/$LAST_TAG...v${{ steps.version.outputs.version }}"
             echo "EOF"
           } >> $GITHUB_OUTPUT
 
-      - name: Create Release
+      - name: Kiadás létrehozása
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.version }}
@@ -114,8 +114,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Success notification
+      - name: Értesítés a sikeres kiadásról
         run: |
-          echo "🎉 Release v${{ steps.version.outputs.version }} created successfully!"
-          echo "📦 HACS users will be notified automatically"
-          echo "🔗 Release URL: https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.version }}"
+          echo "🎉 A v${{ steps.version.outputs.version }} kiadás sikeresen létrejött!"
+          echo "📦 A HACS felhasználói automatikus értesítést kapnak"
+          echo "🔗 Kiadás URL-je: https://github.com/${{ github.repository }}/releases/tag/${{ steps.version.outputs.version }}"

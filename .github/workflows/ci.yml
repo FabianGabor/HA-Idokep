@@ -19,23 +19,23 @@ jobs:
     name: Lint and type check
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Tároló letöltése
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Set up Python
+      - name: Python beállítása
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: "3.14"
           cache: "pip"
           cache-dependency-path: test-requirements.txt
 
-      - name: Install dependencies
+      - name: Függőségek telepítése
         run: pip install -r test-requirements.txt
 
-      - name: Ruff lint
+      - name: Ruff kódellenőrzés
         run: ruff check . --output-format=github
 
-      - name: Ruff format
+      - name: Ruff formázás ellenőrzése
         run: ruff format --check .
 
       - name: Mypy
@@ -45,20 +45,20 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Tároló letöltése
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Set up Python
+      - name: Python beállítása
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: "3.14"
           cache: "pip"
           cache-dependency-path: test-requirements.txt
 
-      - name: Install dependencies
+      - name: Függőségek telepítése
         run: pip install -r test-requirements.txt
 
-      - name: Run tests
+      - name: Tesztek futtatása
         run: >-
           python -m pytest
           --cov=custom_components.idokep
