@@ -1,30 +1,30 @@
-# Weather Alerts Implementation
+# Időjárási riasztások
 
-## Overview
+## Áttekintés
 
-The integration exposes Időkép weather alerts as binary sensors. Each sensor reports whether alerts are active, and its attributes carry the alert details. Alerts are read from the hourly forecast page, which is refreshed every 30 minutes.
+Az integráció az Időkép időjárási riasztásait bináris szenzorokként jeleníti meg. A szenzorok állapota jelzi, hogy van-e aktív riasztás; az attribútumaik a riasztások részleteit tartalmazzák. A riasztásokat az óránkénti előrejelzés oldaláról olvassa be, amely 30 percenként frissül.
 
-The entity IDs below are the defaults for new installations (device name `Időkép`). Entities created by earlier versions keep their existing IDs. Look them up under **Settings > Devices & services > Időkép**.
+Az alábbi entitásazonosítók új telepítésekre érvényes alapértelmezések (`Időkép` eszköznévvel). A korábbi verziók által létrehozott entitások megtartják az azonosítójukat. Ezeket a **Beállítások > Eszközök és szolgáltatások > Időkép** alatt találod.
 
-## Binary Sensors
+## Bináris szenzorok
 
-The integration creates the following binary sensors for weather alerts:
+Az integráció az alábbi bináris szenzorokat hozza létre az időjárási riasztásokhoz:
 
-### 1. Main Weather Alert Sensor (`binary_sensor.idokep_weather_alert`)
+### 1. Összesített időjárási riasztás (`binary_sensor.idokep_weather_alert`)
 
-**Purpose**: Indicates if ANY weather alert is currently active
+**Célja:** jelzi, ha bármilyen időjárási riasztás aktív.
 
-**State**:
-- `on` - At least one alert is active
-- `off` - No alerts active
+**Állapota:**
+- `on` – legalább egy riasztás aktív
+- `off` – nincs aktív riasztás
 
-**Attributes**:
+**Attribútumai:**
 ```yaml
-alert_count: 2              # Total number of active alerts
-yellow_alerts: 1            # Number of yellow alerts
-orange_alerts: 1            # Number of orange alerts
-red_alerts: 0               # Number of red alerts
-alerts:                     # List of all alerts with details
+alert_count: 2              # Az aktív riasztások száma
+yellow_alerts: 1            # A sárga riasztások száma
+orange_alerts: 1            # A narancs riasztások száma
+red_alerts: 0               # A piros riasztások száma
+alerts:                     # Az összes riasztás részletes listája
   - level: "yellow"
     type: "wind"
     description: "Sárga riasztás szélre"
@@ -35,18 +35,18 @@ alerts:                     # List of all alerts with details
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 2. Yellow Alert Sensor (`binary_sensor.idokep_yellow_weather_alert`)
+### 2. Sárga riasztás szenzor (`binary_sensor.idokep_yellow_weather_alert`)
 
-**Purpose**: Indicates if any YELLOW (sárga) alerts are active
+**Célja:** jelzi, ha aktív sárga riasztás.
 
-**State**:
-- `on` - At least one yellow alert active
-- `off` - No yellow alerts
+**Állapota:**
+- `on` – legalább egy sárga riasztás aktív
+- `off` – nincs sárga riasztás
 
-**Attributes**:
+**Attribútumai:**
 ```yaml
-alert_count: 2              # Number of yellow alerts
-alerts:                     # List of yellow alerts
+alert_count: 2              # A sárga riasztások száma
+alerts:                     # A sárga riasztások listája
   - type: "wind"
     description: "Sárga riasztás szélre"
     icon_url: "https://www.idokep.hu/images/..."
@@ -55,62 +55,62 @@ alerts:                     # List of yellow alerts
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 3. Orange Alert Sensor (`binary_sensor.idokep_orange_weather_alert`)
+### 3. Narancs riasztás szenzor (`binary_sensor.idokep_orange_weather_alert`)
 
-**Purpose**: Indicates if any ORANGE (narancs) alerts are active
+**Célja:** jelzi, ha aktív narancs riasztás.
 
-**State**:
-- `on` - At least one orange alert active
-- `off` - No orange alerts
+**Állapota:**
+- `on` – legalább egy narancs riasztás aktív
+- `off` – nincs narancs riasztás
 
-**Attributes**:
+**Attribútumai:**
 ```yaml
-alert_count: 1              # Number of orange alerts
-alerts:                     # List of orange alerts
+alert_count: 1              # A narancs riasztások száma
+alerts:                     # A narancs riasztások listája
   - type: "thunderstorm"
     description: "Narancs riasztás zivatar"
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 4. Red Alert Sensor (`binary_sensor.idokep_red_weather_alert`)
+### 4. Piros riasztás szenzor (`binary_sensor.idokep_red_weather_alert`)
 
-**Purpose**: Indicates if any RED (piros/vörös) alerts are active
+**Célja:** jelzi, ha aktív piros riasztás.
 
-**State**:
-- `on` - At least one red alert active
-- `off` - No red alerts
+**Állapota:**
+- `on` – legalább egy piros riasztás aktív
+- `off` – nincs piros riasztás
 
-**Attributes**:
+**Attribútumai:**
 ```yaml
-alert_count: 1              # Number of red alerts
-alerts:                     # List of red alerts
+alert_count: 1              # A piros riasztások száma
+alerts:                     # A piros riasztások listája
   - type: "storm"
     description: "Piros riasztás vihar"
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-## Alert Types
+## Riasztástípusok
 
-The integration recognizes and standardizes the following alert types:
+Az integráció az alábbi riasztástípusokat ismeri fel és alakítja egységes értékekké:
 
-| Hungarian Term | English Type | Description |
+| Magyar kifejezés | Típus értéke | Leírás |
 |---------------|--------------|-------------|
-| ónos eső | freezing_rain | Freezing rain warning |
-| vihar | storm | Storm warning |
-| zivatar | thunderstorm | Thunderstorm warning |
-| szél | wind | Wind warning |
-| hó | snow | Snow warning |
-| eső | rain | Rain warning |
-| köd | fog | Fog warning |
-| hőség | heat | Heat warning |
-| hideg | cold | Cold warning |
-| fagy | frost | Frost warning |
+| ónos eső | freezing_rain | Ónos eső miatti riasztás |
+| vihar | storm | Vihar miatti riasztás |
+| zivatar | thunderstorm | Zivatar miatti riasztás |
+| szél | wind | Szél miatti riasztás |
+| hó | snow | Havazás miatti riasztás |
+| eső | rain | Eső miatti riasztás |
+| köd | fog | Köd miatti riasztás |
+| hőség | heat | Hőség miatti riasztás |
+| hideg | cold | Hideg miatti riasztás |
+| fagy | frost | Fagy miatti riasztás |
 
-## Data Sources
+## Adatforrások
 
-The integration parses alerts from two locations on the Időkép website:
+Az integráció az Időkép weboldalának két részéből olvassa ki a riasztásokat:
 
-### 1. General Alert Bar (Top of Page)
+### 1. Általános riasztási sáv (az oldal tetején)
 ```html
 <div class="container ik alert-bar yellow p-0" id="topalertbar">
     <a href="/radar#riasztas">
@@ -120,7 +120,7 @@ The integration parses alerts from two locations on the Időkép website:
 </div>
 ```
 
-### 2. Hourly Forecast Alerts
+### 2. Az óránkénti előrejelzés riasztásai
 ```html
 <div class="ik genericHourlyAlert">
     <a class="ik d-block w-100 hover-over"
@@ -131,12 +131,12 @@ The integration parses alerts from two locations on the Időkép website:
 </div>
 ```
 
-## Automation Examples
+## Automatizálási példák
 
-### Example 1: Notify on Any Alert
+### 1. példa: Értesítés bármilyen riasztásról
 ```yaml
 automation:
-  - alias: "Weather Alert Notification"
+  - alias: "Időjárási riasztás értesítés"
     triggers:
       - trigger: state
         entity_id: binary_sensor.idokep_weather_alert
@@ -144,16 +144,16 @@ automation:
     actions:
       - action: notify.mobile_app
         data:
-          title: "Weather Alert!"
+          title: "Időjárási riasztás!"
           message: >
             {{ state_attr('binary_sensor.idokep_weather_alert', 'alert_count') }}
-            alert(s) active
+            aktív riasztás
 ```
 
-### Example 2: Critical Red Alert
+### 2. példa: Súlyos piros riasztás
 ```yaml
 automation:
-  - alias: "Critical Weather Alert"
+  - alias: "Súlyos időjárási riasztás"
     triggers:
       - trigger: state
         entity_id: binary_sensor.idokep_red_weather_alert
@@ -161,7 +161,7 @@ automation:
     actions:
       - action: notify.mobile_app
         data:
-          title: "🚨 CRITICAL WEATHER ALERT"
+          title: "🚨 SÚLYOS IDŐJÁRÁSI RIASZTÁS"
           message: >
             {% for alert in state_attr('binary_sensor.idokep_red_weather_alert', 'alerts') %}
             {{ alert.description }}
@@ -171,10 +171,10 @@ automation:
             sound: alarm.mp3
 ```
 
-### Example 3: Multiple Alert Types
+### 3. példa: Többféle riasztás
 ```yaml
 automation:
-  - alias: "Wind and Thunder Alert"
+  - alias: "Szél- és zivatariasztás"
     triggers:
       - trigger: state
         entity_id: binary_sensor.idokep_yellow_weather_alert
@@ -193,33 +193,33 @@ automation:
     actions:
       - action: notify.mobile_app
         data:
-          message: "Warning: Both wind and thunderstorm alerts active!"
+          message: "Figyelem: szél- és zivatariasztás is aktív!"
 ```
 
-### Example 4: Dashboard Card
+### 4. példa: Irányítópultkártya
 ```yaml
 type: entities
-title: Weather Alerts
+title: Időjárási riasztások
 entities:
   - entity: binary_sensor.idokep_weather_alert
-    name: Any Active Alerts
+    name: Van aktív riasztás
   - type: attribute
     entity: binary_sensor.idokep_weather_alert
     attribute: alert_count
-    name: Total Alerts
+    name: Riasztások száma
   - entity: binary_sensor.idokep_yellow_weather_alert
-    name: Yellow Alerts
+    name: Sárga riasztások
   - entity: binary_sensor.idokep_orange_weather_alert
-    name: Orange Alerts
+    name: Narancs riasztások
   - entity: binary_sensor.idokep_red_weather_alert
-    name: Red Alerts
+    name: Piros riasztások
 ```
 
-Alert texts that match none of these terms get the type `general`.
+Azok a riasztások, amelyek szövege egyik fenti kifejezésre sem illeszkedik, a `general` típust kapják.
 
-## Technical Implementation
+## Technikai megvalósítás
 
-- `parser.py` parses the alert bar and the hourly alerts in pure functions (no Home Assistant imports). It de-duplicates alerts and groups them by level.
-- The coordinator fetches the hourly page every 30 minutes. If that page fails, the previous alerts are kept.
-- `binary_sensor.py` describes all alert sensors with `EntityDescription`s. The `alerts` attribute is excluded from the recorder (`_unrecorded_attributes`) to keep the database small.
-- Tests: `tests/test_parser.py` (parsing, de-duplication, grouping) and `tests/test_binary_sensor.py` (entity states and attributes).
+- A `parser.py` tiszta függvényekkel dolgozza fel a riasztási sávot és az óránkénti riasztásokat, Home Assistant-importok nélkül. Kiszűri az ismétlődéseket, és szint szerint csoportosítja a riasztásokat.
+- A koordinátor 30 percenként tölti le az óránkénti oldalt. Ha ez nem sikerül, a korábbi riasztások maradnak érvényben.
+- A `binary_sensor.py` az `EntityDescription` segítségével írja le a riasztási szenzorokat. Az adatbázis méretének csökkentése érdekében az `alerts` attribútum nem kerül a recorderbe (`_unrecorded_attributes`).
+- Tesztek: `tests/test_parser.py` (feldolgozás, ismétlődések kiszűrése, csoportosítás) és `tests/test_binary_sensor.py` (entitásállapotok és attribútumok).
