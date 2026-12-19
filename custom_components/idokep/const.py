@@ -7,7 +7,7 @@ LOGGER: Logger = getLogger(__package__)
 
 NAME = "Időkép"
 DOMAIN = "idokep"
-ATTRIBUTION = "Data provided by https://www.idokep.hu/"
+ATTRIBUTION = "Adatforrás: Időkép (https://www.idokep.hu/)"
 
 CONF_LOCATION = "location"
 
