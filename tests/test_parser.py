@@ -307,6 +307,46 @@ def test_parse_daily_uses_header_day_without_title(
     assert result["daily_forecast"][0]["datetime"] == expected
 
 
+def test_parse_daily_reads_title_without_interact_class() -> None:
+    """A title date is used even if Idokep changes the link's class."""
+    html = """
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert">
+        <a title="Kedd<br>2026. november 17."></a>
+      </div>
+    </div>
+    """
+
+    result = parse_daily(html, dt.datetime(2026, 11, 16, 20, tzinfo=BUDAPEST_TZ))
+
+    assert result["daily_forecast"][0]["datetime"] == "2026-11-17"
+
+
+def test_parse_daily_missing_middle_date_follows_previous_column() -> None:
+    """A missing title/header inherits the sequence from the previous date."""
+    html = """
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert">
+        <a title="Kedd<br>2026. november 17."></a>
+      </div>
+    </div>
+    <div class="dailyForecastCol"></div>
+    <div class="dailyForecastCol">
+      <div class="dfIconAlert">
+        <a title="Csütörtök<br>2026. november 19."></a>
+      </div>
+    </div>
+    """
+
+    result = parse_daily(html, dt.datetime(2026, 11, 16, 20, tzinfo=BUDAPEST_TZ))
+
+    assert [item["datetime"] for item in result["daily_forecast"]] == [
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+    ]
+
+
 def test_parse_daily_empty() -> None:
     """A page without daily columns is a parse error."""
     with pytest.raises(IdokepParseError):

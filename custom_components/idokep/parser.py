@@ -381,7 +381,7 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
 
 
 def _daily_date(col: LexborNode, fallback: dt.date) -> dt.date:
-    title = _attr(col.css_first("div.dfIconAlert a.interact"), "title")
+    title = _attr(col.css_first("div.dfIconAlert a[title]"), "title")
     if title and (match := _HU_DATE_RE.search(title)):
         month = _HU_MONTHS.get(match.group(2).lower())
         if month:
@@ -440,19 +440,25 @@ def parse_daily(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     document = _document(html)
     today = _today(now)
     forecast: list[dict[str, Any]] = []
+    previous_date: dt.date | None = None
     for index, col in enumerate(document.css("div.dailyForecastCol")):
         high, low = _daily_temperatures(col)
+        fallback_date = (
+            previous_date + dt.timedelta(days=1)
+            if previous_date is not None
+            else today + dt.timedelta(days=index)
+        )
+        forecast_date = _daily_date(col, fallback_date)
         forecast.append(
             {
-                "datetime": _daily_date(
-                    col, today + dt.timedelta(days=index)
-                ).isoformat(),
+                "datetime": forecast_date.isoformat(),
                 "temperature": high,
                 "templow": low,
                 "condition": _daily_condition(col),
                 "precipitation": _daily_precipitation(col),
             }
         )
+        previous_date = forecast_date
     if not forecast:
         msg = "No daily forecast found on the page"
         raise IdokepParseError(msg)
