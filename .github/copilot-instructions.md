@@ -51,4 +51,4 @@ CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS o
 
 - GitHub Flow: short-lived branches from `main`, PRs into `main`. The stale `dev` branch is retired; don't target it.
 - Releases: run the „Kiadás” workflow manually. `beta` works from any branch (GitHub pre-release); `stable` only from `main`. `scripts/next_version.py` derives `YYYY.M.N` (month unpadded, Budapest time, `N` restarts monthly) or `YYYY.M.N-beta.K` from existing tags. The workflow writes it into `manifest.json` in a release commit reachable only through the tag. Never edit `version` by hand; on `main` it is not authoritative.
-- Commit messages: English, imperative, one logical change per commit.
+- Commit messages: English, imperative, one logical change per commit. For a change users notice, add one line `Changelog: <Hungarian sentence for users>` to the body (several lines are allowed). `scripts/release_notes.py` lists only these lines in the Hungarian release notes. Leave it out for CI, tooling, tests and developer docs.

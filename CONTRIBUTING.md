@@ -61,6 +61,14 @@ A projekt a GitHub Flow-t követi: minden pull request a `main` ágba kerül. Ki
 
 A verziószámot a munkafolyamat számítja ki a meglévő címkékből (`év.hónap.sorszám`, például `2026.12.0`; a sorszám minden hónapban 0-ról indul, a béta pedig `2026.12.0-beta.1` alakú), és beírja a címkézett kiadás `manifest.json` fájljába. A `version` mezőt ne módosítsd kézzel.
 
+A kiadási jegyzet magyar nyelvű, és csak a felhasználókat érintő változásokat sorolja fel. A commitüzenet angol marad, de ha a változást a felhasználók is észreveszik, írj a törzsébe egy magyar mondatot ebben a formában:
+
+```text
+Changelog: Az órás előrejelzés hőmérséklete most megegyezik az Időkép oldalán láthatóval.
+```
+
+Egy commitban több ilyen sor is lehet. A CI-t, a teszteket és a fejlesztői dokumentációt érintő commitokhoz ne írj ilyen sort.
+
 ## Home Assistant minőségi skála
 
 A [`quality_scale.yaml`](./custom_components/idokep/quality_scale.yaml) a HACS-integráció önértékelése, nem hivatalos Gold minősítés. A Core-ba kerüléshez az Időkép-kliensnek külön PyPI-csomagként is elérhetőnek kell lennie, a dokumentációnak a home-assistant.io oldalon, az ikonnak pedig a Brands tároló Core-integrációi között kell megjelennie. A minősítést a Home Assistant csapata hagyja jóvá.

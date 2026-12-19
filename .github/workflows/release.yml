@@ -78,35 +78,12 @@ jobs:
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          {
-            echo "## Újdonságok a v$VERSION verzióban"
-            echo ""
-            if [ "$PRERELEASE" = "true" ]; then
-              echo "> Ez előzetes (béta) kiadás tesztelésre. A HACS csak akkor ajánlja fel, ha az Időkép HACS-eszközén engedélyezed és bekapcsolod a „Pre-release” diagnosztikai kapcsolót. Ezt a kiadást válaszd, ne egy ágat: ágról telepítve a HACS nem tudja összevetni a verziókat, és frissítést ajánl."
-              echo ""
-            fi
-            if [ -n "$PREVIOUS" ]; then
-              echo "### Változások a(z) $PREVIOUS verzió óta"
-              git log -n 20 --no-merges --pretty=format:"- %s (%h)" "$PREVIOUS"..HEAD
-              echo ""
-            fi
-            echo ""
-            echo "## Telepítés"
-            echo ""
-            echo "### HACS (ajánlott)"
-            echo "1. Add hozzá az Időkép tárolót a HACS-hoz: https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration"
-            echo "2. Töltsd le a HACS-ban, és indítsd újra a Home Assistantot"
-            echo "3. Add hozzá az integrációt a Beállítások → Eszközök és szolgáltatások menüben"
-            echo ""
-            echo "### Kézi telepítés"
-            echo "1. Töltsd le az \`idokep-$VERSION.zip\` fájlt"
-            echo "2. Csomagold ki a \`<config>/\` mappába (a ZIP a \`custom_components/idokep\` könyvtárat tartalmazza)"
-            echo "3. Indítsd újra a Home Assistantot"
-            if [ -n "$PREVIOUS" ]; then
-              echo ""
-              echo "**Teljes változásnapló**: https://github.com/$REPOSITORY/compare/$PREVIOUS...$VERSION"
-            fi
-          } > "$RUNNER_TEMP/release-notes.md"
+          args=("$VERSION" --previous "$PREVIOUS" --repository "$REPOSITORY")
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          python scripts/release_notes.py "${args[@]}" > "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md"
 
       # The release commit is only reachable through its tag, so beta releases
       # never touch the source branch and a protected main needs no bypass.
