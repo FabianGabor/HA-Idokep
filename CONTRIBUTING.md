@@ -44,13 +44,13 @@ A kód formázásához és ellenőrzéséhez használd a [ruff](https://docs.ast
 
 Az egyéni integráció az [integration_blueprint sablonra](https://github.com/ludeeus/integration_blueprint) épül.
 
-A projekt konténeres fejlesztői környezetet tartalmaz, amely Visual Studio Code-ból könnyen elindítható. A konténerben önálló Home Assistant-példány fut, amelyet a mellékelt [`configuration.yaml`](./config/configuration.yaml) fájl állít be.
+A projekt konténeres fejlesztői környezetet tartalmaz, amely Visual Studio Code-ból könnyen elindítható. A konténer létrehozásakor a függőségek is települnek. A `scripts/develop` elindít egy önálló Home Assistant-példányt a mellékelt [`configuration.yaml`](./config/configuration.yaml) beállításaival.
 
 ## Tesztek
 
-A tesztek a [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) csomagot használják. A függőségeket a `make install` paranccsal telepítheted (Python 3.14 szükséges). A feldolgozók tesztjei a `tests/fixtures` mappába mentett idokep.hu-oldalakkal futnak. Ha az Időkép megváltoztatja az oldalak szerkezetét, frissítsd ezeket és a tesztek elvárásait.
+A tesztek a [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) csomagot használják. Telepítsd az [uv](https://docs.astral.sh/uv/getting-started/installation/) eszközt, majd futtasd a `uv sync --locked` vagy a `make install` parancsot. Python 3.14.2 vagy újabb 3.14-es verzió szükséges; Windowson WSL-t vagy a fejlesztői konténert használd. A teljes ellenőrzést a `make all` paranccsal indíthatod. A feldolgozók tesztjei a `tests/fixtures` mappába mentett idokep.hu-oldalakkal futnak. Ha az Időkép megváltoztatja az oldalak szerkezetét, frissítsd ezeket és a tesztek elvárásait.
 
-A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/manifest.json) és a [`test-requirements.txt`](./test-requirements.txt) fájlban együtt frissítsd. Ellenőrizd az új verzió PyPI-kiadásának eredetét és azt, hogy a legkorábbi támogatott, valamint az aktuális stabil Home Assistant is telepíti.
+A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/manifest.json) és a [`pyproject.toml`](./pyproject.toml) fájlban együtt frissítsd. Függőség módosítása után futtasd a `uv lock` parancsot, és az így frissített `uv.lock` fájlt is tedd a commitba. Ellenőrizd az új verzió PyPI-kiadásának eredetét és azt, hogy a legkorábbi támogatott, valamint az aktuális stabil Home Assistant is telepíti.
 
 ## Kiadás
 

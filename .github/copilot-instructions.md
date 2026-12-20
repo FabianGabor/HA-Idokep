@@ -15,16 +15,16 @@ HACS custom integration (`domain: idokep`) that scrapes public weather pages fro
 
 ## Commands
 
-Python 3.14 (CI). Install: `python -m pip install -r test-requirements.txt` (`make install`). Run what CI runs before committing:
+Python 3.14.2 or newer in the 3.14 series (CI). Install uv, then run `uv sync --locked` (`make install`). Run what CI runs before committing:
 
 ```sh
-ruff check .
-ruff format --check .
-mypy custom_components/idokep --strict --ignore-missing-imports
-python -m pytest --cov=custom_components.idokep --cov-report=term-missing
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy custom_components/idokep --strict --ignore-missing-imports
+uv run --locked python -m pytest --cov=custom_components.idokep --cov-report=term-missing
 ```
 
-`make all` runs the same (lint, typecheck, coverage; fails below 95 %). `make` and `scripts/{setup,lint,develop}` are bash; on Windows use WSL or the devcontainer, or run the commands directly. `scripts/develop` starts a local HA with `config/configuration.yaml`.
+`make all` runs the same (lint, typecheck, coverage; fails below 95 %). The lock targets Linux and macOS; on Windows use WSL or the devcontainer. `make` and `scripts/{setup,lint,develop}` are bash; `scripts/develop` starts a local HA with `config/configuration.yaml`. After changing dependencies, run `uv lock` and commit `uv.lock`.
 
 CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS on PRs to `main`, nightly). Releases: `release.yml` („Kiadás”, manual only).
 
@@ -42,7 +42,7 @@ CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS o
 - Keep `api.py` and `parser.py` free of Home Assistant imports.
 - Do not poll more often than the intervals above; Időkép shows ads and dislikes scraping.
 - Parser failures must raise `IdokepParseError` or degrade to `None`, never publish wrong data (wrong day, wrong location).
-- Keep `selectolax` pinned identically in `manifest.json` `requirements` and `test-requirements.txt`; pytest imports the parser before HA installs manifest requirements.
+- Keep `selectolax` pinned identically in `manifest.json` `requirements` and the `pyproject.toml` development group; pytest imports the parser before HA installs manifest requirements.
 - Minimum HA is `hacs.json` `homeassistant` (2026.10.0). Code must run there and on current stable; guard newer APIs (see `UpdateFailedUnreachable` fallback in `coordinator.py`).
 - Logs: lazy `%s` formatting, warn once on failure, info once on recovery; no per-cycle INFO.
 - Python 3.14 syntax such as `except TypeError, ValueError:` (PEP 758) is intentional and produced by Ruff; do not "fix" it.
