@@ -57,12 +57,13 @@ jobs:
         id: version
         run: uv run --locked python scripts/next_version.py "$CHANNEL" >> "$GITHUB_OUTPUT"
 
-      - name: Verziószám beírása a manifest.json fájlba
+      - name: Verziószám beírása a kiadási fájlokba
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           jq --arg version "$VERSION" '.version = $version' custom_components/idokep/manifest.json > manifest.tmp
           mv manifest.tmp custom_components/idokep/manifest.json
+          uv version --no-sync "$VERSION"
           echo "Új verzió: $VERSION"
 
       - name: Tesztek futtatása
@@ -98,7 +99,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --quiet --allow-empty -m "Release $VERSION" -- custom_components/idokep/manifest.json
+          git commit --quiet --allow-empty -m "Release $VERSION" -- custom_components/idokep/manifest.json pyproject.toml uv.lock
           git tag "$VERSION"
           git push origin "refs/tags/$VERSION"
 

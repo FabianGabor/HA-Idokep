@@ -59,7 +59,7 @@ A projekt a GitHub Flow-t követi: minden pull request a `main` ágba kerül. Ki
 - **beta:** bármely ágról indítható. Előzetes kiadás lesz belőle, amelyet a HACS csak akkor ajánl fel, ha az integráció HACS-eszközén a (alapból letiltott) „Pre-release” diagnosztikai kapcsoló be van kapcsolva. Így egy fejlesztési ág is kipróbálható összevonás előtt. Teszteléshez a béta kiadást telepítsd, ne magát az ágat.
 - **stable:** csak a `main` ágról indítható.
 
-A verziószámot a munkafolyamat számítja ki a meglévő címkékből (`év.hónap.sorszám`, például `2026.12.0`; a sorszám minden hónapban 0-ról indul, a béta pedig `2026.12.0-beta.1` alakú), és beírja a címkézett kiadás `manifest.json` fájljába. A `version` mezőt ne módosítsd kézzel.
+A verziószámot a munkafolyamat számítja ki a meglévő címkékből (`év.hónap.sorszám`, például `2026.12.0`; a sorszám minden hónapban 0-ról indul, a béta pedig `2026.12.0-beta.1` alakú), és beírja a címkézett kiadás `manifest.json`, `pyproject.toml` és `uv.lock` fájljába. A Python a béta verziót `2026.12.0b1` alakban tárolja. A `manifest.json` `version` mezőjét ne módosítsd kézzel; a `main` ágon szereplő verziók elmaradhatnak a kiadástól.
 
 A kiadási jegyzet magyar nyelvű, és csak a felhasználókat érintő változásokat sorolja fel. A commitüzenet angol marad, de ha a változást a felhasználók is észreveszik, írj a törzsébe egy magyar mondatot ebben a formában:
 

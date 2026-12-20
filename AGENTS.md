@@ -10,4 +10,4 @@ Időkép weather integration for Home Assistant (HACS custom integration, domain
   - `uv run --locked python -m pytest --cov=custom_components.idokep --cov-report=term-missing` (≥ 95 % coverage)
 - User-facing text (UI, translations, user docs) is Hungarian, with English fallback in `custom_components/idokep/translations/en.json`. Code, comments, logs and commit messages are English; user-visible changes add a Hungarian `Changelog:` line to the commit body for the release notes.
 - Never change entity unique IDs, entity IDs or config entry data without a migration. Never block the event loop; parsing runs in the executor. Tests never hit the network.
-- GitHub Flow: PRs into `main`. Releases only via the manual „Kiadás” workflow; never edit the manifest `version` by hand.
+- GitHub Flow: PRs into `main`. Releases only via the manual „Kiadás” workflow; never edit the manifest `version` by hand. Keep the `pyproject.toml` development version aligned with at least the latest stable release's `YYYY.M`; use `uv version --no-sync` to update it and `uv.lock` together. Tagged releases update both automatically.

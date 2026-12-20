@@ -13,7 +13,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - **Repairs** use entry-specific issue IDs (`location_not_found_<entry_id>`) and are deleted in `async_remove_entry`, because `config_entry_id` in `async_create_issue` is not available in HA 2026.10.
 - **Quality Scale:** `quality_scale.yaml` is a HACS self-assessment. Hassfest skips the Quality Scale check for custom integrations. An official tier needs Core submission (separate PyPI client library, home-assistant.io docs, brands under `core_integrations`). The brand icon currently lives under `custom_integrations/idokep`. `strict-typing` stays `todo` (payloads are `dict[str, Any]`).
 - **GitHub Flow, no `dev`** (2026-12-19): `dev` was 100 commits behind `main` with nothing of its own, and feature/release PRs already went to `main`. Testing happens through beta pre-releases that HACS offers to users who enable beta versions.
-- **Release commits live only on tags:** the workflow commits the version bump and tags it without pushing a branch, so betas don't touch feature branches and a protected `main` needs no bypass. Trade-off: `manifest.json` `version` on `main` lags behind. HA's loader accepts `YYYY.M.N-beta.K` (AwesomeVersion SemVer) and sorts it before `YYYY.M.N`.
+- **Release commits live only on tags:** the workflow updates `manifest.json`, `pyproject.toml`, and `uv.lock` and tags the commit without pushing a branch, so betas don't touch feature branches and a protected `main` needs no bypass. Versions on `main` can lag behind; keep the project version aligned with at least the latest stable release's year and month. HA's loader accepts `YYYY.M.N-beta.K`; Python normalizes that beta version to `YYYY.M.NbK`.
 - **Attribution is Hungarian** („Adatforrás: Időkép (https://www.idokep.hu/)”, `const.py`); `_attr_attribution` is not translatable.
 - **Development dependencies use uv:** `pyproject.toml` contains the direct pins and `uv.lock` locks Linux and macOS dependencies. The local Home Assistant and the test plugin use HA 2026.10.4; update them together. Use Python 3.14.2 or newer in the 3.14 series.
 
@@ -37,6 +37,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Log
 
+- 2026-12-20: The release workflow synchronizes the Python project version and uv lock with the tagged integration version.
 - 2026-12-20: Moved development and CI dependencies to uv and a shared lockfile; devcontainer setup now installs the development and test tools.
 - 2026-12-19: PR #173 (`feature/idokep-robustness`, opened against `dev`, to be retargeted to `main`): coordinator with per-page cadence, pure api/parser split, selectolax, Retry-After handling, location validation and Repairs, diagnostics allowlist, reconfigure flow, Hungarian docs, test suite ≥ 95 % coverage. Hassfest URL-in-translation fix.
 - 2026-12-19: Copilot instruction files and this memory file added.
