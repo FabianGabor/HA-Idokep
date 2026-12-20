@@ -1,5 +1,5 @@
 {
-    "name": "ludeeus/integration_blueprint",
+    "name": "Időkép Home Assistant",
     "image": "mcr.microsoft.com/devcontainers/python:3.14",
     "postCreateCommand": "scripts/setup",
     "forwardPorts": [
@@ -29,7 +29,7 @@
                 "files.trimTrailingWhitespace": true,
                 "python.analysis.typeCheckingMode": "basic",
                 "python.analysis.autoImportCompletions": true,
-                "python.defaultInterpreterPath": "/usr/local/bin/python",
+                "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
                 "[python]": {
                     "editor.defaultFormatter": "charliermarsh.ruff"
                 }
@@ -37,13 +37,14 @@
         }
     },
     "remoteUser": "vscode",
+    "containerEnv": {
+        "UV_LINK_MODE": "copy"
+    },
     "features": {
+        "ghcr.io/devcontainers-extra/features/uv:1": {},
+        // Keep the Home Assistant development instance's existing system packages.
         "ghcr.io/devcontainers-extra/features/apt-packages:1": {
-            "packages": [
-                "ffmpeg",
-                "libturbojpeg0",
-                "libpcap-dev"
-            ]
+            "packages": "ffmpeg,libturbojpeg0,libpcap-dev"
         }
     }
 }

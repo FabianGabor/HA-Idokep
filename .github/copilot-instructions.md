@@ -15,16 +15,16 @@ HACS custom integration (`domain: idokep`) that scrapes public weather pages fro
 
 ## Commands
 
-Python 3.14 (CI). Install: `python -m pip install -r test-requirements.txt` (`make install`). Run what CI runs before committing:
+Python 3.14.2 or newer in the 3.14 series (CI). Install uv, then run `uv sync --locked` (`make install`). Run what CI runs before committing:
 
 ```sh
-ruff check .
-ruff format --check .
-mypy custom_components/idokep --strict --ignore-missing-imports
-python -m pytest --cov=custom_components.idokep --cov-report=term-missing
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy custom_components/idokep --strict --ignore-missing-imports
+uv run --locked python -m pytest --cov=custom_components.idokep --cov-report=term-missing
 ```
 
-`make all` runs the same (lint, typecheck, coverage; fails below 95 %). `make` and `scripts/{setup,lint,develop}` are bash; on Windows use WSL or the devcontainer, or run the commands directly. `scripts/develop` starts a local HA with `config/configuration.yaml`.
+`make all` runs the same (lint, typecheck, coverage; fails below 95 %). The lock targets Linux and macOS; on Windows use WSL or the devcontainer. `make` and `scripts/{setup,lint,develop}` are bash; `scripts/develop` starts a local HA with `config/configuration.yaml`. After changing dependencies, run `uv lock` and commit `uv.lock`.
 
 CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS on PRs to `main`, nightly). Releases: `release.yml` („Kiadás”, manual only).
 
@@ -42,7 +42,7 @@ CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS o
 - Keep `api.py` and `parser.py` free of Home Assistant imports.
 - Do not poll more often than the intervals above; Időkép shows ads and dislikes scraping.
 - Parser failures must raise `IdokepParseError` or degrade to `None`, never publish wrong data (wrong day, wrong location).
-- Keep `selectolax` pinned identically in `manifest.json` `requirements` and `test-requirements.txt`; pytest imports the parser before HA installs manifest requirements.
+- Keep `selectolax` pinned identically in `manifest.json` `requirements` and the `pyproject.toml` development group; pytest imports the parser before HA installs manifest requirements.
 - Minimum HA is `hacs.json` `homeassistant` (2026.10.0). Code must run there and on current stable; guard newer APIs (see `UpdateFailedUnreachable` fallback in `coordinator.py`).
 - Logs: lazy `%s` formatting, warn once on failure, info once on recovery; no per-cycle INFO.
 - Python 3.14 syntax such as `except TypeError, ValueError:` (PEP 758) is intentional and produced by Ruff; do not "fix" it.
@@ -50,5 +50,5 @@ CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS o
 ## Git
 
 - GitHub Flow: short-lived branches from `main`, PRs into `main`. The stale `dev` branch is retired; don't target it.
-- Releases: run the „Kiadás” workflow manually. `beta` works from any branch (GitHub pre-release); `stable` only from `main`. `scripts/next_version.py` derives `YYYY.M.N` (month unpadded, Budapest time, `N` restarts monthly) or `YYYY.M.N-beta.K` from existing tags. The workflow writes it into `manifest.json` in a release commit reachable only through the tag. Never edit `version` by hand; on `main` it is not authoritative.
+- Releases: run the „Kiadás” workflow manually. `beta` works from any branch (GitHub pre-release); `stable` only from `main`. `scripts/next_version.py` derives `YYYY.M.N` (month unpadded, Budapest time, `N` restarts monthly) or `YYYY.M.N-beta.K` from existing tags. The workflow updates `manifest.json`, `pyproject.toml`, and `uv.lock` in a release commit reachable only through the tag. Python normalizes beta versions to `YYYY.M.NbK`. Never edit the manifest version by hand; on `main` it is not authoritative. When maintaining release metadata, check the latest stable GitHub release and keep the development branch's `pyproject.toml` version aligned with at least its `YYYY.M`, using `uv version --no-sync` to update the lockfile too.
 - Commit messages: English, imperative, one logical change per commit. For a change users notice, add one line `Changelog: <Hungarian sentence for users>` to the body (several lines are allowed). `scripts/release_notes.py` lists only these lines in the Hungarian release notes. Leave it out for CI, tooling, tests and developer docs.

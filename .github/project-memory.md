@@ -13,8 +13,9 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - **Repairs** use entry-specific issue IDs (`location_not_found_<entry_id>`) and are deleted in `async_remove_entry`, because `config_entry_id` in `async_create_issue` is not available in HA 2026.10.
 - **Quality Scale:** `quality_scale.yaml` is a HACS self-assessment. Hassfest skips the Quality Scale check for custom integrations. An official tier needs Core submission (separate PyPI client library, home-assistant.io docs, brands under `core_integrations`). The brand icon currently lives under `custom_integrations/idokep`. `strict-typing` stays `todo` (payloads are `dict[str, Any]`).
 - **GitHub Flow, no `dev`** (2026-12-19): `dev` was 100 commits behind `main` with nothing of its own, and feature/release PRs already went to `main`. Testing happens through beta pre-releases that HACS offers to users who enable beta versions.
-- **Release commits live only on tags:** the workflow commits the version bump and tags it without pushing a branch, so betas don't touch feature branches and a protected `main` needs no bypass. Trade-off: `manifest.json` `version` on `main` lags behind. HA's loader accepts `YYYY.M.N-beta.K` (AwesomeVersion SemVer) and sorts it before `YYYY.M.N`.
+- **Release commits live only on tags:** the workflow updates `manifest.json`, `pyproject.toml`, and `uv.lock` and tags the commit without pushing a branch, so betas don't touch feature branches and a protected `main` needs no bypass. Versions on `main` can lag behind; keep the project version aligned with at least the latest stable release's year and month. HA's loader accepts `YYYY.M.N-beta.K`; Python normalizes that beta version to `YYYY.M.NbK`.
 - **Attribution is Hungarian** („Adatforrás: Időkép (https://www.idokep.hu/)”, `const.py`); `_attr_attribution` is not translatable.
+- **Development dependencies use uv:** `pyproject.toml` contains the direct pins and `uv.lock` locks Linux and macOS dependencies. The local Home Assistant and the test plugin use HA 2026.10.4; update them together. Use Python 3.14.2 or newer in the 3.14 series.
 
 ## Időkép quirks
 
@@ -29,13 +30,15 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 - HACS beta testing: HACS 2 shows pre-releases only when the repository's „Pre-release” switch (diagnostic, disabled by default) is on. Installing a **branch** stores a commit hash as the installed version; HACS can't compare it with the latest tag and offers the stable release as an "update". Install the beta release tag instead. (Verified in HACS source and confirmed on 2026-12-19: HACS showed installed version `feature/idokep-robustness` and offered a release as an update. HACS also caches the release list, so a new pre-release appears only after its next refresh or a manual „Update information”.)
 - Hassfest fails on URLs inside translation strings.
-- pytest imports the parser in `conftest.py` before HA installs manifest requirements, so runtime parser deps must also be in `test-requirements.txt`.
+- pytest imports the parser in `conftest.py` before HA installs manifest requirements, so runtime parser deps must also be in the `pyproject.toml` development group.
 - `UpdateFailedUnreachable` exists only from HA 2026.12; `coordinator.py` falls back to `UpdateFailed`.
 - `voluptuous` schemas break mypy with `add_suggested_values_to_schema` on HA ≥ 2026.10; use `probatio`.
 - A user-reported HA vs. idokep.hu value mismatch (2026-12-19) was not reproducible: parsers matched the live site; a stale cached forecast was the likely cause.
 
 ## Log
 
+- 2026-12-20: The release workflow synchronizes the Python project version and uv lock with the tagged integration version.
+- 2026-12-20: Moved development and CI dependencies to uv and a shared lockfile; devcontainer setup now installs the development and test tools.
 - 2026-12-19: PR #173 (`feature/idokep-robustness`, opened against `dev`, to be retargeted to `main`): coordinator with per-page cadence, pure api/parser split, selectolax, Retry-After handling, location validation and Repairs, diagnostics allowlist, reconfigure flow, Hungarian docs, test suite ≥ 95 % coverage. Hassfest URL-in-translation fix.
 - 2026-12-19: Copilot instruction files and this memory file added.
 - 2026-12-19: `version-bump.yml` + old `release.yml` replaced by the manual „Kiadás” workflow and `scripts/next_version.py`; all actions SHA-pinned (previously `hacs/action@main` ran with `contents: write`); Dependabot Actions updates grouped weekly. The old `2026.12.0-beta.1` tag still carried manifest version `2026.7.1`.

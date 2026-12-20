@@ -1,5 +1,0 @@
-# Runtime for the local development instance (scripts/develop).
-colorlog==6.10.1
-homeassistant==2026.10.4
-pip>=21.3.1
-ruff==0.17.8
