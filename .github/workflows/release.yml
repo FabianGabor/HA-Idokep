@@ -41,13 +41,21 @@ jobs:
       - name: Python beállítása
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14"
-          cache: "pip"
-          cache-dependency-path: test-requirements.txt
+          python-version-file: ".python-version"
+
+      - name: uv beállítása
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+          enable-cache: true
+
+      - name: Függőségek telepítése
+        run: uv sync --locked
 
       - name: Verziószám kiszámítása
         id: version
-        run: python scripts/next_version.py "$CHANNEL" >> "$GITHUB_OUTPUT"
+        run: uv run --locked python scripts/next_version.py "$CHANNEL" >> "$GITHUB_OUTPUT"
 
       - name: Verziószám beírása a manifest.json fájlba
         env:
@@ -57,11 +65,8 @@ jobs:
           mv manifest.tmp custom_components/idokep/manifest.json
           echo "Új verzió: $VERSION"
 
-      - name: Függőségek telepítése
-        run: pip install -r test-requirements.txt
-
       - name: Tesztek futtatása
-        run: python -m pytest
+        run: uv run --locked python -m pytest
 
       - name: Hassfest-ellenőrzés
         uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
@@ -82,7 +87,7 @@ jobs:
           if [ "$PRERELEASE" = "true" ]; then
             args+=(--prerelease)
           fi
-          python scripts/release_notes.py "${args[@]}" > "$RUNNER_TEMP/release-notes.md"
+          uv run --locked python scripts/release_notes.py "${args[@]}" > "$RUNNER_TEMP/release-notes.md"
           cat "$RUNNER_TEMP/release-notes.md"
 
       # The release commit is only reachable through its tag, so beta releases
