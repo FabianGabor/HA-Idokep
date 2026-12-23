@@ -19,7 +19,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Időkép quirks
 
-- Unknown locations return **Budapest with HTTP 200**; detect via the `<title>` location. Real Budapest district URLs also serve Budapest data.
+- Unknown locations return **Budapest with HTTP 200**; detect via the `<title>` location. Budapest districts have their own data, but only under `Budapest XI. ker` (Roman numeral, dot, `ker` without a dot, any case); `Budapest XI. kerület`, `Budapest 11. ker` and `Budapest XI ker` fall back to Budapest. `canonical_location` maps these spellings. Verified live for all 23 districts on 2026-12-23 (#182).
 - `/30napos/` drops today's column during the day (observed 20:31 local), so the first column isn't always today (#172, PR #171).
 - `/elorejelzes/` has detailed hourly cards plus a long-range table lower down; only the cards are used.
 - Temperatures are integers. Hourly precipitation in mm is usually absent; rain-bar heights are pixels, not mm.
@@ -37,6 +37,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Log
 
+- 2026-12-23: Budapest districts resolve to their own Időkép page instead of being treated as aliases of Budapest (#182); the config flow stores and shows the resolved name.
 - 2026-12-20: The release workflow synchronizes the Python project version and uv lock with the tagged integration version.
 - 2026-12-20: Moved development and CI dependencies to uv and a shared lockfile; devcontainer setup now installs the development and test tools.
 - 2026-12-19: PR #173 (`feature/idokep-robustness`, opened against `dev`, to be retargeted to `main`): coordinator with per-page cadence, pure api/parser split, selectolax, Retry-After handling, location validation and Repairs, diagnostics allowlist, reconfigure flow, Hungarian docs, test suite ≥ 95 % coverage. Hassfest URL-in-translation fix.

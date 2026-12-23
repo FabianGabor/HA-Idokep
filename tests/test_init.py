@@ -6,7 +6,7 @@ from collections.abc import Callable
 from unittest.mock import AsyncMock
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -17,7 +17,7 @@ from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
 from custom_components.idokep.const import DOMAIN
 from custom_components.idokep.coordinator import location_issue_id
 
-from .conftest import ENTRY_ID
+from .conftest import ENTRY_ID, load_fixture
 
 
 async def test_setup_and_unload(
@@ -97,6 +97,40 @@ async def test_weather_unique_id_migrated_after_location_change(
     assert migrated is not None
     assert migrated.unique_id == f"{ENTRY_ID}_weather_budapest"
     assert hass.states.get("weather.my_weather") is not None
+
+
+@pytest.mark.parametrize(
+    "duplicate_configured", [False, True], ids=["migrated", "taken"]
+)
+async def test_district_entry_unique_id_migrated(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    config_entry: MockConfigEntry,
+    pages: dict,
+    *,
+    duplicate_configured: bool,
+) -> None:
+    """A district saved as an alias of Budapest loads with its own unique ID."""
+    hass.config_entries.async_update_entry(
+        config_entry, data={"location": "Budapest XI. kerület"}
+    )
+    if duplicate_configured:
+        MockConfigEntry(
+            domain=DOMAIN,
+            unique_id="budapest-xi-ker",
+            disabled_by=ConfigEntryDisabler.USER,
+        ).add_to_hass(hass)
+    pages[Page.CURRENT] = load_fixture("current_budapest.html").replace(
+        "<title>Budapest", "<title>Budapest XI. ker"
+    )
+
+    await setup_integration()
+
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert config_entry.unique_id == (
+        "budapest" if duplicate_configured else "budapest-xi-ker"
+    )
+    assert config_entry.data == {"location": "Budapest XI. kerület"}
 
 
 async def test_legacy_weather_device_removed(

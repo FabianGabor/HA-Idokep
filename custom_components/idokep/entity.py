@@ -9,6 +9,12 @@ from slugify import slugify
 from .api import Page, page_url
 from .const import ATTRIBUTION, CONF_LOCATION, DOMAIN, NAME
 from .coordinator import IdokepDataUpdateCoordinator
+from .parser import normalize_location
+
+
+def location_unique_id(location: str) -> str:
+    """Return the config entry unique_id of a location."""
+    return slugify(normalize_location(location))
 
 
 def weather_unique_id(entry_id: str, location: str) -> str:

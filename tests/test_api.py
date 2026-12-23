@@ -29,6 +29,13 @@ def test_page_url_quotes_location() -> None:
     )
 
 
+def test_page_url_uses_district_name_known_by_idokep() -> None:
+    """Other district spellings would silently return Budapest."""
+    assert page_url(Page.HOURLY, "Budapest XI. kerület") == (
+        "https://www.idokep.hu/elorejelzes/Budapest%20XI.%20ker"
+    )
+
+
 async def test_get_page(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
