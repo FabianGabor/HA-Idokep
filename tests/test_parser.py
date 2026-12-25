@@ -178,10 +178,9 @@ def test_parse_hourly_fixture() -> None:
         "condition": "cloudy",
         "precipitation": None,
         "precipitation_probability": None,
-        "wind_speed": 25,
+        "wind_description": "Mérsékelt déli szél",
         "wind_bearing": 190,
     }
-    assert {item["wind_speed"] for item in forecast} == {25, 35}
     assert all(0 <= item["wind_bearing"] < 360 for item in forecast)
     # Hours roll over to the next day.
     assert forecast[6]["datetime"] == "2026-12-19T00:00:00+01:00"
@@ -254,22 +253,15 @@ def test_parse_hourly_rollover_at_midnight() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "speed", "bearing"),
+    ("text", "description"),
     [
-        ("Gyenge északnyugati szél", 10, 315),
-        ("Mérsekelt keleti szél", 25, 315),
-        ("Erős északi szél", 45, 315),
-        ("Viharos szél", 55, 315),
-        ("Erősen viharos délnyugati szél", 66, 315),
-        ("Szélvihar", 79, 315),
-        ("Orkán", 118, 315),
-        ("Szélcsend", 0, None),
-        ("Lengedező déli szél", None, 315),
-        ("", None, 315),
+        ("Mérsekelt keleti szél", "Mérsekelt keleti szél"),
+        ("Szélcsend", "Szélcsend"),
+        ("", None),
     ],
 )
-def test_parse_hourly_wind(text: str, speed: int | None, bearing: int | None) -> None:
-    """Known strength words become km/h; the bearing survives unknown ones."""
+def test_parse_hourly_wind(text: str, description: str | None) -> None:
+    """The wind text is kept as Időkép wrote it, next to the bearing."""
     html = f"""
     <div class="wide-hourly-forecast-card">
       <div class="wide-hourly-forecast-hour">18:00</div>
@@ -279,8 +271,8 @@ def test_parse_hourly_wind(text: str, speed: int | None, bearing: int | None) ->
     """
     item = parse_hourly(html, NOW)["hourly_forecast"][0]
 
-    assert item["wind_speed"] == speed
-    assert item["wind_bearing"] == bearing
+    assert item["wind_description"] == description
+    assert item["wind_bearing"] == 315
 
 
 def test_parse_hourly_empty() -> None:
