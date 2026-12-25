@@ -89,6 +89,27 @@ alerts:                     # A piros riasztások listája
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
+## Napi veszélyjelzések
+
+A napi előrejelzés ikonjai (pl. „Köd”, „Hidegfront”, „Szeles nap”) nem hivatalos riasztások, és nincs színfokozatuk, ezért külön entitásokban jelennek meg, és a fenti szenzorokat nem kapcsolják be. 15 percenként frissülnek, ezért éjfél után legfeljebb negyed óráig még az előző napot mutathatják.
+
+Az Időkép este már nem mutatja az aznapi oszlopot. Az integráció ilyenkor éjfélig megőrzi a korábban látott mai jelzéseket. Ha a Home Assistant este indul újra, a mai jelzés állapota éjfélig ismeretlen.
+
+- `binary_sensor.idokep_daily_warning_today`: van jelzés mára
+- `binary_sensor.idokep_daily_warning_tomorrow`: van jelzés holnapra
+- `sensor.idokep_next_daily_warning`: a legközelebbi nap, amelyre van jelzés
+
+Mindhárom entitás `warnings` attribútuma felsorolja a jelzéseket:
+
+```yaml
+warnings:
+  - date: "2026-12-21"
+    type: "cold_front"
+    description: "Hidegfront"
+```
+
+A `type` értéke a lenti táblázat szerinti, vagy `cold_front` (hidegfront), illetve `warm_front` (melegfront). Az ismeretlen jelzések típusa `general`.
+
 ## Riasztástípusok
 
 Az integráció az alábbi riasztástípusokat ismeri fel és alakítja egységes értékekké:
@@ -221,5 +242,5 @@ Azok a riasztások, amelyek szövege egyik fenti kifejezésre sem illeszkedik, a
 
 - A `parser.py` tiszta függvényekkel dolgozza fel a riasztási sávot és az óránkénti riasztásokat, Home Assistant-importok nélkül. Kiszűri az ismétlődéseket, és szint szerint csoportosítja a riasztásokat.
 - A koordinátor 30 percenként tölti le az óránkénti oldalt. Ha ez nem sikerül, a korábbi riasztások maradnak érvényben.
-- A `binary_sensor.py` az `EntityDescription` segítségével írja le a riasztási szenzorokat. Az adatbázis méretének csökkentése érdekében az `alerts` attribútum nem kerül a recorderbe (`_unrecorded_attributes`).
+- A `binary_sensor.py` az `EntityDescription` segítségével írja le a riasztási szenzorokat. Az adatbázis méretének csökkentése érdekében az `alerts` és a `warnings` attribútum nem kerül a recorderbe (`_unrecorded_attributes`).
 - Tesztek: `tests/test_parser.py` (feldolgozás, ismétlődések kiszűrése, csoportosítás) és `tests/test_binary_sensor.py` (entitásállapotok és attribútumok).

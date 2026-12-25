@@ -27,6 +27,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - Temperatures are integers. Hourly precipitation in mm is usually absent; rain-bar heights are pixels, not mm.
 - Alert texts are Hungarian as shown on the site.
 - Hourly wind (#154): the strength is only a word, the bearing is `--rotateAngle` in degrees and names the direction the wind blows from (190° = "déli"). `WIND_SPEED_MAP` uses Beaufort midpoints from [HungaroMet](https://65net300.met.hu/ismertetok/Beaufort-skala.pdf). The vocabulary comes from the `.ik.wind` classes in Időkép's stylesheet (`szelcsend`, `gyenge`, `mersekelt`, `elenk`, `eros`, `viharos`, `erosen-viharos`, `szelvihar`, `orkan`); only "Gyenge", "Mérsékelt" and "Élénk" were seen as text so far, and the levels of `szelvihar` and `orkan` are assumed. Időkép also misspells "Mérsekelt", so accents are ignored.
+- The daily strip on `/idojaras/` covers 15 days and carries the same per-day warnings (`alertIcons/` lines in the popover) as `/30napos/`. Both pages drop today in the evening (`/idojaras/` still had it at 17:30 on 2026-12-18, but not at 19:19 on 2026-12-25), so the coordinator keeps today's warnings until midnight. After a restart in the evening they are unknown.
 - Responses may occasionally fail to decode; treated as communication errors (retry, keep stale data).
 
 ## Pitfalls

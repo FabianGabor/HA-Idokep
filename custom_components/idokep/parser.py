@@ -75,6 +75,13 @@ ALERT_TYPE_MAP: dict[str, str] = {
     "hideg": "cold",
     "fagy": "frost",
 }
+# Checked before ALERT_TYPE_MAP: "Hidegfront erős széllel" is a front, not wind.
+_DAILY_WARNING_TYPES: tuple[tuple[str, str], ...] = (
+    ("hidegfront", "cold_front"),
+    ("melegfront", "warm_front"),
+    ("szeles", "wind"),
+    ("havazás", "snow"),
+)
 _ALERT_LEVEL_WORDS: tuple[tuple[str, str], ...] = (
     ("sárga", "yellow"),
     ("narancs", "orange"),
@@ -270,6 +277,40 @@ def _daily_precipitation(col: LexborNode) -> float | None:
     return _mm(text)
 
 
+def _warning_type(description: str) -> str:
+    lowered = description.lower()
+    for hungarian, english in _DAILY_WARNING_TYPES:
+        if hungarian in lowered:
+            return english
+    return _alert_type(description)
+
+
+def _parse_daily_warnings(
+    document: LexborHTMLParser, today: dt.date
+) -> list[dict[str, Any]]:
+    """Return the warnings (e.g. fog, cold front) shown in the daily strip."""
+    warnings: list[dict[str, Any]] = []
+    fallback = today
+    for col in document.css("div.dailyForecastCol"):
+        day = _daily_date(col, fallback)
+        fallback = day + dt.timedelta(days=1)
+        popover = _attr(col.css_first("div.dfIconAlert a"), "data-bs-content")
+        if not popover:
+            continue
+        for line in LexborHTMLParser(popover).css("div.fc-line"):
+            if line.css_first('img[src*="alertIcons/"]') is None:
+                continue
+            if description := " ".join(line.text().split()):
+                warnings.append(
+                    {
+                        "date": day.isoformat(),
+                        "type": _warning_type(description),
+                        "description": description,
+                    }
+                )
+    return warnings
+
+
 def parse_current(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     """Parse the current conditions page (/idojaras/<location>)."""
     document = _document(html)
@@ -299,6 +340,10 @@ def parse_current(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     # The current page embeds the daily forecast strip; its first column is today.
     if (first_col := document.css_first("div.dailyForecastCol")) is not None:
         result["precipitation"] = _daily_precipitation(first_col)
+        today = _today(now)
+        result["daily_warnings"] = _parse_daily_warnings(document, today)
+        # Időkép drops today's column in the evening.
+        result["daily_warnings_from"] = _daily_date(first_col, today).isoformat()
     return result
 
 

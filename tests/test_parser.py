@@ -77,6 +77,34 @@ def test_parse_current_fixture() -> None:
     assert result["precipitation"] == 0.0
 
 
+def test_parse_current_daily_warnings() -> None:
+    """Warnings are read per day; plain conditions are not warnings."""
+    assert parse_current(load_fixture("current_budapest.html"), NOW)[
+        "daily_warnings"
+    ] == [
+        {"date": "2026-12-18", "type": "fog", "description": "Köd"},
+        {"date": "2026-12-19", "type": "wind", "description": "Szeles nap"},
+        {"date": "2026-12-20", "type": "wind", "description": "Szeles nap"},
+        {"date": "2026-12-21", "type": "cold_front", "description": "Hidegfront"},
+        {"date": "2026-12-22", "type": "wind", "description": "Szeles nap"},
+    ]
+
+
+def test_parse_current_daily_warnings_without_popover() -> None:
+    """Days without a popover or with an empty line yield no warning."""
+    html = """
+    <title>Budapest időjárás</title><div class="current-temperature">1 °C</div>
+    <div class="dailyForecastCol"></div>
+    <div class="dailyForecastCol"><div class="dfIconAlert"><a data-bs-content="
+      <div class='fc-line'><img src='/assets/alertIcons/kod.png'></div>
+      <div class='fc-line'><img src='/assets/alertIcons/x.png'>Melegfront</div>
+    "></a></div></div>
+    """
+    assert parse_current(html, NOW)["daily_warnings"] == [
+        {"date": "2026-12-19", "type": "warm_front", "description": "Melegfront"}
+    ]
+
+
 def test_parse_current_naive_time_uses_budapest_timezone() -> None:
     """A naive parser timestamp is interpreted in the source timezone."""
     now = dt.datetime(2026, 12, 18, 23, 30)  # noqa: DTZ001
@@ -98,6 +126,8 @@ def test_parse_current_minimal_page() -> None:
         "location_name": "Budapest",
         "temperature": -12,
         "precipitation": 3.5,
+        "daily_warnings": [],
+        "daily_warnings_from": "2026-12-18",
     }
 
 

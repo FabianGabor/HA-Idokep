@@ -70,6 +70,9 @@
       },
       "short_forecast": {
         "name": "Short forecast"
+      },
+      "next_daily_warning": {
+        "name": "Next daily warning"
       }
     },
     "binary_sensor": {
@@ -90,6 +93,12 @@
       },
       "alert_red": {
         "name": "Red weather alert"
+      },
+      "daily_warning_today": {
+        "name": "Daily warning today"
+      },
+      "daily_warning_tomorrow": {
+        "name": "Daily warning tomorrow"
       }
     }
   },
