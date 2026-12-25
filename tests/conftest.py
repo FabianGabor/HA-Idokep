@@ -43,6 +43,15 @@ def frozen_time(freezer) -> None:  # noqa: ANN001
     freezer.move_to(FROZEN_TIME)
 
 
+@pytest.fixture(autouse=True)
+def mock_ffmpeg_version() -> Generator[None]:
+    """Set up the ffmpeg integration without the ffmpeg binary."""
+    with patch(
+        "homeassistant.components.ffmpeg.FFVersion.get_version", return_value="7.1"
+    ):
+        yield
+
+
 @pytest.fixture
 def pages() -> dict[Page, str | Exception]:
     """Return the responses served per page (mutable per test)."""

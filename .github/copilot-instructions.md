@@ -8,6 +8,7 @@ HACS custom integration (`domain: idokep`) that scrapes public weather pages fro
 - `parser.py`: pure, synchronous `selectolax.lexbor` parsers (`parse_current`, `parse_hourly`, `parse_daily`), no HA imports. Run them only via `hass.async_add_executor_job`. Holds `CONDITION_MAP` (Hungarian text → HA condition), `ALERT_TYPE_MAP`, location normalization/matching.
 - `coordinator.py`: one `DataUpdateCoordinator` per config entry. Fetches `/idojaras` every 15 min (required), `/elorejelzes` (hourly + alerts) every 30 min, `/30napos` every 60 min; intervals live in `const.py`. Failed forecast sections keep cached data for at most 1 h (hourly) / 26 h (daily). Raises translated `UpdateFailed`; creates a Repairs issue when Időkép serves a different location.
 - `weather.py`, `sensor.py`, `binary_sensor.py`: `CoordinatorEntity` subclasses via `entity.py`, `EntityDescription` + `value_fn`, `has_entity_name`, `translation_key`, `PARALLEL_UPDATES = 0`.
+- `camera.py`, `radar.py`: nationwide radar image and video, downloaded on demand (at most every 5 min) and shared by all entries; the video is decoded with the `ffmpeg` integration's binary.
 - `config_flow.py`: user + reconfigure steps; validates by fetching and parsing the current page. Schemas use `probatio`, not `voluptuous`.
 - `data.py`: `type IdokepConfigEntry = ConfigEntry[IdokepData]`; use `entry.runtime_data`, never `hass.data[DOMAIN]`.
 - `diagnostics.py`: explicit allowlist. Never add the location, URLs or raw HTML.

@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
+    Platform.CAMERA,
     Platform.SENSOR,
     Platform.WEATHER,
 ]

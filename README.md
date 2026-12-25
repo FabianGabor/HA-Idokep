@@ -1,6 +1,6 @@
 # Időkép Home Assistant integráció
 
-Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) adatait hozza be: aktuális időjárást, óránkénti (36 órás) és napi (30 napos) előrejelzést, valamint az Időkép időjárási figyelmeztetéseit. Az adatok egy időjárás entitásban, szenzorokban és bináris szenzorokban jelennek meg.
+Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) adatait hozza be: aktuális időjárást, óránkénti (36 órás) és napi (30 napos) előrejelzést, valamint az Időkép időjárási figyelmeztetéseit. Az adatok egy időjárás entitásban, szenzorokban, bináris szenzorokban és radarkamerákban jelennek meg.
 
 Az Időkép nem kínál nyilvános API-t, ezért az integráció a nyilvános weboldalakat olvassa be (HTML feldolgozás). Felhasználói fiók vagy API kulcs nem kell.
 
@@ -70,6 +70,22 @@ További attribútumok: `precipitation` (a mai napra várt csapadék, mm), `prec
 | Short forecast | Rövid szöveges előrejelzés |
 | Next daily warning | A legközelebbi nap, amelyre a napi előrejelzés veszélyjelzést ad (pl. köd, hidegfront, szeles nap). A `warnings` attribútum a következő kb. két hét összes jelzését felsorolja. |
 
+### Radar (kamera)
+
+| Entitás | Leírás |
+|---|---|
+| Radar image | Az Időkép aktuális országos radarképe |
+| Radar video | Az Időkép radarvideója: az elmúlt kb. másfél óra csapadékmozgása és a következő kb. másfél óra előrejelzése, folyamatosan ismételve |
+
+A radar az egész országot mutatja, ezért minden helyszínnél ugyanaz. A képet és a videót a Home Assistant csak akkor tölti le, amikor valaki megnézi (legfeljebb 5 percenként), és több helyszín esetén is csak egyszer. A videó az entitás részletes nézetében vagy élő nézetre állított kártyán indul el, máshol az állókép látszik:
+
+```yaml
+type: picture-entity
+entity: camera.idokep_radar_video
+camera_view: live
+show_state: false
+```
+
 ### Bináris szenzorok
 
 | Entitás | Leírás |
@@ -89,6 +105,7 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 | `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék, napi veszélyjelzések | 15 percenként |
 | `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 30 percenként |
 | `/30napos/<helyszín>` | Napi előrejelzés | 60 percenként |
+| Radarkép és radarvideó | Országos radar | Csak megtekintéskor, legfeljebb 5 percenként |
 
 Indításkor egyszer mindhárom oldal letöltődik, utána rendszerint 15 percenként frissül az aktuális oldal; amikor esedékes, az előrejelzésoldalak is letöltődnek. Az Időkép saját frissítési gyakorisága nem ismert. A feldolgozás a Home Assistant eseményhurkán kívül fut, és csak a ténylegesen megváltozott adatok kerülnek az adatbázisba.
 
@@ -186,6 +203,7 @@ logger:
 
 - Az óránkénti előrejelzésben megjelent a szélirány és a becsült szélsebesség.
 - Új entitások jelzik a napi előrejelzés veszélyjelzéseit (mai, holnapi és következő).
+- Két új kamera entitás mutatja az Időkép radarképét és radarvideóját.
 - A megmaradó entitások azonosítói és a beállítások megmaradnak.
 - A korábban külön eszközön lévő időjárás entitás átkerül a helyszín fő „Időkép” eszközére; az üres régi eszköz törlődik.
 - Az időjárás entitás `temperature`, `temperature_unit` és `precipitation_unit` extra attribútumai megszűntek; ezek a szabványos attribútumokban érhetők el.

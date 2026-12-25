@@ -45,6 +45,14 @@
       "daily_warning_tomorrow": {
         "default": "mdi:calendar-alert"
       }
+    },
+    "camera": {
+      "radar_image": {
+        "default": "mdi:radar"
+      },
+      "radar_video": {
+        "default": "mdi:radar"
+      }
     }
   }
 }
