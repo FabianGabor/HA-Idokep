@@ -300,3 +300,26 @@ async def test_location_not_found_issue(
     freezer.tick(UPDATE_INTERVAL)
     await coordinator.async_refresh()
     assert issue_registry.async_get_issue(*issue_key) is None
+
+
+async def test_todays_precipitation_survives_the_evening_page(
+    coordinator: IdokepDataUpdateCoordinator,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A later day's amount is never shown as today's."""
+    marker = '<div class="ik dailyForecastCol">'
+    before, *columns = pages[Page.CURRENT].split(marker)
+    # The first remaining column is the 21st with 8 mm.
+    pages[Page.CURRENT] = marker.join([before, *columns[3:]])
+    for _ in range(2):
+        await coordinator.async_refresh()
+        assert coordinator.data["precipitation"] == 0.0
+
+    freezer.tick(dt.timedelta(days=1))
+    await coordinator.async_refresh()
+    assert "precipitation" not in coordinator.data
+
+    freezer.tick(dt.timedelta(days=2))
+    await coordinator.async_refresh()
+    assert coordinator.data["precipitation"] == 8.0
