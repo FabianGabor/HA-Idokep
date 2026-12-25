@@ -61,7 +61,7 @@ async def test_nearby_observations(
     assert state.state == "0.8"
     assert state.attributes["source"] == "idokep_budapest"
     assert state.attributes["description"] == "gyengén felhős"
-    assert state.name == "Budapest XII.ker - Krisztinaváros: gyengén felhős, 17:06"
+    assert state.name == "Budapest XII.ker - Krisztinaváros"
     assert "alma" not in repr(state)
 
     nearest = hass.states.get(entity_id(hass, "sensor", "nearest_observation"))
@@ -186,4 +186,4 @@ async def test_options_flow(hass: HomeAssistant, setup: Callable) -> None:
     assert entry.options == area
     assert hass.states.async_entity_ids("geo_location") == [SZOLNOK]
     assert hass.states.get(SZOLNOK).attributes["temperature"] == 4.8
-    assert hass.states.get(SZOLNOK).name == "Szolnok: borult, 4,8 °C, 17:06"
+    assert hass.states.get(SZOLNOK).name == "Szolnok"
