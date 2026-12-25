@@ -16,7 +16,6 @@ from .observations import (
     async_get_observation_coordinator,
     nearby_observations,
 )
-from .parser import BUDAPEST_TZ
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -93,19 +92,14 @@ class IdokepObservation(GeolocationEvent):
     @callback
     def set_observation(self, observation: dict[str, Any]) -> None:
         """Use the latest observation of the same observer."""
-        self._place = observation["place"]
-        # The map's pop-up only shows the name and the distance.
-        details = [observation["description"]]
-        if (temperature := observation["temperature"]) is not None:
-            details.append(f"{temperature:g} °C".replace(".", ","))
-        details.append(f"{observation['observed_at'].astimezone(BUDAPEST_TZ):%H:%M}")
-        self._attr_name = f"{self._place}: {', '.join(details)}"
+        # The state is always the distance: Home Assistant does not allow another.
+        self._attr_name = observation["place"]
         self._attr_latitude = observation["latitude"]
         self._attr_longitude = observation["longitude"]
         self._attr_distance = observation["distance"]
         self._attr_entity_picture = observation["icon_url"]
         self._attr_extra_state_attributes = {
-            "place": self._place,
+            "place": observation["place"],
             "description": observation["description"],
             "temperature": observation["temperature"],
             "observed_at": observation["observed_at"].isoformat(),
@@ -113,8 +107,8 @@ class IdokepObservation(GeolocationEvent):
 
     @property
     def suggested_object_id(self) -> str | None:
-        """Leave the changing weather out of the entity ID."""
-        return f"{DOMAIN} {self._place}"
+        """Mark the entity as Időkép's."""
+        return f"{DOMAIN} {self.name}"
 
     @property
     def available(self) -> bool:

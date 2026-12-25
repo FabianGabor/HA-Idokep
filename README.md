@@ -94,7 +94,7 @@ Az [Időkép-térkép](https://www.idokep.hu/idokep) nagyjából az elmúlt egy 
 
 | Entitás | Leírás |
 |---|---|
-| `geo_location.idokep_<település>` | Egy-egy észlelés a térképen. Neve a települést, az időjárást és az időpontot mutatja, állapota a távolság (km). Attribútumai: `place`, `description`, `temperature` (ha van), `observed_at` |
+| `geo_location.idokep_<település>` | Egy-egy észlelés a térképen. Neve a település, állapota a távolság (km), mert a Home Assistant ennél a típusnál mást nem enged. Az időjárás az ikonon és az attribútumokban látszik: `place`, `description`, `temperature` (ha van), `observed_at` |
 | Nearest observation (szenzor) | A legközelebbi észlelés időjárási állapota. Attribútumai: `place`, `distance` (km), `observed_at`, `description`, `temperature` |
 
 Az észlelések az Időkép ikonjaival jelennek meg a **Térkép** kártyán, amely mozgatható és nagyítható. A forrás neve `idokep_` és a helyszín neve ékezet nélkül:
