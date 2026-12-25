@@ -18,6 +18,9 @@ dev = [
 [tool.uv]
 package = false
 environments = ["sys_platform == 'linux'", "sys_platform == 'darwin'"]
+# Home Assistant 2026.10 pins the vulnerable Pillow 12.3.0. Remove this override once
+# the pinned Home Assistant requires Pillow 13 or newer (2026.12 does).
+override-dependencies = ["pillow>=13.0.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
