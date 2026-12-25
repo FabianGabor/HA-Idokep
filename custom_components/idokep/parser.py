@@ -96,16 +96,19 @@ _HU_MONTHS: dict[str, int] = {
     "december": 12,
 }
 
-# Időkép describes the strength in words only. These are the midpoints (km/h) of the
-# Beaufort ranges HungaroMet publishes for the same words, without accents.
+# Időkép describes the strength in words only (the classes of its wind icons). The
+# speeds (km/h) are the midpoints of the matching Beaufort ranges of HungaroMet.
+# "Gyenge" covers levels 1-3, because Időkép has no weaker word above calm.
 WIND_SPEED_MAP: dict[str, int] = {
     "szelcsend": 0,
-    "enyhe": 9,
-    "gyenge": 16,
+    "gyenge": 10,
     "mersekelt": 25,
     "elenk": 35,
     "eros": 45,
     "viharos": 55,
+    "erosen viharos": 66,
+    "szelvihar": 79,
+    "orkan": 118,
 }
 
 _WIND_TEXT_RE = re.compile(

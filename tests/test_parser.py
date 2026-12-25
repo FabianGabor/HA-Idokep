@@ -226,10 +226,13 @@ def test_parse_hourly_rollover_at_midnight() -> None:
 @pytest.mark.parametrize(
     ("text", "speed", "bearing"),
     [
-        ("Gyenge északnyugati szél", 16, 315),
+        ("Gyenge északnyugati szél", 10, 315),
         ("Mérsekelt keleti szél", 25, 315),
         ("Erős északi szél", 45, 315),
         ("Viharos szél", 55, 315),
+        ("Erősen viharos délnyugati szél", 66, 315),
+        ("Szélvihar", 79, 315),
+        ("Orkán", 118, 315),
         ("Szélcsend", 0, None),
         ("Lengedező déli szél", None, 315),
         ("", None, 315),

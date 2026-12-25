@@ -55,7 +55,7 @@ Minden helyszínhez egy „Időkép” szolgáltatás-eszköz tartozik a követk
 |---|---|
 | `weather.idokep_<helyszín>` | Aktuális állapot és hőmérséklet, óránkénti és napi előrejelzés (`weather.get_forecasts` akcióval kérhető le). Napsütéses állapot napnyugta után `clear-night`-ként jelenik meg. |
 
-Az óránkénti előrejelzés a szelet is tartalmazza: `wind_bearing` az irány fokban (ahonnan a szél fúj), `wind_speed` a becsült sebesség. Az Időkép csak szavakkal adja meg a szél erősségét, ezért a sebesség a Beaufort-skála megfelelő fokozatának középértéke: gyenge 16, mérsékelt 25, élénk 35, erős 45, viharos 55 km/h.
+Az óránkénti előrejelzés a szelet is tartalmazza: `wind_bearing` az irány fokban (ahonnan a szél fúj), `wind_speed` a becsült sebesség. Az Időkép csak szavakkal adja meg a szél erősségét, ezért a sebesség a Beaufort-skála megfelelő fokozatainak középértéke: gyenge 10, mérsékelt 25, élénk 35, erős 45, viharos 55, erősen viharos 66, szélvihar 79, orkán 118 km/h.
 
 További attribútumok: `precipitation` (a mai napra várt csapadék, mm), `precipitation_probability` (az aktuális órára, %), `short_forecast` (rövid szöveges előrejelzés).
 
