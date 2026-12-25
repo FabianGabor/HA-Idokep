@@ -99,7 +99,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --quiet --allow-empty -m "Release $VERSION" -- custom_components/idokep/manifest.json pyproject.toml uv.lock
+          git commit --quiet --allow-empty -m "chore(release): $VERSION" -- custom_components/idokep/manifest.json pyproject.toml uv.lock
           git tag "$VERSION"
           git push origin "refs/tags/$VERSION"
 

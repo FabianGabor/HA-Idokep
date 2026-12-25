@@ -1,0 +1,3 @@
+#!/bin/sh
+# Enabled by scripts/setup and `make install` (core.hooksPath).
+exec python3 "$(git rev-parse --show-toplevel)/scripts/check_commit_message.py" --file "$1"
