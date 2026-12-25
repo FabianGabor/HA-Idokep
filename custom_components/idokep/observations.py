@@ -23,8 +23,8 @@ from .const import (
     DEFAULT_OBSERVATION_RADIUS,
     DOMAIN,
     LOGGER,
+    OBSERVATION_UPDATE_INTERVAL,
     OBSERVATIONS_URL,
-    UPDATE_INTERVAL,
 )
 from .parser import IdokepParseError, parse_observations
 
@@ -52,7 +52,7 @@ class IdokepObservationCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             LOGGER,
             config_entry=None,
             name=f"{DOMAIN} observations",
-            update_interval=UPDATE_INTERVAL,
+            update_interval=OBSERVATION_UPDATE_INTERVAL,
             always_update=False,
             # In the background, so a slow download can't hold up the startup.
             request_refresh_debouncer=Debouncer(

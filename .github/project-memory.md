@@ -31,7 +31,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - The daily strip on `/idojaras/` covers 15 days and carries the same per-day warnings (`alertIcons/` lines in the popover) as `/30napos/`. Both pages drop today in the evening (`/idojaras/` still had it at 17:30 on 2026-12-18, but not at 19:19 on 2026-12-25), so the coordinator keeps today's warnings and precipitation until midnight. After a restart in the evening they are unknown.
 - Responses may occasionally fail to decode; treated as communication errors (retry, keep stale data).
 
-- Map observations (`/terkep/hu/idokep_data.json`, max-age 300): about 100 items of the last 70 minutes with coordinates. `id` changes with every observation, so entities follow `user`, which is never exposed. Icon codes 002 and 300 have no `forecastIcons` SVG (404); the map's own PNG is used. `animikon58` files are animation strips, not usable as pictures. The pages can't be embedded (`x-frame-options: sameorigin`).
+- Map observations (`/terkep/hu/idokep_data.json`, max-age 300): about 100 items of the last 70 minutes with coordinates. `id` changes with every observation, so entities follow `user`, which is never exposed. Icon codes 002 and 300 have no `forecastIcons` SVG (404); the map's own PNG is used. `animikon58` files are animation strips, not usable as pictures. The pages can't be embedded (`x-frame-options: sameorigin`). Időkép's own map page gets changes live over socket.io, so the file is polled every 5 min; items drop out after about 70 min, before the next hourly station report arrives.
 
 ## Pitfalls
 
