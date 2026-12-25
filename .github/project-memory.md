@@ -17,6 +17,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - **Release commits live only on tags:** the workflow updates `manifest.json`, `pyproject.toml`, and `uv.lock` and tags the commit without pushing a branch, so betas don't touch feature branches and a protected `main` needs no bypass. Versions on `main` can lag behind; keep the project version aligned with at least the latest stable release's year and month. HA's loader accepts `YYYY.M.N-beta.K`; Python normalizes that beta version to `YYYY.M.NbK`.
 - **Attribution is Hungarian** („Adatforrás: Időkép (https://www.idokep.hu/)”, `const.py`); `_attr_attribution` is not translatable.
 - **Development dependencies use uv:** `pyproject.toml` contains the direct pins and `uv.lock` locks Linux and macOS dependencies. The local Home Assistant and the test plugin use HA 2026.10.4; update them together. Use Python 3.14.2 or newer in the 3.14 series.
+- **Pillow override in the development lock** (2026-12-25): HA 2026.10.4 pins Pillow 12.3.0, which has known vulnerabilities, and the newest test plugin on PyPI (0.13.375) requires exactly that HA version. `override-dependencies` in `pyproject.toml` therefore raises only Pillow to 13; HA 2026.12 already requires it. This affects development and CI only, because the integration does not install or use Pillow. Don't override orjson for its advisories: 3.13.0, the latest release, is still affected.
 
 ## Időkép quirks
 
