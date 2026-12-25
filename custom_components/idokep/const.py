@@ -13,6 +13,8 @@ CONF_LOCATION = "location"
 
 # The current conditions page is polled every cycle; forecasts change less often.
 UPDATE_INTERVAL = timedelta(minutes=15)
+# The map data changes all the time and may be cached for 5 minutes.
+OBSERVATION_UPDATE_INTERVAL = timedelta(minutes=5)
 HOURLY_REFRESH_INTERVAL = timedelta(minutes=30)
 DAILY_REFRESH_INTERVAL = timedelta(minutes=60)
 

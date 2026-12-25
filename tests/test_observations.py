@@ -14,7 +14,10 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.idokep.api import (
     IdokepApiClientCommunicationError,
@@ -91,6 +94,25 @@ async def test_observations_change(
     await _refresh(hass)
     assert hass.states.async_entity_ids("geo_location") == []
     assert hass.states.get(nearest).state == STATE_UNKNOWN
+
+
+async def test_new_observations_appear_within_minutes(
+    hass: HomeAssistant,
+    setup: Callable,
+    observations: AsyncMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The map follows Időkép's own, which changes all the time."""
+    content = observations.return_value
+    observations.return_value = b"[]"
+    await setup()
+    assert hass.states.async_entity_ids("geo_location") == []
+
+    observations.return_value = content
+    freezer.tick(dt.timedelta(minutes=5, seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.async_entity_ids("geo_location") == [BUDAPEST]
 
 
 async def test_outage_at_startup(
