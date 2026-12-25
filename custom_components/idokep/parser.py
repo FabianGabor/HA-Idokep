@@ -318,13 +318,14 @@ def parse_current(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     desc = document.css_first("div.shortCurrentWeatherText div.scTextDescription")
     if short_forecast := _text(desc, strip=True):
         result["short_forecast"] = short_forecast
-    # The current page embeds the daily forecast strip; its first column is today.
+    # The page embeds the daily forecast strip, without today's column in the evening.
     if (first_col := document.css_first("div.dailyForecastCol")) is not None:
-        result["precipitation"] = _daily_precipitation(first_col)
         today = _today(now)
+        first_day = _published_date(first_col, today)
+        if first_day == today:
+            result["precipitation"] = _daily_precipitation(first_col)
         result["daily_warnings"] = _parse_daily_warnings(document, today)
-        # Időkép drops today's column in the evening.
-        result["daily_warnings_from"] = _daily_date(first_col, today).isoformat()
+        result["daily_warnings_from"] = (first_day or today).isoformat()
     return result
 
 
@@ -465,6 +466,11 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
 
 
 def _daily_date(col: LexborNode, fallback: dt.date) -> dt.date:
+    return _published_date(col, fallback) or fallback
+
+
+def _published_date(col: LexborNode, near: dt.date) -> dt.date | None:
+    """Return the column's date; a bare day number means the one closest to near."""
     title = _attr(col.css_first("div.dfIconAlert a[title]"), "title")
     if title and (match := _HU_DATE_RE.search(title)):
         month = _HU_MONTHS.get(match.group(2).lower())
@@ -478,17 +484,15 @@ def _daily_date(col: LexborNode, fallback: dt.date) -> dt.date:
     if day is not None and 1 <= day <= _MAX_DAY_NUMBER:
         candidates: list[dt.date] = []
         for month_offset in (-1, 0, 1):
-            month_index = fallback.year * 12 + fallback.month - 1 + month_offset
+            month_index = near.year * 12 + near.month - 1 + month_offset
             year, month = divmod(month_index, 12)
             try:
                 candidates.append(dt.date(year, month + 1, day))
             except ValueError:
                 continue
         if candidates:
-            return min(
-                candidates, key=lambda candidate: abs((candidate - fallback).days)
-            )
-    return fallback
+            return min(candidates, key=lambda candidate: abs((candidate - near).days))
+    return None
 
 
 def _daily_temperatures(col: LexborNode) -> tuple[int | None, int | None]:

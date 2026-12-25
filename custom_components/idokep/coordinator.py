@@ -111,6 +111,7 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.parse_failures = 0
         self._last_warnings: list[dict[str, Any]] = []
         self._last_warnings_from: str | None = None
+        self._last_precipitation: tuple[dt.date, float | None] | None = None
 
     @property
     def location(self) -> str:
@@ -263,9 +264,20 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_warnings = data["daily_warnings"]
         self._last_warnings_from = data["daily_warnings_from"]
 
+    def _keep_todays_precipitation(
+        self, data: dict[str, Any], now: dt.datetime
+    ) -> None:
+        """Carry today's amount over once Időkép drops today in the evening."""
+        today = now.astimezone(BUDAPEST_TZ).date()
+        if "precipitation" in data:
+            self._last_precipitation = (today, data["precipitation"])
+        elif self._last_precipitation and self._last_precipitation[0] == today:
+            data["precipitation"] = self._last_precipitation[1]
+
     def _merge(self, current: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
         data = dict(current)
         self._keep_todays_warnings(data, now)
+        self._keep_todays_precipitation(data, now)
         if hourly := self.sections.get(Page.HOURLY):
             cutoff = now - _MAX_SECTION_AGE[Page.HOURLY]
             if not self.is_section_fresh(Page.HOURLY, now):

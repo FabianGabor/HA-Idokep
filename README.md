@@ -57,7 +57,7 @@ Minden helyszínhez egy „Időkép” szolgáltatás-eszköz tartozik a követk
 
 Az óránkénti előrejelzés a szelet is tartalmazza: `wind_bearing` az irány fokban (ahonnan a szél fúj), `wind_description` az Időkép saját szövege, pl. „Mérsékelt déli szél”. Az Időkép csak szavakkal adja meg a szél erősségét, ezért `wind_speed` érték nincs.
 
-További attribútumok: `precipitation` (a mai napra várt csapadék, mm), `precipitation_probability` (az aktuális órára, %), `short_forecast` (rövid szöveges előrejelzés).
+További attribútumok: `precipitation` (a mai napra várt csapadék, mm; esti újraindítás után éjfélig üres), `precipitation_probability` (az aktuális órára, %), `short_forecast` (rövid szöveges előrejelzés).
 
 ### Szenzorok
 

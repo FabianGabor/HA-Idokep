@@ -119,7 +119,8 @@ def test_parse_current_minimal_page() -> None:
     result = parse_current(
         "<title>Budapest időjárás - Időkép</title>"
         '<div class="current-temperature">-12 ˚C</div>'
-        '<div class="dailyForecastCol"><span class="mm">3,5 mm</span></div>',
+        '<div class="dailyForecastCol"><span class="dfDayNum">18</span>'
+        '<span class="mm">3,5 mm</span></div>',
         NOW,
     )
     assert result == {
@@ -490,3 +491,13 @@ def test_location_matches(
 def test_canonical_location(location: str, expected: str) -> None:
     """Every spelling of a Budapest district maps to the name Időkép resolves."""
     assert canonical_location(location) == expected
+
+
+def test_undated_column_is_not_taken_for_today() -> None:
+    """Without a date it is unknown which day the precipitation belongs to."""
+    html = """
+    <title>Budapest időjárás - Időkép</title>
+    <div class="current-temperature">5 ˚C</div>
+    <div class="dailyForecastCol"><span class="mm">8 mm</span></div>
+    """
+    assert "precipitation" not in parse_current(html, NOW)
