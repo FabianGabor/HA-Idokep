@@ -12,6 +12,7 @@ from custom_components.idokep.parser import (
     BUDAPEST_TZ,
     CONDITIONS,
     IdokepParseError,
+    canonical_location,
     location_matches,
     map_condition,
     parse_current,
@@ -395,8 +396,10 @@ def test_condition_map_values_are_valid() -> None:
     [
         ("Budapest", "Budapest", True),
         ("pecs", "Pécs", True),
-        ("Budapest XI. kerület", "Budapest", True),
-        ("Budapest 23. kerület", "Budapest", True),
+        ("Budapest XI. kerület", "Budapest XI. ker", True),
+        ("Budapest XI. ker", "Budapest XII. ker", False),
+        ("Budapest XI. kerület", "Budapest", False),
+        ("Budapest", "Budapest XI. ker", False),
         ("Budapest 24. kerület", "Budapest", False),
         ("Budapest Nemletezo", "Budapest", False),
         ("Budapest", None, False),
@@ -410,3 +413,24 @@ def test_location_matches(
 ) -> None:
     """Időkép's silent fallback to Budapest is detected."""
     assert location_matches(requested, resolved) is expected
+
+
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        ("Budapest XI. ker", "Budapest XI. ker"),
+        ("budapest xi kerület", "Budapest XI. ker"),
+        ("Budapest, XI. Ker.", "Budapest XI. ker"),
+        ("Budapest 11.kerulet", "Budapest XI. ker"),
+        ("XXIII. kerület", "Budapest XXIII. ker"),
+        ("Budapest 1. kerület", "Budapest I. ker"),
+        ("Budapest 0. kerület", "Budapest 0. kerület"),
+        ("Budapest 24. kerület", "Budapest 24. kerület"),
+        ("Budapest IIX. kerület", "Budapest IIX. kerület"),
+        ("Budapest", "Budapest"),
+        (" Kerkakutas ", "Kerkakutas"),
+    ],
+)
+def test_canonical_location(location: str, expected: str) -> None:
+    """Every spelling of a Budapest district maps to the name Időkép resolves."""
+    assert canonical_location(location) == expected

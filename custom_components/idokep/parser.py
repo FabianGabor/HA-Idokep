@@ -104,9 +104,13 @@ _MM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*mm")
 _HU_DATE_RE = re.compile(r"(\d{4})\.\s*([a-záéíóöőúüű]+)\s+(\d{1,2})\.", re.IGNORECASE)
 _MAX_DAY_NUMBER = 31
 _TITLE_RE = re.compile(r"^\s*(.+?)\s+időjárás\b", re.IGNORECASE)
+_BUDAPEST_DISTRICTS: tuple[str, ...] = (
+    *("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"),
+    *("XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII"),
+    "XXIII",
+)
 _BUDAPEST_DISTRICT_RE = re.compile(
-    r"budapest (?:[1-9]|1[0-9]|2[0-3]|i|ii|iii|iv|v|vi|vii|viii|ix|"
-    r"x|xi|xii|xiii|xiv|xv|xvi|xvii|xviii|xix|xx|xxi|xxii|xxiii)\.? kerulet"
+    r"(?:budapest,? )?(\d{1,2}|[ivx]+)(?:\. ?| )ker(?:\.|ulet)?"
 )
 _POPOVER_ALT_RE = re.compile(
     r"forecastIcons/[^'\"]+['\"][^>]*alt=['\"]([^'\"]+)['\"]"
@@ -134,12 +138,32 @@ def map_condition(text: str | None) -> str | None:
     return None
 
 
-def normalize_location(text: str) -> str:
-    """Normalize a place name; Időkép serves Budapest districts as Budapest."""
+def _fold(text: str) -> str:
+    """Return the text without accents, case and repeated whitespace."""
     decomposed = unicodedata.normalize("NFKD", text)
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
-    name = " ".join(stripped.casefold().split())
-    return "budapest" if _BUDAPEST_DISTRICT_RE.fullmatch(name) else name
+    return " ".join(stripped.casefold().split())
+
+
+def canonical_location(text: str) -> str:
+    """
+    Return the place name in the form Időkép resolves.
+
+    Budapest districts have their own data, but only under "Budapest XI. ker";
+    any other spelling (e.g. "Budapest XI. kerület") silently serves Budapest.
+    """
+    if match := _BUDAPEST_DISTRICT_RE.fullmatch(_fold(text)):
+        number = match.group(1).upper()
+        if number.isdecimal() and 1 <= int(number) <= len(_BUDAPEST_DISTRICTS):
+            number = _BUDAPEST_DISTRICTS[int(number) - 1]
+        if number in _BUDAPEST_DISTRICTS:
+            return f"Budapest {number}. ker"
+    return text.strip()
+
+
+def normalize_location(text: str) -> str:
+    """Normalize a place name for comparison."""
+    return _fold(canonical_location(text))
 
 
 def location_matches(requested: str, resolved: str | None) -> bool:

@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 import aiohttp
 
-from .parser import BASE_URL
+from .parser import BASE_URL, canonical_location
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -57,8 +57,8 @@ class IdokepApiClientRateLimitError(IdokepApiClientCommunicationError):
 
 
 def page_url(page: Page, location: str) -> str:
-    """Build the URL of a page for a location (path segment is percent-encoded)."""
-    return f"{BASE_URL}/{page}/{quote(location.strip(), safe='')}"
+    """Build the URL of a page for a location (percent-encoded canonical name)."""
+    return f"{BASE_URL}/{page}/{quote(canonical_location(location), safe='')}"
 
 
 def _retry_after(headers: Mapping[str, str]) -> float | None:

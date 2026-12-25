@@ -12,11 +12,15 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
 from custom_components.idokep.const import DOMAIN
+from custom_components.idokep.entity import location_unique_id
 
 from .conftest import ENTRY_ID, load_fixture
 
 PECS_PAGE = load_fixture("current_budapest.html").replace(
     "<title>Budapest", "<title>Pécs"
+)
+DISTRICT_PAGE = load_fixture("current_budapest.html").replace(
+    "<title>Budapest", "<title>Budapest XI. ker"
 )
 FLOW_ERRORS = [
     pytest.param(
@@ -41,16 +45,23 @@ def mock_setup_entry() -> AsyncMock:
 
 @pytest.mark.parametrize(
     ("input_location", "saved_location"),
-    [(" Budapest ", "Budapest"), ("Budapest XI. kerület", "Budapest XI. kerület")],
+    [
+        (" budapest ", "Budapest"),
+        ("pecs", "Pécs"),
+        ("Budapest xi kerület", "Budapest XI. ker"),
+    ],
 )
 async def test_user_flow(
     hass: HomeAssistant,
     mock_get_page: AsyncMock,
-    mock_setup_entry: AsyncMock,
+    pages: dict,
     input_location: str,
     saved_location: str,
 ) -> None:
-    """A known location creates an entry with a stripped name."""
+    """The entry uses, and the user is shown, the name Időkép resolved."""
+    pages[Page.CURRENT] = load_fixture("current_budapest.html").replace(
+        "<title>Budapest", f"<title>{saved_location}"
+    )
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -63,7 +74,8 @@ async def test_user_flow(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == saved_location
     assert result["data"] == {"location": saved_location}
-    assert result["result"].unique_id == "budapest"
+    assert result["description_placeholders"] == {"location": saved_location}
+    assert result["result"].unique_id == location_unique_id(saved_location)
     mock_get_page.assert_awaited_once_with(Page.CURRENT)
 
 
@@ -98,8 +110,8 @@ async def test_user_flow_errors_then_recovers(
     ("configured", "requested", "unique_id"),
     [
         ("Budapest", "budapest", "budapest"),
-        ("Budapest", "Budapest XI. kerület", "budapest"),
-        ("Budapest XI. kerület", "Budapest", "budapest-xi-kerulet"),
+        ("Budapest XI. ker", "Budapest 11. kerület", "budapest-xi-ker"),
+        ("Budapest XI. kerület", "Budapest XI. ker", "budapest"),
     ],
 )
 async def test_user_flow_already_configured(
@@ -109,7 +121,7 @@ async def test_user_flow_already_configured(
     requested: str,
     unique_id: str,
 ) -> None:
-    """The same forecast location cannot be added twice, even via a district alias."""
+    """The same forecast location cannot be added twice, however a district is spelled."""
     MockConfigEntry(
         domain=DOMAIN, unique_id=unique_id, data={"location": configured}
     ).add_to_hass(hass)
@@ -122,6 +134,43 @@ async def test_user_flow_already_configured(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     mock_get_page.assert_not_awaited()
+
+
+@pytest.mark.parametrize("configured", ["Budapest", "Budapest XII. ker"])
+async def test_user_flow_adds_district_next_to_other_location(
+    hass: HomeAssistant,
+    mock_get_page: AsyncMock,
+    pages: dict,
+    configured: str,
+) -> None:
+    """A district can be added next to Budapest or another district."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=location_unique_id(configured),
+        data={"location": configured},
+    ).add_to_hass(hass)
+    pages[Page.CURRENT] = DISTRICT_PAGE
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_USER},
+        data={"location": "Budapest XI. kerület"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Budapest XI. ker"
+
+
+async def test_user_flow_rejects_budapest_fallback(
+    hass: HomeAssistant, mock_get_page: AsyncMock
+) -> None:
+    """Budapest served for a district is rejected and named in the error."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_USER},
+        data={"location": "Budapest XI. kerület"},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"location": "invalid_location"}
+    assert result["description_placeholders"] == {"resolved": "Budapest"}
 
 
 async def test_reconfigure(
@@ -137,7 +186,7 @@ async def test_reconfigure(
     assert result["step_id"] == "reconfigure"
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"location": "Pécs"}
+        result["flow_id"], {"location": "pecs"}
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
@@ -178,7 +227,7 @@ async def test_reconfigure_errors(
 
     pages[Page.CURRENT] = PECS_PAGE
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"location": "Pécs"}
+        result["flow_id"], {"location": "pecs"}
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
@@ -203,7 +252,7 @@ async def test_reconfigure_to_existing_location(
     )
     result = await config_entry.start_reconfigure_flow(hass)
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"location": "Budapest"}
+        result["flow_id"], {"location": "Budapest XI. ker"}
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"

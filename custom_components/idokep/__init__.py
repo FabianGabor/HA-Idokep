@@ -17,7 +17,7 @@ from .coordinator import (
     location_issue_id,
 )
 from .data import IdokepData
-from .entity import weather_unique_id
+from .entity import location_unique_id, weather_unique_id
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -34,6 +34,7 @@ PLATFORMS: list[Platform] = [
 async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bool:
     """Set up Időkép from a config entry."""
     _async_clear_legacy_parse_issue(hass, entry)
+    _async_migrate_entry_unique_id(hass, entry)
     client = IdokepApiClient(async_get_clientsession(hass), entry.data[CONF_LOCATION])
     coordinator = IdokepDataUpdateCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
@@ -61,6 +62,18 @@ def _async_clear_legacy_parse_issue(
 ) -> None:
     """Remove old repairs for upstream parser failures, now reported in the log."""
     ir.async_delete_issue(hass, DOMAIN, f"parse_error_{entry.entry_id}")
+
+
+def _async_migrate_entry_unique_id(
+    hass: HomeAssistant, entry: IdokepConfigEntry
+) -> None:
+    """Give Budapest districts, once treated as Budapest, their own unique ID."""
+    expected = location_unique_id(entry.data[CONF_LOCATION])
+    if entry.unique_id != expected and not any(
+        other.unique_id == expected
+        for other in hass.config_entries.async_entries(DOMAIN)
+    ):
+        hass.config_entries.async_update_entry(entry, unique_id=expected)
 
 
 def _async_migrate_weather_unique_id(

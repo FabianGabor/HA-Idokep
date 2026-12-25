@@ -8,7 +8,7 @@
           "location": "Helyszín"
         },
         "data_description": {
-          "location": "Az Időképen szereplő településnév, például Győr. Ékezetekkel és anélkül is megadható."
+          "location": "Az Időképen szereplő településnév, például Győr. Budapesti kerület: Budapest XI. ker (a Budapest XI. kerület alak is jó). Ékezetekkel és anélkül is megadható."
         }
       },
       "reconfigure": {
@@ -18,19 +18,22 @@
           "location": "Helyszín"
         },
         "data_description": {
-          "location": "Az Időképen szereplő településnév, például Győr. Ékezetekkel és anélkül is megadható."
+          "location": "Az Időképen szereplő településnév, például Győr. Budapesti kerület: Budapest XI. ker (a Budapest XI. kerület alak is jó). Ékezetekkel és anélkül is megadható."
         }
       }
     },
     "error": {
       "cannot_connect": "Az idokep.hu nem érhető el. Ellenőrizd az internetkapcsolatot, majd próbáld újra.",
       "cannot_read_data": "Az idokep.hu adatai nem olvashatók. Próbáld újra később.",
-      "invalid_location": "Az Időkép nem ismeri ezt a helyszínt. Ellenőrizd az írásmódot az idokep.hu oldalon.",
+      "invalid_location": "Az Időkép nem ismeri ezt a helyszínt, helyette {resolved} adatait küldte. Ellenőrizd az írásmódot az idokep.hu oldalon.",
       "unknown": "Váratlan hiba, a részleteket a Home Assistant naplóban találod."
     },
     "abort": {
       "already_configured": "Ez a helyszín már be van állítva.",
       "reconfigure_successful": "A helyszín sikeresen módosult."
+    },
+    "create_entry": {
+      "default": "Beállított helyszín: {location}"
     }
   },
   "entity": {

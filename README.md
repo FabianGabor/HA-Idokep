@@ -33,11 +33,11 @@ Másold a `custom_components/idokep` mappát a Home Assistant konfigurációs k�
 
 | Paraméter | Leírás |
 |---|---|
-| **Helyszín** | A település neve úgy, ahogy az idokep.hu címében szerepel, pl. `Budapest`, `Győr`, `Szentendre` (a `https://www.idokep.hu/idojaras/Győr` oldal alapján). Ékezetekkel és anélkül is megadható. |
+| **Helyszín** | A település neve úgy, ahogy az idokep.hu címében szerepel, pl. `Budapest`, `Győr`, `Szentendre` (a `https://www.idokep.hu/idojaras/Győr` oldal alapján). Ékezetekkel és anélkül is megadható. Budapesti kerület: `Budapest XI. ker`; a `Budapest XI. kerület`, `Budapest 11. kerület` és `XI. kerület` alak is jó. |
 
-Mentéskor az integráció lekéri a helyszín oldalát. Ha a webhely nem érhető el, vagy az Időkép nem ismeri a települést, hibaüzenetet kapsz. Ilyenkor az Időkép ugyanis csendben Budapest adatait adná vissza.
+Mentéskor az integráció lekéri a helyszín oldalát. Ha a webhely nem érhető el, vagy az Időkép nem ismeri a települést, hibaüzenetet kapsz. Ilyenkor az Időkép ugyanis csendben Budapest adatait adná vissza. Sikeres beállításkor az integráció kiírja a felismert helyszínt, és a bejegyzés is ezt a nevet kapja.
 
-Több helyszín is felvehető, mindegyik külön bejegyzésként. Ugyanaz a helyszín csak egyszer adható hozzá. Az Időkép a budapesti kerületekre is Budapest előrejelzését adja, ezért ezeket nem lehet külön helyszínként felvenni.
+Több helyszín is felvehető, mindegyik külön bejegyzésként. Ugyanaz a helyszín csak egyszer adható hozzá. A budapesti kerületek külön helyszínek, saját adatokkal.
 
 ### Helyszín módosítása
 
@@ -183,6 +183,7 @@ logger:
 - A korábban külön eszközön lévő időjárás entitás átkerül a helyszín fő „Időkép” eszközére; az üres régi eszköz törlődik.
 - Az időjárás entitás `temperature`, `temperature_unit` és `precipitation_unit` extra attribútumai megszűntek; ezek a szabványos attribútumokban érhetők el.
 - A `precipitation` attribútum mostantól a mai napra várt csapadék. Az óránkénti csapadék csak akkor szerepel, ha az oldal ténylegesen mm értéket közöl.
+- A `Budapest XI. kerület` alakban felvett kerületek eddig Budapest általános adatait mutatták. Frissítés után automatikusan a kerület saját adatai jelennek meg, az entitások megmaradnak.
 
 ## Hibák, fejlesztés
 

@@ -8,7 +8,7 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Enter a settlement name as shown on Időkép, for example Győr. Accents are optional."
+          "location": "Enter a settlement name as shown on Időkép, for example Győr. For a Budapest district use Budapest XI. ker (Budapest XI. kerület also works). Accents are optional."
         }
       },
       "reconfigure": {
@@ -18,19 +18,22 @@
           "location": "Location"
         },
         "data_description": {
-          "location": "Enter a settlement name as shown on Időkép, for example Győr. Accents are optional."
+          "location": "Enter a settlement name as shown on Időkép, for example Győr. For a Budapest district use Budapest XI. ker (Budapest XI. kerület also works). Accents are optional."
         }
       }
     },
     "error": {
       "cannot_connect": "Could not reach idokep.hu. Check your internet connection and try again.",
       "cannot_read_data": "Could not read the data from idokep.hu. Try again later.",
-      "invalid_location": "Időkép does not know this location. Check the spelling on idokep.hu.",
+      "invalid_location": "Időkép does not know this location and returned data for {resolved} instead. Check the spelling on idokep.hu.",
       "unknown": "Unexpected error, see the Home Assistant log for details."
     },
     "abort": {
       "already_configured": "This location is already configured.",
       "reconfigure_successful": "The location was changed successfully."
+    },
+    "create_entry": {
+      "default": "Configured location: {location}"
     }
   },
   "entity": {
