@@ -15,3 +15,10 @@ CONF_LOCATION = "location"
 UPDATE_INTERVAL = timedelta(minutes=15)
 HOURLY_REFRESH_INTERVAL = timedelta(minutes=30)
 DAILY_REFRESH_INTERVAL = timedelta(minutes=60)
+
+# The radar is only downloaded while it is viewed; Időkép renews it every 5 minutes.
+RADAR_IMAGE_URL = "https://www.idokep.hu/radar/radar0.jpg"
+RADAR_VIDEO_URL = "https://cdn.idokep.hu/radar/radar.mp4"
+RADAR_REFRESH_INTERVAL = timedelta(minutes=5)
+RADAR_MAX_AGE = timedelta(minutes=30)
+RADAR_FRAMES_PER_SECOND = 5

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+from contextlib import asynccontextmanager
 from email.utils import parsedate_to_datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
@@ -14,7 +15,7 @@ import aiohttp
 from .parser import BASE_URL, canonical_location
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import AsyncGenerator, Mapping
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20, connect=10)
 HTTP_TOO_MANY_REQUESTS = 429
@@ -78,6 +79,36 @@ def _retry_after(headers: Mapping[str, str]) -> float | None:
     return max(delay, 0.0)
 
 
+@asynccontextmanager
+async def _get(
+    session: aiohttp.ClientSession, url: str, name: str
+) -> AsyncGenerator[aiohttp.ClientResponse]:
+    """Request a URL and map every failure to an IdokepApiClientError."""
+    try:
+        async with session.get(
+            url, headers=_HEADERS, timeout=REQUEST_TIMEOUT
+        ) as response:
+            if response.status == HTTP_TOO_MANY_REQUESTS:
+                raise IdokepApiClientRateLimitError(_retry_after(response.headers))
+            response.raise_for_status()
+            yield response
+    except TimeoutError as err:
+        msg = f"Timeout fetching {url}"
+        raise IdokepApiClientCommunicationError(msg) from err
+    except UnicodeDecodeError as err:
+        msg = f"Invalid text encoding in the {name} response"
+        raise IdokepApiClientCommunicationError(msg) from err
+    except aiohttp.ClientError as err:
+        msg = f"Error fetching {url}: {err}"
+        raise IdokepApiClientCommunicationError(msg) from err
+
+
+async def async_get_bytes(session: aiohttp.ClientSession, url: str) -> bytes:
+    """Return a binary file or raise IdokepApiClientCommunicationError."""
+    async with _get(session, url, "file") as response:
+        return await response.read()
+
+
 class IdokepApiClient:
     """Fetch raw HTML pages from idokep.hu using a shared aiohttp session."""
 
@@ -88,21 +119,5 @@ class IdokepApiClient:
 
     async def async_get_page(self, page: Page) -> str:
         """Return the HTML of a page or raise IdokepApiClientCommunicationError."""
-        url = page_url(page, self.location)
-        try:
-            async with self._session.get(
-                url, headers=_HEADERS, timeout=REQUEST_TIMEOUT
-            ) as response:
-                if response.status == HTTP_TOO_MANY_REQUESTS:
-                    raise IdokepApiClientRateLimitError(_retry_after(response.headers))
-                response.raise_for_status()
-                return await response.text()
-        except TimeoutError as err:
-            msg = f"Timeout fetching {url}"
-            raise IdokepApiClientCommunicationError(msg) from err
-        except UnicodeDecodeError as err:
-            msg = f"Invalid text encoding in the {page} response"
-            raise IdokepApiClientCommunicationError(msg) from err
-        except aiohttp.ClientError as err:
-            msg = f"Error fetching {url}: {err}"
-            raise IdokepApiClientCommunicationError(msg) from err
+        async with _get(self._session, page_url(page, self.location), page) as response:
+            return await response.text()

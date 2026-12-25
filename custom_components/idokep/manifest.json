@@ -5,6 +5,9 @@
     "@FabianGabor"
   ],
   "config_flow": true,
+  "dependencies": [
+    "ffmpeg"
+  ],
   "documentation": "https://github.com/FabianGabor/HA-Idokep",
   "integration_type": "service",
   "iot_class": "cloud_polling",
