@@ -65,6 +65,8 @@ async def test_forecasts(hass: HomeAssistant, setup_integration: Callable) -> No
     )
     assert len(daily[entity_id]["forecast"]) == 30
     assert len(hourly[entity_id]["forecast"]) == 36
+    assert hourly[entity_id]["forecast"][0]["wind_speed"] == 25
+    assert hourly[entity_id]["forecast"][0]["wind_bearing"] == 190
     assert daily[entity_id]["forecast"][3] == {
         "datetime": "2026-12-21",
         "temperature": 11,

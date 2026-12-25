@@ -96,6 +96,25 @@ _HU_MONTHS: dict[str, int] = {
     "december": 12,
 }
 
+# Időkép describes the strength in words only (the classes of its wind icons). The
+# speeds (km/h) are the midpoints of the matching Beaufort ranges of HungaroMet.
+# "Gyenge" covers levels 1-3, because Időkép has no weaker word above calm.
+WIND_SPEED_MAP: dict[str, int] = {
+    "szelcsend": 0,
+    "gyenge": 10,
+    "mersekelt": 25,
+    "elenk": 35,
+    "eros": 45,
+    "viharos": 55,
+    "erosen viharos": 66,
+    "szelvihar": 79,
+    "orkan": 118,
+}
+
+_WIND_TEXT_RE = re.compile(
+    r"(szelcsend|.+?)(?: (?:eszak|del)?(?:i|keleti|nyugati))?(?: szel)?"
+)
+_WIND_ANGLE_RE = re.compile(r"--rotateAngle:\s*(-?\d+)")
 _TEMP_RE = re.compile(r"(-?\d+)[^\d]*(?:C|\u2103)")
 _INT_RE = re.compile(r"-?\d+")
 _TIME_RE = re.compile(r"(\d{1,2}):(\d{2})")
@@ -119,6 +138,7 @@ _POPOVER_ALT_RE = re.compile(
 _POPOVER_TEXT_RE = re.compile(r"forecastIcons/[^>]+>([^<]+)")
 
 _unknown_conditions: set[str] = set()
+_unknown_winds: set[str] = set()
 
 
 def map_condition(text: str | None) -> str | None:
@@ -363,6 +383,7 @@ def _parse_hourly_card(
     icon = card.css_first("div.forecast-icon-container a")
     chance_div = card.css_first("div.hourly-rain-chance")
     chance = _PERCENT_RE.search(_text(chance_div))
+    wind_speed, wind_bearing = _hourly_wind(card)
     return {
         "datetime": dt.datetime.combine(
             day, dt.time(hour, minute), tzinfo=BUDAPEST_TZ
@@ -371,7 +392,38 @@ def _parse_hourly_card(
         "condition": map_condition(_attr(icon, "data-bs-content")),
         "precipitation": _hourly_precipitation(card),
         "precipitation_probability": int(chance.group(1)) if chance else None,
+        "wind_speed": wind_speed,
+        "wind_bearing": wind_bearing,
     }
+
+
+def _wind_speed(text: str | None) -> int | None:
+    """Estimate the wind speed in km/h from text like "Mérsékelt déli szél"."""
+    if not text or (match := _WIND_TEXT_RE.fullmatch(_fold(text))) is None:
+        return None
+    strength = match.group(1)
+    if (speed := WIND_SPEED_MAP.get(strength)) is None and (
+        strength not in _unknown_winds
+    ):
+        _unknown_winds.add(strength)
+        LOGGER.warning(
+            "Unknown Időkép wind strength %r, please report it at "
+            "https://github.com/FabianGabor/HA-Idokep/issues",
+            text,
+        )
+    return speed
+
+
+def _hourly_wind(card: LexborNode) -> tuple[int | None, int | None]:
+    """Return the estimated speed (km/h) and the bearing the wind blows from."""
+    container = card.css_first("div.hourly-wind")
+    if container is None:
+        return None, None
+    speed = _wind_speed(_attr(container.css_first("a"), "data-bs-content"))
+    style = _attr(container.css_first("div.wind"), "style")
+    angle = _WIND_ANGLE_RE.search(style or "")
+    # A calm hour has no direction.
+    return speed, int(angle.group(1)) % 360 if angle and speed != 0 else None
 
 
 def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:

@@ -148,7 +148,11 @@ def test_parse_hourly_fixture() -> None:
         "condition": "cloudy",
         "precipitation": None,
         "precipitation_probability": None,
+        "wind_speed": 25,
+        "wind_bearing": 190,
     }
+    assert {item["wind_speed"] for item in forecast} == {25, 35}
+    assert all(0 <= item["wind_bearing"] < 360 for item in forecast)
     # Hours roll over to the next day.
     assert forecast[6]["datetime"] == "2026-12-19T00:00:00+01:00"
     assert all(item["condition"] in CONDITIONS for item in forecast)
@@ -217,6 +221,36 @@ def test_parse_hourly_rollover_at_midnight() -> None:
     result = parse_hourly(html, now)
 
     assert result["hourly_forecast"][0]["datetime"] == "2027-01-01T00:00:00+01:00"
+
+
+@pytest.mark.parametrize(
+    ("text", "speed", "bearing"),
+    [
+        ("Gyenge északnyugati szél", 10, 315),
+        ("Mérsekelt keleti szél", 25, 315),
+        ("Erős északi szél", 45, 315),
+        ("Viharos szél", 55, 315),
+        ("Erősen viharos délnyugati szél", 66, 315),
+        ("Szélvihar", 79, 315),
+        ("Orkán", 118, 315),
+        ("Szélcsend", 0, None),
+        ("Lengedező déli szél", None, 315),
+        ("", None, 315),
+    ],
+)
+def test_parse_hourly_wind(text: str, speed: int | None, bearing: int | None) -> None:
+    """Known strength words become km/h; the bearing survives unknown ones."""
+    html = f"""
+    <div class="wide-hourly-forecast-card">
+      <div class="wide-hourly-forecast-hour">18:00</div>
+      <div class="hourly-wind"><a data-bs-content="{text}">
+        <div class="ik wind" style="--rotateAngle:315deg"></div></a></div>
+    </div>
+    """
+    item = parse_hourly(html, NOW)["hourly_forecast"][0]
+
+    assert item["wind_speed"] == speed
+    assert item["wind_bearing"] == bearing
 
 
 def test_parse_hourly_empty() -> None:

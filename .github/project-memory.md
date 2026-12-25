@@ -26,6 +26,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - `/elorejelzes/` has detailed hourly cards plus a long-range table lower down; only the cards are used.
 - Temperatures are integers. Hourly precipitation in mm is usually absent; rain-bar heights are pixels, not mm.
 - Alert texts are Hungarian as shown on the site.
+- Hourly wind (#154): the strength is only a word, the bearing is `--rotateAngle` in degrees and names the direction the wind blows from (190° = "déli"). `WIND_SPEED_MAP` uses Beaufort midpoints from [HungaroMet](https://65net300.met.hu/ismertetok/Beaufort-skala.pdf). The vocabulary comes from the `.ik.wind` classes in Időkép's stylesheet (`szelcsend`, `gyenge`, `mersekelt`, `elenk`, `eros`, `viharos`, `erosen-viharos`, `szelvihar`, `orkan`); only "Gyenge", "Mérsékelt" and "Élénk" were seen as text so far, and the levels of `szelvihar` and `orkan` are assumed. Időkép also misspells "Mérsekelt", so accents are ignored.
 - Responses may occasionally fail to decode; treated as communication errors (retry, keep stale data).
 
 ## Pitfalls
