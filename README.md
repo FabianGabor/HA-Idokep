@@ -55,6 +55,8 @@ Minden helyszínhez egy „Időkép” szolgáltatás-eszköz tartozik a követk
 |---|---|
 | `weather.idokep_<helyszín>` | Aktuális állapot és hőmérséklet, óránkénti és napi előrejelzés (`weather.get_forecasts` akcióval kérhető le). Napsütéses állapot napnyugta után `clear-night`-ként jelenik meg. |
 
+Az óránkénti előrejelzés a szelet is tartalmazza: `wind_bearing` az irány fokban (ahonnan a szél fúj), `wind_speed` a becsült sebesség. Az Időkép csak szavakkal adja meg a szél erősségét, ezért a sebesség a Beaufort-skála megfelelő fokozatának középértéke: gyenge 16, mérsékelt 25, élénk 35, erős 45, viharos 55 km/h.
+
 További attribútumok: `precipitation` (a mai napra várt csapadék, mm), `precipitation_probability` (az aktuális órára, %), `short_forecast` (rövid szöveges előrejelzés).
 
 ### Szenzorok
@@ -153,6 +155,7 @@ actions:
 - Csak magyarországi települések támogatottak. Ismeretlen helyszínnél az Időkép más település (gyakran Budapest) adatait adhatja; az integráció ezt felismeri, elutasítja a hibás adatot, és javítási figyelmeztetést jelenít meg.
 - A hőmérsékletek egész fokban érhetők el.
 - Óránkénti csapadékmennyiség (mm) az oldalon általában nincs, ezért az óránkénti előrejelzésben többnyire csak a csapadék valószínűsége szerepel.
+- A szélsebesség az óránkénti előrejelzésben becslés, nem mért érték. Széllökést az integráció nem ad meg.
 - A figyelmeztetések szövege magyar nyelvű, ahogy az Időképen megjelenik.
 - Ha az Időkép olyan időjárási állapotot jelez, amelyet az integráció még nem ismer, az állapot üres lesz, és a naplóban egyszer figyelmeztetés jelenik meg. Kérlek, jelezd ezt egy issue-ban.
 
@@ -179,6 +182,7 @@ logger:
 
 ## Frissítés korábbi verzióról
 
+- Az óránkénti előrejelzésben megjelent a szélirány és a becsült szélsebesség.
 - A megmaradó entitások azonosítói és a beállítások megmaradnak.
 - A korábban külön eszközön lévő időjárás entitás átkerül a helyszín fő „Időkép” eszközére; az üres régi eszköz törlődik.
 - Az időjárás entitás `temperature`, `temperature_unit` és `precipitation_unit` extra attribútumai megszűntek; ezek a szabványos attribútumokban érhetők el.

@@ -12,7 +12,11 @@ from homeassistant.components.weather import (
     SingleCoordinatorWeatherEntity,
 )
 from homeassistant.components.weather.const import WeatherEntityFeature
-from homeassistant.const import UnitOfPrecipitationDepth, UnitOfTemperature
+from homeassistant.const import (
+    UnitOfPrecipitationDepth,
+    UnitOfSpeed,
+    UnitOfTemperature,
+)
 from homeassistant.core import callback
 from homeassistant.helpers import sun
 from homeassistant.util import dt as dt_util
@@ -35,6 +39,8 @@ _FORECAST_KEYS: dict[str, str] = {
     "precipitation": "native_precipitation",
     "condition": "condition",
     "precipitation_probability": "precipitation_probability",
+    "wind_speed": "native_wind_speed",
+    "wind_bearing": "wind_bearing",
 }
 
 
@@ -68,6 +74,7 @@ class IdokepWeatherEntity(
 
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_precipitation_unit = UnitOfPrecipitationDepth.MILLIMETERS
+    _attr_native_wind_speed_unit = UnitOfSpeed.KILOMETERS_PER_HOUR
     _attr_supported_features = (
         WeatherEntityFeature.FORECAST_DAILY | WeatherEntityFeature.FORECAST_HOURLY
     )
