@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from slugify import slugify
@@ -10,6 +12,9 @@ from .api import Page, page_url
 from .const import ATTRIBUTION, CONF_LOCATION, DOMAIN, NAME
 from .coordinator import IdokepDataUpdateCoordinator
 from .parser import normalize_location
+
+if TYPE_CHECKING:
+    from .data import IdokepConfigEntry
 
 
 def location_unique_id(location: str) -> str:
@@ -22,6 +27,18 @@ def weather_unique_id(entry_id: str, location: str) -> str:
     return f"{entry_id}_weather_{slugify(location, separator='_') or 'unknown'}"
 
 
+def location_device_info(entry: IdokepConfigEntry) -> DeviceInfo:
+    """Return the service device of a location."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=NAME,
+        manufacturer=NAME,
+        model="Weather forecast",
+        entry_type=DeviceEntryType.SERVICE,
+        configuration_url=page_url(Page.CURRENT, entry.data[CONF_LOCATION]),
+    )
+
+
 class IdokepEntity(CoordinatorEntity[IdokepDataUpdateCoordinator]):
     """Common base for all Időkép entities."""
 
@@ -31,12 +48,4 @@ class IdokepEntity(CoordinatorEntity[IdokepDataUpdateCoordinator]):
     def __init__(self, coordinator: IdokepDataUpdateCoordinator) -> None:
         """Initialize."""
         super().__init__(coordinator)
-        entry = coordinator.config_entry
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=NAME,
-            manufacturer=NAME,
-            model="Weather forecast",
-            entry_type=DeviceEntryType.SERVICE,
-            configuration_url=page_url(Page.CURRENT, entry.data[CONF_LOCATION]),
-        )
+        self._attr_device_info = location_device_info(coordinator.config_entry)

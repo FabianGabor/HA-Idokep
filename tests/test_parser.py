@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 
 import pytest
@@ -18,6 +19,7 @@ from custom_components.idokep.parser import (
     parse_current,
     parse_daily,
     parse_hourly,
+    parse_observations,
 )
 
 from .conftest import load_fixture
@@ -501,3 +503,38 @@ def test_undated_column_is_not_taken_for_today() -> None:
     <div class="dailyForecastCol"><span class="mm">8 mm</span></div>
     """
     assert "precipitation" not in parse_current(html, NOW)
+
+
+def test_parse_observations() -> None:
+    """Observations keep the place and the weather, not the photo."""
+    budapest, szolnok, szeged = parse_observations(
+        load_fixture("observations.json").encode()
+    )
+    assert budapest["place"] == "Budapest XII.ker - Krisztinaváros"
+    assert budapest["description"] == "gyengén felhős"
+    assert budapest["temperature"] is None
+    assert budapest["observed_at"] == dt.datetime.fromtimestamp(1797610000, dt.UTC)
+    assert budapest["icon_url"].endswith("/assets/forecastIcons/321.svg")
+    assert szolnok["description"] == "borult"
+    assert szolnok["temperature"] == 4.8
+    # The clear night icon only exists as a map icon.
+    assert szeged["icon_url"].endswith("/images/idokep/ikon58/002.png")
+
+
+def test_parse_observations_skips_unreadable_items() -> None:
+    """One bad item does not hide the others."""
+    items = json.loads(load_fixture("observations.json"))
+    items[0]["tip"] = "borult"
+    del items[1]["eszaki"]
+    items[2]["ikon"] = "../x"
+    items.append({**items[2], "eszaki": 200})
+    result = parse_observations(json.dumps(items).encode())
+    assert [item["place"] for item in result] == ["Szeged"]
+    assert result[0]["icon_url"] is None
+
+
+@pytest.mark.parametrize("content", [b"<html>", b"{}", b'[{"tip": "x"}]'])
+def test_parse_observations_invalid(content: bytes) -> None:
+    """Unusable data is an error, not an empty map."""
+    with pytest.raises(IdokepParseError):
+        parse_observations(content)

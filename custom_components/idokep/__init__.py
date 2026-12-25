@@ -18,6 +18,7 @@ from .coordinator import (
 )
 from .data import IdokepData
 from .entity import location_unique_id, weather_unique_id
+from .observations import async_get_observation_coordinator
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.CAMERA,
+    Platform.GEO_LOCATION,
     Platform.SENSOR,
     Platform.WEATHER,
 ]
@@ -44,6 +46,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bo
     _async_migrate_weather_unique_id(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _async_remove_legacy_weather_device(hass, entry)
+    # Not awaited: the map is optional and must not delay or fail the setup.
+    # Not tied to the entry either, because other entries share the download.
+    hass.async_create_background_task(
+        async_get_observation_coordinator(hass).async_request_refresh(),
+        "idokep observations",
+    )
     return True
 
 

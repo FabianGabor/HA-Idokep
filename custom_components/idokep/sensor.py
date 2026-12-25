@@ -12,10 +12,18 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import UnitOfTemperature
+from homeassistant.core import callback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .entity import IdokepEntity
-from .parser import BUDAPEST_TZ, CONDITIONS
+from .const import ATTRIBUTION
+from .entity import IdokepEntity, location_device_info
+from .observations import (
+    IdokepObservationCoordinator,
+    async_get_observation_coordinator,
+    nearby_observations,
+)
+from .parser import BUDAPEST_TZ, CONDITIONS, map_condition
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -104,7 +112,7 @@ SENSOR_DESCRIPTIONS: tuple[IdokepSensorEntityDescription, ...] = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001
+    hass: HomeAssistant,
     entry: IdokepConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
@@ -112,6 +120,9 @@ async def async_setup_entry(
     coordinator = entry.runtime_data.coordinator
     async_add_entities(
         IdokepSensor(coordinator, description) for description in SENSOR_DESCRIPTIONS
+    )
+    async_add_entities(
+        [IdokepNearestObservationSensor(async_get_observation_coordinator(hass), entry)]
     )
 
 
@@ -150,3 +161,49 @@ class IdokepSensor(IdokepEntity, SensorEntity):
         if (attrs_fn := self.entity_description.attrs_fn) is None:
             return None
         return attrs_fn(self.coordinator.data)
+
+
+class IdokepNearestObservationSensor(
+    CoordinatorEntity[IdokepObservationCoordinator], SensorEntity
+):
+    """What the observer nearest to the configured point reports."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_has_entity_name = True
+
+    _attr_translation_key = "nearest_observation"
+
+    def __init__(
+        self, coordinator: IdokepObservationCoordinator, entry: IdokepConfigEntry
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._entry = entry
+        self._attr_options = list(CONDITIONS)
+        self._attr_device_info = location_device_info(entry)
+        self._attr_unique_id = f"{entry.entry_id}_nearest_observation"
+        self._update_observation()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._update_observation()
+        super()._handle_coordinator_update()
+
+    def _update_observation(self) -> None:
+        nearby = nearby_observations(
+            self.coordinator.hass, self._entry, self.coordinator.data
+        )
+        if not nearby:
+            self._attr_native_value = None
+            self._attr_extra_state_attributes = {}
+            return
+        nearest = nearby[0]
+        self._attr_native_value = map_condition(nearest["description"])
+        self._attr_extra_state_attributes = {
+            "place": nearest["place"],
+            "distance": nearest["distance"],
+            "observed_at": nearest["observed_at"].isoformat(),
+            "description": nearest["description"],
+            "temperature": nearest["temperature"],
+        }

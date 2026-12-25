@@ -1,6 +1,6 @@
 # Időkép Home Assistant integráció
 
-Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) adatait hozza be: aktuális időjárást, óránkénti (36 órás) és napi (30 napos) előrejelzést, valamint az Időkép időjárási figyelmeztetéseit. Az adatok egy időjárás entitásban, szenzorokban, bináris szenzorokban és radarkamerákban jelennek meg.
+Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) adatait hozza be: aktuális időjárást, óránkénti (36 órás) és napi (30 napos) előrejelzést, valamint az Időkép időjárási figyelmeztetéseit. Az adatok egy időjárás entitásban, szenzorokban, bináris szenzorokban, radarkamerákban és térképen jelennek meg.
 
 Az Időkép nem kínál nyilvános API-t, ezért az integráció a nyilvános weboldalakat olvassa be (HTML feldolgozás). Felhasználói fiók vagy API kulcs nem kell.
 
@@ -43,7 +43,9 @@ Több helyszín is felvehető, mindegyik külön bejegyzésként. Ugyanaz a hely
 
 A bejegyzés menüjében (**⋮ > Újrakonfigurálás**) a helyszín módosítható. Az entitások és az entitásazonosítók megmaradnak.
 
-Az integrációnak nincsenek további beállításai.
+### Észlelések területe
+
+A bejegyzés **Beállítás** (fogaskerék) gombjával térképen megadhatod, melyik terület észleléseit mutassa az integráció. Alapból ez a Home Assistantban beállított otthon 80 km-es környezete. Ha a helyszín máshol van, vagy több helyszínt használsz, mozgasd a középpontot a településre.
 
 ## Entitások
 
@@ -86,6 +88,27 @@ camera_view: live
 show_state: false
 ```
 
+### Észlelések (térkép)
+
+Az [Időkép-térkép](https://www.idokep.hu/idokep) nagyjából az elmúlt egy órában beküldött észlelései. Csak a beállított területen belüliek jelennek meg.
+
+| Entitás | Leírás |
+|---|---|
+| `geo_location.idokep_<település>` | Egy-egy észlelés a térképen. Neve a települést, az időjárást és az időpontot mutatja, állapota a távolság (km). Attribútumai: `place`, `description`, `temperature` (ha van), `observed_at` |
+| Nearest observation (szenzor) | A legközelebbi észlelés időjárási állapota. Attribútumai: `place`, `distance` (km), `observed_at`, `description`, `temperature` |
+
+Az észlelések az Időkép ikonjaival jelennek meg a **Térkép** kártyán, amely mozgatható és nagyítható. A forrás neve `idokep_` és a helyszín neve ékezet nélkül:
+
+```yaml
+type: map
+geo_location_sources:
+  - idokep_budapest
+entities:
+  - zone.home
+```
+
+Az ikonokat a böngésző közvetlenül az idokep.hu-ról tölti be. Az észlelések folyamatosan cserélődnek, ezért automatizáláshoz a szenzort használd, ne az egyes `geo_location` entitásokat.
+
 ### Bináris szenzorok
 
 | Entitás | Leírás |
@@ -105,6 +128,7 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 | `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék, napi veszélyjelzések | 15 percenként |
 | `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 30 percenként |
 | `/30napos/<helyszín>` | Napi előrejelzés | 60 percenként |
+| Időkép-térkép | Észlelések | 15 percenként, minden helyszínhez együtt egyszer |
 | Radarkép és radarvideó | Országos radar | Csak megtekintéskor, legfeljebb 5 percenként |
 
 Indításkor egyszer mindhárom oldal letöltődik, utána rendszerint 15 percenként frissül az aktuális oldal; amikor esedékes, az előrejelzésoldalak is letöltődnek. Az Időkép saját frissítési gyakorisága nem ismert. A feldolgozás a Home Assistant eseményhurkán kívül fut, és csak a ténylegesen megváltozott adatok kerülnek az adatbázisba.
@@ -203,6 +227,7 @@ logger:
 
 - Az óránkénti előrejelzésben megjelent a szélirány és a szél szöveges leírása.
 - Új entitások jelzik a napi előrejelzés veszélyjelzéseit (mai, holnapi és következő).
+- Az Időkép-térkép közeli észlelései megjeleníthetők a Térkép kártyán, és új szenzor mutatja a legközelebbit.
 - Két új kamera entitás mutatja az Időkép radarképét és radarvideóját.
 - A megmaradó entitások azonosítói és a beállítások megmaradnak.
 - A korábban külön eszközön lévő időjárás entitás átkerül a helyszín fő „Időkép” eszközére; az üres régi eszköz törlődik.

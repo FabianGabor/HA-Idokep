@@ -36,6 +36,20 @@
       "default": "Configured location: {location}"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Observations on the map",
+        "description": "Only the observations of the Időkép map inside this area are shown.",
+        "data": {
+          "area": "Area"
+        },
+        "data_description": {
+          "area": "By default 80 km around the home set in Home Assistant. Move the centre to your settlement and adjust the radius."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "temperature": {
@@ -73,6 +87,24 @@
       },
       "next_daily_warning": {
         "name": "Next daily warning"
+      },
+      "nearest_observation": {
+        "name": "Nearest observation",
+        "state": {
+          "cloudy": "Cloudy",
+          "exceptional": "Exceptional",
+          "fog": "Fog",
+          "hail": "Hail",
+          "lightning": "Lightning",
+          "lightning-rainy": "Lightning, rainy",
+          "partlycloudy": "Partly cloudy",
+          "pouring": "Pouring",
+          "rainy": "Rainy",
+          "snowy": "Snowy",
+          "snowy-rainy": "Snowy, rainy",
+          "sunny": "Sunny",
+          "windy": "Windy"
+        }
       }
     },
     "binary_sensor": {
