@@ -36,6 +36,20 @@
       "default": "Beállított helyszín: {location}"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Észlelések a térképen",
+        "description": "Az Időkép-térkép észlelései közül csak az ezen a területen belüliek jelennek meg.",
+        "data": {
+          "area": "Terület"
+        },
+        "data_description": {
+          "area": "Alapból a Home Assistantban beállított otthon 80 km-es környezete. Mozgasd a középpontot a településedre, és állítsd be a sugarat."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "temperature": {
@@ -73,6 +87,24 @@
       },
       "next_daily_warning": {
         "name": "Következő veszélyjelzés"
+      },
+      "nearest_observation": {
+        "name": "Legközelebbi észlelés",
+        "state": {
+          "cloudy": "Felhős",
+          "exceptional": "Rendkívüli",
+          "fog": "Köd",
+          "hail": "Jégeső",
+          "lightning": "Villámlás",
+          "lightning-rainy": "Zivatar",
+          "partlycloudy": "Részben felhős",
+          "pouring": "Felhőszakadás",
+          "rainy": "Esős",
+          "snowy": "Havazás",
+          "snowy-rainy": "Havas eső",
+          "sunny": "Napos",
+          "windy": "Szeles"
+        }
       }
     },
     "binary_sensor": {

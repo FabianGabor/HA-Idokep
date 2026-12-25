@@ -21,6 +21,9 @@
       },
       "next_daily_warning": {
         "default": "mdi:calendar-alert"
+      },
+      "nearest_observation": {
+        "default": "mdi:map-marker-account"
       }
     },
     "binary_sensor": {

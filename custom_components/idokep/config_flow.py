@@ -5,22 +5,40 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import probatio
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_RADIUS
+from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import IdokepApiClient, IdokepApiClientCommunicationError, Page
 from .const import CONF_LOCATION, DOMAIN, LOGGER
 from .entity import location_unique_id
+from .observations import observation_area
 from .parser import IdokepParseError, location_matches, parse_current
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from .data import IdokepConfigEntry
+
 DATA_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_LOCATION): selector.TextSelector(
             selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+        )
+    }
+)
+
+CONF_AREA = "area"
+OPTIONS_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_AREA): selector.LocationSelector(
+            selector.LocationSelectorConfig(radius=True, icon="mdi:map-marker-radius")
         )
     }
 )
@@ -39,6 +57,14 @@ class IdokepFlowHandler(ConfigFlow, domain=DOMAIN):
     """Config flow for Időkép."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: IdokepConfigEntry,  # noqa: ARG004
+    ) -> IdokepOptionsFlow:
+        """Return the options flow."""
+        return IdokepOptionsFlow()
 
     async def _async_validate(self, location: str) -> tuple[str, dict[str, str]]:
         """Return the name Időkép resolved the location to and the form errors."""
@@ -126,4 +152,27 @@ class IdokepFlowHandler(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
             description_placeholders={"resolved": resolved},
+        )
+
+
+class IdokepOptionsFlow(OptionsFlowWithReload):
+    """Choose the area of the observations on the map."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Edit the centre and the radius on a map."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input[CONF_AREA])
+        latitude, longitude, radius = observation_area(self.hass, self.config_entry)
+        area = {
+            CONF_LATITUDE: latitude,
+            CONF_LONGITUDE: longitude,
+            CONF_RADIUS: radius,
+        }
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA, {CONF_AREA: area}
+            ),
         )

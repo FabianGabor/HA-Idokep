@@ -22,3 +22,7 @@ RADAR_VIDEO_URL = "https://cdn.idokep.hu/radar/radar.mp4"
 RADAR_REFRESH_INTERVAL = timedelta(minutes=5)
 RADAR_MAX_AGE = timedelta(minutes=30)
 RADAR_FRAMES_PER_SECOND = 5
+
+# Observations of the last hour or so on the Időkép map, all of Hungary in one file.
+OBSERVATIONS_URL = "https://www.idokep.hu/terkep/hu/idokep_data.json"
+DEFAULT_OBSERVATION_RADIUS = 80_000

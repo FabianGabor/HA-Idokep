@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "eszaki": 47.5,
+    "keleti": 19.05,
+    "time": 1797610000,
+    "tip": "gyengén felhős<br>Budapest XII.ker - Krisztinaváros, 17:06 (alma)<br><img src=https://www.idokep.hu/x.jpg>",
+    "ikon": "321",
+    "user": "alma",
+    "lvl": 1,
+    "tav": 1,
+    "x": 1,
+    "y": 1,
+    "felhofajta": null
+  },
+  {
+    "id": 1,
+    "eszaki": 47.18,
+    "keleti": 20.2,
+    "time": 1797610000,
+    "tip": "borult, 4.8&deg;C<br>Szolnok, 17:10 (SYNOP_1)",
+    "ikon": "330",
+    "user": "SYNOP_1",
+    "lvl": 1,
+    "tav": 1,
+    "x": 1,
+    "y": 1,
+    "felhofajta": null
+  },
+  {
+    "id": 1,
+    "eszaki": 46.25,
+    "keleti": 20.14,
+    "time": 1797610000,
+    "tip": "derült<br>Szeged, 17:12 (korte)",
+    "ikon": "002",
+    "user": "korte",
+    "lvl": 1,
+    "tav": 1,
+    "x": 1,
+    "y": 1,
+    "felhofajta": null
+  }
+]

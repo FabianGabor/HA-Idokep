@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import AsyncGenerator, Callable, Generator
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.idokep.api import Page
 from custom_components.idokep.const import DOMAIN
+from custom_components.idokep.observations import async_get_observation_coordinator
 
 FIXTURES = Path(__file__).parent / "fixtures"
 # Time the HTML fixtures were captured (Europe/Budapest is UTC+1 in December).
@@ -50,6 +51,16 @@ def mock_ffmpeg_version() -> Generator[None]:
         "homeassistant.components.ffmpeg.FFVersion.get_version", return_value="7.1"
     ):
         yield
+
+
+@pytest.fixture(autouse=True)
+def observations() -> Generator[AsyncMock]:
+    """Serve the Időkép map data (an exception can be set per test)."""
+    with patch(
+        "custom_components.idokep.observations.async_get_bytes",
+        AsyncMock(return_value=load_fixture("observations.json").encode()),
+    ) as mock:
+        yield mock
 
 
 @pytest.fixture
@@ -92,11 +103,11 @@ def config_entry(hass: HomeAssistant) -> MockConfigEntry:
 
 
 @pytest.fixture
-def setup_integration(
+async def setup_integration(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     mock_get_page: AsyncMock,
-) -> Callable[[], object]:
+) -> AsyncGenerator[Callable[[], object]]:
     """Return a coroutine factory that sets up the config entry."""
 
     async def _setup() -> MockConfigEntry:
@@ -104,4 +115,6 @@ def setup_integration(
         await hass.async_block_till_done()
         return config_entry
 
-    return _setup
+    yield _setup
+    # A download that outlives its entry leaves the cooldown timer running.
+    await async_get_observation_coordinator(hass).async_shutdown()
