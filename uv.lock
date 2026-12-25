@@ -954,7 +954,7 @@ wheels = [
 
 [[package]]
 name = "ha-idokep"
-version = "2026.12.0"
+version = "2026.12.1b3"
 source = { virtual = "." }
 
 [package.dev-dependencies]
