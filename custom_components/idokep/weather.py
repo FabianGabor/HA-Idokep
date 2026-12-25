@@ -70,8 +70,9 @@ async def async_setup_entry(
 class IdokepWeatherEntity(
     IdokepEntity, SingleCoordinatorWeatherEntity[IdokepDataUpdateCoordinator]
 ):
-    """Időkép weather entity."""
+    """Időkép weather entity: the main entity of the device."""
 
+    _attr_name = None
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_precipitation_unit = UnitOfPrecipitationDepth.MILLIMETERS
     _attr_supported_features = (
@@ -83,7 +84,6 @@ class IdokepWeatherEntity(
         """Initialize the weather entity."""
         super().__init__(coordinator)
         location: str = coordinator.config_entry.data[CONF_LOCATION]
-        self._attr_name = location
         self._attr_unique_id = weather_unique_id(
             coordinator.config_entry.entry_id, location
         )

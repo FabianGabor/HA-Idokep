@@ -27,8 +27,8 @@ from custom_components.idokep.observations import async_get_observation_coordina
 
 from .helpers import entity_id
 
-BUDAPEST = "geo_location.idokep_budapest_xii_ker_krisztinavaros"
-SZOLNOK = "geo_location.idokep_szolnok"
+BUDAPEST = "geo_location.idokep_budapest_budapest_xii_ker_krisztinavaros"
+SZOLNOK = "geo_location.idokep_budapest_szolnok"
 
 
 @pytest.fixture

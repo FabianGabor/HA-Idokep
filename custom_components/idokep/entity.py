@@ -31,7 +31,8 @@ def location_device_info(entry: IdokepConfigEntry) -> DeviceInfo:
     """Return the service device of a location."""
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
-        name=NAME,
+        # Entity IDs of new entities start with the device name.
+        name=f"{NAME} {entry.data[CONF_LOCATION]}",
         manufacturer=NAME,
         model="Weather forecast",
         entry_type=DeviceEntryType.SERVICE,

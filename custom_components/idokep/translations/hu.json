@@ -109,7 +109,7 @@
     },
     "binary_sensor": {
       "idokep_connectivity": {
-        "name": "Időkép elérhetőség"
+        "name": "Elérhetőség"
       },
       "storm_expected_1h": {
         "name": "Vihar várható az elkövetkező órában"

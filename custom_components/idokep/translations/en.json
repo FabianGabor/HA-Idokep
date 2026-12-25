@@ -109,7 +109,7 @@
     },
     "binary_sensor": {
       "idokep_connectivity": {
-        "name": "Időkép connectivity"
+        "name": "Connectivity"
       },
       "storm_expected_1h": {
         "name": "Storm expected in next hour"
