@@ -85,8 +85,23 @@
       "short_forecast": {
         "name": "Short forecast"
       },
-      "next_daily_warning": {
-        "name": "Next daily warning"
+      "phenomenon_today": {
+        "name": "Weather phenomenon today",
+        "state": {
+          "none": "None"
+        }
+      },
+      "phenomenon_tomorrow": {
+        "name": "Weather phenomenon tomorrow",
+        "state": {
+          "none": "None"
+        }
+      },
+      "next_phenomenon": {
+        "name": "Next weather phenomenon",
+        "state": {
+          "none": "None"
+        }
       },
       "nearest_observation": {
         "name": "Nearest observation",
@@ -125,12 +140,6 @@
       },
       "alert_red": {
         "name": "Red weather alert"
-      },
-      "daily_warning_today": {
-        "name": "Daily warning today"
-      },
-      "daily_warning_tomorrow": {
-        "name": "Daily warning tomorrow"
       }
     },
     "camera": {

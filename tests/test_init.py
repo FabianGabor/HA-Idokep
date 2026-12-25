@@ -310,3 +310,24 @@ async def test_setup_clears_legacy_parse_repair(
     await setup_integration()
 
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_beta_daily_warning_entities_are_removed(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    config_entry: MockConfigEntry,
+    setup_integration: Callable,
+) -> None:
+    """The entities replaced by the phenomenon sensors do not linger."""
+    old = [
+        entity_registry.async_get_or_create(
+            platform, DOMAIN, f"{ENTRY_ID}_{key}", config_entry=config_entry
+        ).entity_id
+        for platform, key in (
+            ("binary_sensor", "daily_warning_today"),
+            ("binary_sensor", "daily_warning_tomorrow"),
+            ("sensor", "next_daily_warning"),
+        )
+    ]
+    await setup_integration()
+    assert [entity_registry.async_get(entity) for entity in old] == [None] * 3

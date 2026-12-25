@@ -76,7 +76,8 @@ További attribútumok: `precipitation` (a mai napra várt csapadék, mm; esti �
 | Időjárás leírása | Az Időkép eredeti magyar szövege. **Alapértelmezetten kikapcsolva.** |
 | Napkelte / Napnyugta | Napkelte és napnyugta időpontja |
 | Rövid előrejelzés | Rövid szöveges előrejelzés |
-| Next daily warning | A legközelebbi nap, amelyre a napi előrejelzés veszélyjelzést ad (pl. köd, hidegfront, szeles nap). A `warnings` attribútum a következő kb. két hét összes jelzését felsorolja. |
+| Mai / Holnapi időjárási jelenség | A napi előrejelzésben mára, illetve holnapra jelzett időjárási jelenség az Időkép saját szövegével, pl. „Köd” vagy „Szeles nap”. Ha nincs ilyen, „Nincs” (`none`). A `phenomena` attribútumban a jelenségek dátuma (`date`), típusa (`type`) és szövege (`description`) szerepel |
+| Következő időjárási jelenség | A legközelebbi (akár mai) jelzett jelenség. A napja a `date` attribútumban van, a `phenomena` attribútum a következő kb. két hét összes jelenségét felsorolja |
 
 ### Radar (kamera)
 
@@ -121,7 +122,6 @@ Az ikonokat a böngésző közvetlenül az idokep.hu-ról tölti be. Az észlel�
 |---|---|
 | Időjárási riasztás | Bármilyen figyelmeztetés aktív. Attribútumok: `alert_count`, `yellow_alerts`, `orange_alerts`, `red_alerts`, `alerts` |
 | Sárga / Narancs / Piros időjárási riasztás | Az adott szintű figyelmeztetés aktív. Attribútumok: `alert_count`, `alerts` |
-| Daily warning today / tomorrow | A napi előrejelzés veszélyjelzést ad mára, illetve holnapra. A `warnings` attribútumban a jelzések dátuma (`date`), típusa (`type`) és szövege (`description`) szerepel |
 | Vihar várható az elkövetkező órában | Zivatar várható a következő órában |
 | Elérhetőség | Diagnosztikai szenzor: sikeres volt-e az utolsó frissítés |
 
@@ -131,7 +131,7 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 | Oldal | Tartalom | Frissítés |
 |---|---|---|
-| `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék, napi veszélyjelzések | 15 percenként |
+| `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék, napi időjárási jelenségek | 15 percenként |
 | `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 30 percenként |
 | `/30napos/<helyszín>` | Napi előrejelzés | 60 percenként |
 | Időkép-térkép | Észlelések | 5 percenként, minden helyszínhez együtt egyszer |
@@ -232,7 +232,7 @@ logger:
 ## Frissítés korábbi verzióról
 
 - Az óránkénti előrejelzésben megjelent a szélirány és a szél szöveges leírása.
-- Új entitások jelzik a napi előrejelzés veszélyjelzéseit (mai, holnapi és következő).
+- Új szenzorok mutatják a napi előrejelzésben jelzett időjárási jelenségeket (mai, holnapi és következő), pl. „Köd”. A 2026.12.1 béta verzióiban lévő veszélyjelzés entitások megszűntek, a rájuk épülő kártyákat és automatizálásokat állítsd át az új szenzorokra.
 - Az Időkép-térkép közeli észlelései megjeleníthetők a Térkép kártyán, és új szenzor mutatja a legközelebbit.
 - Két új kamera entitás mutatja az Időkép radarképét és radarvideóját.
 - Az eszközök neve tartalmazza a települést („Időkép Budapest”), ezért több helyszín entitásai a nevükről is megkülönböztethetők. Az új entitások azonosítójába is bekerül a település.
