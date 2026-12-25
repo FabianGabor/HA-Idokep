@@ -32,7 +32,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/check_commit_message.py "--title=$TITLE" --range "$BASE_SHA..$HEAD_SHA"
 
-      # Catches a title altered at merge time if squash or merge commits are ever allowed.
+      # Whoever merges can still type another squash title, so check the result too.
       - name: A main ágra került commitok ellenőrzése
         if: github.event_name == 'push'
         env:

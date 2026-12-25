@@ -19,7 +19,7 @@ A kód módosítását pull requesttel javasolhatod:
 4. Teszteld a módosításodat.
 5. Nyisd meg a pull requestet.
 
-A commitok és a pull request címe kövesse a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) formátumot, például `fix: handle missing rain data`. Ezt a CI is ellenőrzi. A pull requesteket rebase módban vonjuk össze, ezért minden commitod külön kerül a `main` ágra. Helyben a `make install` vagy a `git config core.hooksPath .githooks` parancs kapcsolja be az ellenőrzést.
+A commitok és a pull request címe kövesse a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) formátumot, például `fix: handle missing rain data`. Ezt a CI is ellenőrzi. Összevonás előtt hozd az ágadat rebase-zel a friss `main` állapotára. A pull requesteket squash módban vonjuk össze, így mindegyik egyetlen commitként kerül a `main` ágra, a pull request címével. Helyben a `make install` vagy a `git config core.hooksPath .githooks` parancs kapcsolja be az ellenőrzést.
 
 ## A hozzájárulások licence
 
