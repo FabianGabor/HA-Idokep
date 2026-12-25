@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 
 from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
@@ -122,3 +122,74 @@ async def test_alert_sensors_unavailable_without_fresh_hourly_data(
     freezer.tick(dt.timedelta(hours=2))
     await entry.runtime_data.coordinator.async_refresh()
     assert hass.states.get(alert_entity).state == STATE_UNAVAILABLE
+
+
+async def test_daily_warnings(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Daily warnings follow the calendar day and the current page."""
+    entry = await setup_integration()
+    today = entity_id(hass, "binary_sensor", "daily_warning_today")
+    tomorrow = entity_id(hass, "binary_sensor", "daily_warning_tomorrow")
+    upcoming = entity_id(hass, "sensor", "next_daily_warning")
+
+    assert hass.states.get(today).state == STATE_ON
+    assert hass.states.get(today).attributes["warnings"] == [
+        {"date": "2026-12-18", "type": "fog", "description": "Köd"}
+    ]
+    assert hass.states.get(tomorrow).attributes["warnings"][0]["type"] == "wind"
+    assert hass.states.get(upcoming).state == "2026-12-18"
+    assert len(hass.states.get(upcoming).attributes["warnings"]) == 5
+
+    # 23:30 UTC on the 22nd is already the 23rd in Hungary.
+    freezer.move_to("2026-12-22T23:30:00+00:00")
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(today).state == STATE_OFF
+    assert hass.states.get(upcoming).state == STATE_UNKNOWN
+
+    pages[Page.CURRENT] = (
+        "<title>Budapest időjárás</title><div class='current-temperature'>1 °C</div>"
+    )
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(today).state == STATE_UNAVAILABLE
+    assert hass.states.get(upcoming).state == STATE_UNAVAILABLE
+
+
+def _without_first_column(html: str) -> str:
+    """Return the page as Időkép serves it in the evening."""
+    marker = '<div class="ik dailyForecastCol">'
+    before, _today, rest = html.split(marker, 2)
+    return before + marker + rest
+
+
+async def test_daily_warnings_without_todays_column(
+    hass: HomeAssistant, setup_integration: Callable, pages: dict
+) -> None:
+    """Today's warnings survive the evening page."""
+    entry = await setup_integration()
+    pages[Page.CURRENT] = _without_first_column(pages[Page.CURRENT])
+    for _ in range(2):
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        today = hass.states.get(entity_id(hass, "binary_sensor", "daily_warning_today"))
+        assert today.state == STATE_ON
+        assert today.attributes["warnings"][0]["type"] == "fog"
+        upcoming = hass.states.get(entity_id(hass, "sensor", "next_daily_warning"))
+        assert upcoming.state == "2026-12-18"
+
+
+async def test_daily_warnings_unknown_after_evening_start(
+    hass: HomeAssistant, setup_integration: Callable, pages: dict
+) -> None:
+    """Without an earlier page today is unknown, not free of warnings."""
+    pages[Page.CURRENT] = _without_first_column(pages[Page.CURRENT])
+    await setup_integration()
+    today = hass.states.get(entity_id(hass, "binary_sensor", "daily_warning_today"))
+    tomorrow = entity_id(hass, "binary_sensor", "daily_warning_tomorrow")
+    assert today.state == STATE_UNKNOWN
+    assert hass.states.get(tomorrow).state == STATE_ON

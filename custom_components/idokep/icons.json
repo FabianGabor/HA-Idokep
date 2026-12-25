@@ -18,6 +18,9 @@
       },
       "short_forecast": {
         "default": "mdi:weather-cloudy-clock"
+      },
+      "next_daily_warning": {
+        "default": "mdi:calendar-alert"
       }
     },
     "binary_sensor": {
@@ -35,6 +38,12 @@
       },
       "alert_red": {
         "default": "mdi:alert-octagon"
+      },
+      "daily_warning_today": {
+        "default": "mdi:calendar-alert"
+      },
+      "daily_warning_tomorrow": {
+        "default": "mdi:calendar-alert"
       }
     }
   }

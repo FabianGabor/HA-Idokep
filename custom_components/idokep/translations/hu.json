@@ -70,6 +70,9 @@
       },
       "short_forecast": {
         "name": "Rövid előrejelzés"
+      },
+      "next_daily_warning": {
+        "name": "Következő veszélyjelzés"
       }
     },
     "binary_sensor": {
@@ -90,6 +93,12 @@
       },
       "alert_red": {
         "name": "Piros időjárási riasztás"
+      },
+      "daily_warning_today": {
+        "name": "Mai veszélyjelzés"
+      },
+      "daily_warning_tomorrow": {
+        "name": "Holnapi veszélyjelzés"
       }
     }
   },

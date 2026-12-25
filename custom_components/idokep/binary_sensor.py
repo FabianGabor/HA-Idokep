@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import Page
 from .entity import IdokepEntity
+from .parser import BUDAPEST_TZ
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -75,11 +76,36 @@ def _level_is_on(level: str) -> Callable[[dict[str, Any]], bool]:
     return lambda data: bool(_level_alerts(data, level))
 
 
+def daily_warnings(
+    data: dict[str, Any], days_ahead: int, now: dt.datetime | None = None
+) -> list[dict[str, Any]] | None:
+    """Return the warnings for today (0) or a later day, None if not covered."""
+    local_now = (now or dt_util.utcnow()).astimezone(BUDAPEST_TZ)
+    day = (local_now.date() + dt.timedelta(days=days_ahead)).isoformat()
+    if day < data["daily_warnings_from"]:
+        return None
+    return [w for w in data["daily_warnings"] if w["date"] == day]
+
+
+def _has_daily_warning(days_ahead: int) -> Callable[[dict[str, Any]], bool | None]:
+    def is_on(data: dict[str, Any]) -> bool | None:
+        warnings = daily_warnings(data, days_ahead)
+        return None if warnings is None else bool(warnings)
+
+    return is_on
+
+
+def _daily_warning_attrs(
+    days_ahead: int,
+) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    return lambda data: {"warnings": daily_warnings(data, days_ahead)}
+
+
 @dataclass(frozen=True, kw_only=True)
 class IdokepBinarySensorEntityDescription(BinarySensorEntityDescription):
     """Describes an Időkép binary sensor."""
 
-    is_on_fn: Callable[[dict[str, Any]], bool]
+    is_on_fn: Callable[[dict[str, Any]], bool | None]
     attrs_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
 
 
@@ -109,6 +135,17 @@ ALERT_DESCRIPTIONS: tuple[IdokepBinarySensorEntityDescription, ...] = (
     ),
 )
 
+DAILY_WARNING_DESCRIPTIONS: tuple[IdokepBinarySensorEntityDescription, ...] = tuple(
+    IdokepBinarySensorEntityDescription(
+        key=key,
+        translation_key=key,
+        device_class=BinarySensorDeviceClass.SAFETY,
+        is_on_fn=_has_daily_warning(days_ahead),
+        attrs_fn=_daily_warning_attrs(days_ahead),
+    )
+    for days_ahead, key in enumerate(("daily_warning_today", "daily_warning_tomorrow"))
+)
+
 CONNECTIVITY_DESCRIPTION = BinarySensorEntityDescription(
     key="idokep_connectivity",
     translation_key="idokep_connectivity",
@@ -131,6 +168,10 @@ async def async_setup_entry(
         IdokepBinarySensor(coordinator, description)
         for description in ALERT_DESCRIPTIONS
     )
+    entities.extend(
+        IdokepDailyWarningBinarySensor(coordinator, description)
+        for description in DAILY_WARNING_DESCRIPTIONS
+    )
     async_add_entities(entities)
 
 
@@ -138,7 +179,7 @@ class IdokepBinarySensor(IdokepEntity, BinarySensorEntity):
     """Időkép alert/forecast binary sensor."""
 
     entity_description: IdokepBinarySensorEntityDescription
-    _unrecorded_attributes = frozenset({"alerts"})
+    _unrecorded_attributes = frozenset({"alerts", "warnings"})
 
     def __init__(
         self,
@@ -158,7 +199,7 @@ class IdokepBinarySensor(IdokepEntity, BinarySensorEntity):
         return super().available and self.coordinator.is_section_fresh(Page.HOURLY)
 
     @property
-    def is_on(self) -> bool:
+    def is_on(self) -> bool | None:
         """Return True if the condition is active."""
         return self.entity_description.is_on_fn(self.coordinator.data)
 
@@ -168,6 +209,18 @@ class IdokepBinarySensor(IdokepEntity, BinarySensorEntity):
         if (attrs_fn := self.entity_description.attrs_fn) is None:
             return None
         return attrs_fn(self.coordinator.data)
+
+
+class IdokepDailyWarningBinarySensor(IdokepBinarySensor):
+    """Reports the warnings of one day from the current conditions page."""
+
+    @property
+    def available(self) -> bool:
+        """Follow the current page, which is required for every update."""
+        return (
+            self.coordinator.last_update_success
+            and "daily_warnings" in self.coordinator.data
+        )
 
 
 class IdokepConnectivityBinarySensor(IdokepBinarySensor):

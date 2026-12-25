@@ -68,6 +68,7 @@ További attribútumok: `precipitation` (a mai napra várt csapadék, mm), `prec
 | Weather condition (Hungarian) | Az Időkép eredeti magyar szövege. **Alapértelmezetten kikapcsolva.** |
 | Sunrise / Sunset | Napkelte és napnyugta időpontja |
 | Short forecast | Rövid szöveges előrejelzés |
+| Next daily warning | A legközelebbi nap, amelyre a napi előrejelzés veszélyjelzést ad (pl. köd, hidegfront, szeles nap). A `warnings` attribútum a következő kb. két hét összes jelzését felsorolja. |
 
 ### Bináris szenzorok
 
@@ -75,6 +76,7 @@ További attribútumok: `precipitation` (a mai napra várt csapadék, mm), `prec
 |---|---|
 | Weather alert | Bármilyen figyelmeztetés aktív. Attribútumok: `alert_count`, `yellow_alerts`, `orange_alerts`, `red_alerts`, `alerts` |
 | Yellow / Orange / Red weather alert | Az adott szintű figyelmeztetés aktív. Attribútumok: `alert_count`, `alerts` |
+| Daily warning today / tomorrow | A napi előrejelzés veszélyjelzést ad mára, illetve holnapra. A `warnings` attribútumban a jelzések dátuma (`date`), típusa (`type`) és szövege (`description`) szerepel |
 | Storm expected in next hour | Zivatar várható a következő órában |
 | Időkép connectivity | Diagnosztikai szenzor: sikeres volt-e az utolsó frissítés |
 
@@ -84,7 +86,7 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 | Oldal | Tartalom | Frissítés |
 |---|---|---|
-| `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék | 15 percenként |
+| `/idojaras/<helyszín>` | Aktuális időjárás, napkelte és napnyugta, mai csapadék, napi veszélyjelzések | 15 percenként |
 | `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 30 percenként |
 | `/30napos/<helyszín>` | Napi előrejelzés | 60 percenként |
 
@@ -183,6 +185,7 @@ logger:
 ## Frissítés korábbi verzióról
 
 - Az óránkénti előrejelzésben megjelent a szélirány és a becsült szélsebesség.
+- Új entitások jelzik a napi előrejelzés veszélyjelzéseit (mai, holnapi és következő).
 - A megmaradó entitások azonosítói és a beállítások megmaradnak.
 - A korábban külön eszközön lévő időjárás entitás átkerül a helyszín fő „Időkép” eszközére; az üres régi eszköz törlődik.
 - Az időjárás entitás `temperature`, `temperature_unit` és `precipitation_unit` extra attribútumai megszűntek; ezek a szabványos attribútumokban érhetők el.

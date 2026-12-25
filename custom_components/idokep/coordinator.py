@@ -109,6 +109,8 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.section_retry_after: dict[Page, dt.datetime] = {}
         self.failed_sections: set[Page] = set()
         self.parse_failures = 0
+        self._last_warnings: list[dict[str, Any]] = []
+        self._last_warnings_from: str | None = None
 
     @property
     def location(self) -> str:
@@ -246,8 +248,24 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 result,
             )
 
+    def _keep_todays_warnings(self, data: dict[str, Any], now: dt.datetime) -> None:
+        """Carry today's warnings over once Időkép drops today in the evening."""
+        if (first_day := data.get("daily_warnings_from")) is None:
+            return
+        today = now.astimezone(BUDAPEST_TZ).date().isoformat()
+        known_from = self._last_warnings_from
+        if first_day > today and known_from is not None and known_from <= today:
+            data["daily_warnings"] = [
+                *(w for w in self._last_warnings if w["date"] == today),
+                *data["daily_warnings"],
+            ]
+            data["daily_warnings_from"] = today
+        self._last_warnings = data["daily_warnings"]
+        self._last_warnings_from = data["daily_warnings_from"]
+
     def _merge(self, current: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
         data = dict(current)
+        self._keep_todays_warnings(data, now)
         if hourly := self.sections.get(Page.HOURLY):
             cutoff = now - _MAX_SECTION_AGE[Page.HOURLY]
             if not self.is_section_fresh(Page.HOURLY, now):
