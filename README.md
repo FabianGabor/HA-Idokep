@@ -14,6 +14,7 @@
 <p align="center">
   <a href="#telepítés-hacs-on-keresztül">Telepítés</a> ·
   <a href="#beállítás">Beállítás</a> ·
+  <a href="#kártyák">Kártyák</a> ·
   <a href="#entitások">Entitások</a> ·
   <a href="#felhasználási-példák">Automatizálási példák</a>
 </p>
@@ -86,7 +87,7 @@ Nem kell hozzá felhasználói fiók, API-kulcs vagy YAML. Ha az Időkép tartó
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
 </p>
 
-<sub>A képek egy bemutató irányítópultról készültek, valódi Időkép-adatokkal. Az irányítópult nem része az integrációnak. Az integráció közösségi fejlesztés, nem az Időkép hivatalos terméke.</sub>
+<sub>A képek egy bemutató irányítópultról készültek, valódi Időkép-adatokkal. A rajtuk látható kártyák nagy részét az integrációval együtt megkapod, lásd: [Kártyák](#kártyák). Az integráció közösségi fejlesztés, nem az Időkép hivatalos terméke.</sub>
 
 ---
 
