@@ -48,6 +48,7 @@ async def test_forecasts(hass: HomeAssistant, setup_integration: Callable) -> No
     """Daily and hourly forecasts are served through weather.get_forecasts."""
     await setup_integration()
     entity_id = _weather_entity_id(hass)
+    state = hass.states.get(entity_id)
 
     daily = await hass.services.async_call(
         WEATHER_DOMAIN,
@@ -67,7 +68,9 @@ async def test_forecasts(hass: HomeAssistant, setup_integration: Callable) -> No
     assert len(hourly[entity_id]["forecast"]) == 36
     assert hourly[entity_id]["forecast"][0]["wind_description"] == "Mérsékelt déli szél"
     assert hourly[entity_id]["forecast"][0]["wind_bearing"] == 190
-    assert "wind_speed" not in hourly[entity_id]["forecast"][0]
+    assert all("wind_speed" in hour for hour in hourly[entity_id]["forecast"])
+    assert hourly[entity_id]["forecast"][0]["wind_speed"] == 13
+    assert state.attributes["wind_speed_unit"] == "km/h"
     assert daily[entity_id]["forecast"][3] == {
         "datetime": "2026-12-21",
         "temperature": 11,

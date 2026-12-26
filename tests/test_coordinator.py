@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 from collections.abc import Callable
 from unittest.mock import AsyncMock, Mock
@@ -60,7 +61,12 @@ async def test_section_cadence(
 
     freezer.tick(dt.timedelta(minutes=15))
     await coordinator.async_refresh()
-    assert _fetched(mock_get_page) == [Page.CURRENT, Page.HOURLY, Page.ALERTS]
+    assert _fetched(mock_get_page) == [
+        Page.CURRENT,
+        Page.HOURLY,
+        Page.ALERTS,
+        Page.WIND,
+    ]
 
     freezer.tick(dt.timedelta(minutes=30))
     await coordinator.async_refresh()
@@ -69,6 +75,7 @@ async def test_section_cadence(
         Page.HOURLY,
         Page.DAILY,
         Page.ALERTS,
+        Page.WIND,
     ]
 
 
@@ -134,7 +141,10 @@ async def test_api_is_asked_for_the_resolved_location(
     hass.config_entries.async_update_entry(config_entry, data={"location": "budapest"})
     await setup_integration()
     assert mock_get_page.await_args_list[0].args == (Page.CURRENT, None)
-    assert mock_get_page.await_args_list[-1].args == (Page.ALERTS, "Budapest")
+    assert [call.args for call in mock_get_page.await_args_list[-2:]] == [
+        (Page.ALERTS, "Budapest"),
+        (Page.WIND, "Budapest"),
+    ]
 
 
 async def test_api_is_not_asked_for_a_wrong_location(
@@ -427,3 +437,54 @@ async def test_todays_precipitation_survives_the_evening_page(
     freezer.tick(dt.timedelta(days=2))
     await coordinator.async_refresh()
     assert coordinator.data["precipitation"] == 8.0
+
+
+async def test_wind_speed_belongs_to_the_hour(
+    coordinator: IdokepDataUpdateCoordinator,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Speeds are matched by time, not by position; missing hours stay empty."""
+    first, second, third = coordinator.data["hourly_forecast"][:3]
+    assert first["wind_speed"] is not None
+
+    def timestamp(item: dict) -> str:
+        return str(int(dt.datetime.fromisoformat(item["datetime"]).timestamp()))
+
+    pages[Page.WIND] = json.dumps(
+        {
+            "next_hours": [
+                {"time": timestamp(third), "wind_speed": "30"},
+                {"time": timestamp(first), "wind_speed": "10"},
+            ]
+        }
+    )
+    freezer.tick(HOURLY_REFRESH_INTERVAL)
+    await coordinator.async_refresh()
+    speeds = {
+        item["datetime"]: item["wind_speed"]
+        for item in coordinator.data["hourly_forecast"]
+    }
+    assert speeds[first["datetime"]] == 10
+    assert speeds[second["datetime"]] is None
+    assert speeds[third["datetime"]] == 30
+
+
+async def test_wind_speed_expires_without_the_forecast(
+    coordinator: IdokepDataUpdateCoordinator,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """An API outage only removes the speed, after an hour."""
+    pages[Page.WIND] = IdokepApiClientCommunicationError("down")
+    freezer.tick(dt.timedelta(hours=1))
+    await coordinator.async_refresh()
+    assert coordinator.data["hourly_forecast"][0]["wind_speed"] is not None
+
+    freezer.tick(dt.timedelta(minutes=1))
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    hours = coordinator.data["hourly_forecast"]
+    assert hours
+    assert all(hour["wind_speed"] is None for hour in hours)
+    assert hours[0]["wind_description"]
