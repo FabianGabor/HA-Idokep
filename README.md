@@ -141,7 +141,7 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 Indításkor egyszer minden oldal letöltődik, utána rendszerint 15 percenként frissül az aktuális oldal és a riasztási szintek; amikor esedékes, az előrejelzésoldalak is letöltődnek. Az Időkép saját frissítési gyakorisága nem ismert. A feldolgozás a Home Assistant eseményhurkán kívül fut, és csak a ténylegesen megváltozott adatok kerülnek az adatbázisba.
 
-Ha valamelyik előrejelzés-oldal átmenetileg nem érhető el, az utolsó sikeres adat legfeljebb 1 óráig (órás oldal) vagy 26 óráig (napi oldal) használható; ezután az elavult előrejelzés kimarad. Friss órás adatok nélkül a riasztást és zivatar-előrejelzést jelző bináris szenzorok „nem elérhető” állapotba kerülnek, nem jeleznek tévesen. A mobil API kiesése csak a típusonkénti riasztásszenzorokat érinti: legfeljebb 1 óráig az utolsó ismert szintet mutatják, utána „nem elérhető” állapotba kerülnek. Ha az aktuális időjárás oldala nem érhető el, az időjárási entitás is „nem elérhető” lesz, és a következő sikeres frissítéskor magától helyreáll.
+Ha valamelyik előrejelzés-oldal átmenetileg nem érhető el, az utolsó sikeres adat legfeljebb 1 óráig (órás oldal) vagy 26 óráig (napi oldal) használható; ezután az elavult előrejelzés kimarad. Friss órás adatok nélkül a riasztást és zivatar-előrejelzést jelző bináris szenzorok „nem elérhető” állapotba kerülnek, nem jeleznek tévesen. A mobil API kiesése csak a típusonkénti riasztásszenzorokat érinti: legfeljebb 1 óráig, de legkésőbb éjfélig az utolsó ismert szintet mutatják, utána „nem elérhető” állapotba kerülnek. Ha az aktuális időjárás oldala nem érhető el, az időjárási entitás is „nem elérhető” lesz, és a következő sikeres frissítéskor magától helyreáll.
 
 ## Felhasználási példák
 

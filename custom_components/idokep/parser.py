@@ -104,6 +104,10 @@ API_ALERT_TYPES: dict[str, str] = {
     "fagy": "frost",
     "meleg": "heat",
 }
+# Időkép lists the other types only for the day.
+_CURRENT_ALERT_TYPES = frozenset(
+    {"thunderstorm", "wind", "rain", "freezing_rain", "blowing_snow"}
+)
 API_ALERT_LEVELS: tuple[str, ...] = ("none", *ALERT_LEVELS)
 _HU_MONTHS: dict[str, int] = {
     "január": 1,
@@ -460,6 +464,21 @@ def _api_alert(entry: Any) -> tuple[str, int] | None:
     return alert_type, level
 
 
+def _combined_alert_level(
+    alert_type: str, periods: dict[str, int]
+) -> dict[str, str | None]:
+    names = {period: API_ALERT_LEVELS[level] for period, level in periods.items()}
+    expected = {"today"} | ({"now"} if alert_type in _CURRENT_ALERT_TYPES else set())
+    highest = max(periods.values())
+    return {
+        "level": API_ALERT_LEVELS[highest]
+        if highest or expected <= set(names)
+        else None,
+        "now": names.get("now"),
+        "today": names.get("today"),
+    }
+
+
 def parse_alert_levels(
     content: str,
     now: dt.datetime | None = None,  # noqa: ARG001
@@ -469,7 +488,7 @@ def parse_alert_levels(
 
     Every type has a "now" and a "today" level. Időkép lists some types only for
     today; a level that is missing or unreadable is None, never "none". The overall
-    level is the higher one, and only "none" if today's level is known.
+    level is the higher one, and only "none" if every expected level is known.
     """
     msg = "No alerts found in the API response"
     alert = _parse_api(content).get("alert")
@@ -487,17 +506,7 @@ def parse_alert_levels(
         raise IdokepParseError(msg)
     return {
         "alert_levels": {
-            alert_type: {
-                "level": API_ALERT_LEVELS[highest]
-                if (highest := max(periods.values())) or "today" in periods
-                else None,
-                **{
-                    period: API_ALERT_LEVELS[periods[period]]
-                    if period in periods
-                    else None
-                    for period in ("now", "today")
-                },
-            }
+            alert_type: _combined_alert_level(alert_type, periods)
             for alert_type, periods in levels.items()
         }
     }
