@@ -74,7 +74,7 @@
         }
       },
       "condition_hu": {
-        "name": "Időjárási állapot hu"
+        "name": "Időjárás leírása"
       },
       "sunrise": {
         "name": "Napkelte"

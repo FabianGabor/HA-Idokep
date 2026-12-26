@@ -53,9 +53,9 @@ Minden helyszínhez egy „Időkép <település>” szolgáltatás-eszköz tart
 
 ### Entitásazonosítók
 
-Az új helyszínek entitásainak azonosítója `<típus>.idokep_<település>_<entitás neve>`, például `sensor.idokep_nyiregyhaza_homerseklet`. Az entitás neve a Home Assistant nyelvét követi, a példák a magyar nevet használják. Ha az eszközt a létrehozás előtt helyiséghez rendeled, a Home Assistant a helyiség nevét is az azonosító elejére teheti.
+Az új helyszínek entitásainak azonosítója `<típus>.idokep_<település>_<entitás neve>`, például `sensor.idokep_nyiregyhaza_homerseklet`. Az entitások neve magyar nyelvű Home Assistantban magyar, más nyelven angol; a leírás a magyar neveket használja. Ha az eszköz helyiséghez van rendelve, a Home Assistant alapból a helyiség nevét is az azonosító elejére teszi (például `sensor.nappali_idokep_nyiregyhaza_homerseklet`). Ez a később létrejövő entitásokra és az azonosítók újragenerálására is igaz. Ha átnevezted az eszközt, az „Időkép <település>” helyett a saját neved kerül az azonosítóba.
 
-A korábban létrehozott entitások megtartják az azonosítójukat, ezért a kártyák és az automatizálások frissítés után is működnek. Ha a régieket is az új formára állítanád, nyisd meg az „Időkép <település>” eszközt, és a **⋮** menüben válaszd az entitásazonosítók újbóli létrehozását (angolul *Recreate entity IDs*). A Home Assistant előbb megmutatja a régi és az új azonosítókat. A kártyákban, automatizálásokban és sablonokban használt azonosítókat ezután kézzel kell átírni.
+A korábban létrehozott entitások megtartják az azonosítójukat, ezért a kártyák és az automatizálások frissítés után is működnek. Ha a régieket is az új formára állítanád, nyisd meg az „Időkép <település>” eszközt, és a **⋮** menüben válaszd az **Entitásazonosítók újragenerálása** (angolul *Recreate entity IDs*) lehetőséget. A Home Assistant előbb megmutatja a régi és az új azonosítókat. A kártyákban, automatizálásokban és sablonokban használt azonosítókat ezután kézzel kell átírni.
 
 ### Időjárás
 
@@ -71,19 +71,19 @@ További attribútumok: `precipitation` (a mai napra várt csapadék, mm; esti �
 
 | Entitás | Leírás |
 |---|---|
-| Temperature | Aktuális hőmérséklet (°C) |
-| Weather condition | Időjárási állapot (Home Assistant állapotkód, pl. `cloudy`) |
-| Weather condition (Hungarian) | Az Időkép eredeti magyar szövege. **Alapértelmezetten kikapcsolva.** |
-| Sunrise / Sunset | Napkelte és napnyugta időpontja |
-| Short forecast | Rövid szöveges előrejelzés |
+| Hőmérséklet | Aktuális hőmérséklet (°C) |
+| Időjárási állapot | Időjárási állapot (Home Assistant állapotkód, pl. `cloudy`) |
+| Időjárás leírása | Az Időkép eredeti magyar szövege. **Alapértelmezetten kikapcsolva.** |
+| Napkelte / Napnyugta | Napkelte és napnyugta időpontja |
+| Rövid előrejelzés | Rövid szöveges előrejelzés |
 | Next daily warning | A legközelebbi nap, amelyre a napi előrejelzés veszélyjelzést ad (pl. köd, hidegfront, szeles nap). A `warnings` attribútum a következő kb. két hét összes jelzését felsorolja. |
 
 ### Radar (kamera)
 
 | Entitás | Leírás |
 |---|---|
-| Radar image | Az Időkép aktuális országos radarképe |
-| Radar video | Az Időkép radarvideója: az elmúlt kb. másfél óra csapadékmozgása és a következő kb. másfél óra előrejelzése, folyamatosan ismételve |
+| Radarkép | Az Időkép aktuális országos radarképe |
+| Radarvideó | Az Időkép radarvideója: az elmúlt kb. másfél óra csapadékmozgása és a következő kb. másfél óra előrejelzése, folyamatosan ismételve |
 
 A radar az egész országot mutatja, ezért minden helyszínnél ugyanaz. A képet és a videót a Home Assistant csak akkor tölti le, amikor valaki megnézi (legfeljebb 5 percenként), és több helyszín esetén is csak egyszer. A videó az entitás részletes nézetében vagy élő nézetre állított kártyán indul el, máshol az állókép látszik:
 
@@ -101,7 +101,7 @@ Az [Időkép-térkép](https://www.idokep.hu/idokep) nagyjából az elmúlt egy 
 | Entitás | Leírás |
 |---|---|
 | `geo_location.idokep_<település>_<észlelés helye>` | Egy-egy észlelés a térképen. Neve az észlelés helye, állapota a távolság (km), mert a Home Assistant ennél a típusnál mást nem enged. Az időjárás az ikonon és az attribútumokban látszik: `place`, `description`, `temperature` (ha van), `observed_at` |
-| Nearest observation (szenzor) | A legközelebbi észlelés időjárási állapota. Attribútumai: `place`, `distance` (km), `observed_at`, `description`, `temperature` |
+| Legközelebbi észlelés (szenzor) | A legközelebbi észlelés időjárási állapota. Attribútumai: `place`, `distance` (km), `observed_at`, `description`, `temperature` |
 
 Az észlelések az Időkép ikonjaival jelennek meg a **Térkép** kártyán, amely mozgatható és nagyítható. A forrás neve `idokep_` és a helyszín neve ékezet nélkül:
 
@@ -119,11 +119,11 @@ Az ikonokat a böngésző közvetlenül az idokep.hu-ról tölti be. Az észlel�
 
 | Entitás | Leírás |
 |---|---|
-| Weather alert | Bármilyen figyelmeztetés aktív. Attribútumok: `alert_count`, `yellow_alerts`, `orange_alerts`, `red_alerts`, `alerts` |
-| Yellow / Orange / Red weather alert | Az adott szintű figyelmeztetés aktív. Attribútumok: `alert_count`, `alerts` |
+| Időjárási riasztás | Bármilyen figyelmeztetés aktív. Attribútumok: `alert_count`, `yellow_alerts`, `orange_alerts`, `red_alerts`, `alerts` |
+| Sárga / Narancs / Piros időjárási riasztás | Az adott szintű figyelmeztetés aktív. Attribútumok: `alert_count`, `alerts` |
 | Daily warning today / tomorrow | A napi előrejelzés veszélyjelzést ad mára, illetve holnapra. A `warnings` attribútumban a jelzések dátuma (`date`), típusa (`type`) és szövege (`description`) szerepel |
-| Storm expected in next hour | Zivatar várható a következő órában |
-| Connectivity | Diagnosztikai szenzor: sikeres volt-e az utolsó frissítés |
+| Vihar várható az elkövetkező órában | Zivatar várható a következő órában |
+| Elérhetőség | Diagnosztikai szenzor: sikeres volt-e az utolsó frissítés |
 
 A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHER_ALERTS.md](WEATHER_ALERTS.md) fájlban olvashatsz.
 
@@ -210,7 +210,7 @@ actions:
 
 ## Hibaelhárítás
 
-- **Az entitások nem elérhetők:** nézd meg az *Elérhetőség* (Connectivity) szenzort és a Home Assistant naplót. Átmeneti hálózati hibánál az integráció magától helyreáll.
+- **Az entitások nem elérhetők:** nézd meg az *Elérhetőség* szenzort és a Home Assistant naplót. Átmeneti hálózati hibánál az integráció magától helyreáll.
 - **„Az Időkép adatai nem olvashatók” hiba beállításkor vagy feldolgozási hiba a naplóban:** próbáld újra később. Ha a hiba tartós és már a legújabb verziót használod, jelentsd a problémát a GitHubon.
 - **„Az Időkép nem ismeri a helyszínt” figyelmeztetés:** a helyszín neve nem egyezik az Időkép által ismerttel. Javítsd a bejegyzés újrakonfigurálásával.
 - **A weboldalon frissebb az előrejelzés:** a Home Assistant a következő ütemezett lekérésig a korábbi előrejelzést mutatja. Ellenőrzéshez töltsd újra az Időkép bejegyzést, majd kérd le újra a napi vagy órás adatokat a `weather.get_forecasts` akcióval.
@@ -237,6 +237,7 @@ logger:
 - Két új kamera entitás mutatja az Időkép radarképét és radarvideóját.
 - Az eszközök neve tartalmazza a települést („Időkép Budapest”), ezért több helyszín entitásai a nevükről is megkülönböztethetők. Az új entitások azonosítójába is bekerül a település.
 - A megmaradó entitások azonosítói és a beállítások megmaradnak. Átnevezésük: [Entitásazonosítók](#entitásazonosítók).
+- Ha magát az időjárás entitást rendelted helyiséghez, a Home Assistant javítási figyelmeztetést adhat, mert az eszköz fő entitásának nincs saját neve. Ilyenkor az eszközt rendeld a helyiséghez, az entitásnál pedig töröld a beállítást.
 - A korábban külön eszközön lévő időjárás entitás átkerül a helyszín fő eszközére; az üres régi eszköz törlődik.
 - Az időjárás entitás `temperature`, `temperature_unit` és `precipitation_unit` extra attribútumai megszűntek; ezek a szabványos attribútumokban érhetők el.
 - A `precipitation` attribútum mostantól a mai napra várt csapadék. Az óránkénti csapadék csak akkor szerepel, ha az oldal ténylegesen mm értéket közöl.

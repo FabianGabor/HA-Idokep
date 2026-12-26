@@ -237,6 +237,34 @@ async def test_existing_entity_ids_are_kept(
     )
 
 
+async def test_reconfigured_location_renames_only_the_device(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    setup_integration: Callable,
+    pages: dict,
+) -> None:
+    """The device follows the new location, the entity IDs stay."""
+    entry: MockConfigEntry = await setup_integration()
+    before = {
+        entity.id: entity.entity_id
+        for entity in er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+    }
+    pages[Page.CURRENT] = load_fixture("current_budapest.html").replace(
+        "<title>Budapest", "<title>Szeged"
+    )
+    hass.config_entries.async_update_entry(entry, data={"location": "Szeged"})
+    assert await hass.config_entries.async_reload(ENTRY_ID)
+    await hass.async_block_till_done()
+
+    [device] = dr.async_entries_for_config_entry(device_registry, ENTRY_ID)
+    assert device.name == "Időkép Szeged"
+    assert before == {
+        entity.id: entity.entity_id
+        for entity in er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+    }
+
+
 async def test_remove_entry_deletes_issues(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
