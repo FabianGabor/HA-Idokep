@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import json
 from collections.abc import Callable
 
 from freezegun.api import FrozenDateTimeFactory
@@ -161,3 +163,63 @@ async def test_several_phenomena_on_one_day(
         ("next_phenomenon", "Hidegfront, Szeles nap"),
     ):
         assert hass.states.get(entity_id(hass, "sensor", key)).state == expected
+
+
+async def test_alert_levels(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Every alert type has a sensor with its level."""
+    entry = await setup_integration()
+    fog = hass.states.get(entity_id(hass, "sensor", "alert_fog"))
+    assert fog.state == "yellow"
+    assert fog.attributes["now"] is None
+    assert fog.attributes["today"] == "yellow"
+    assert fog.attributes["options"] == ["none", "yellow", "orange", "red"]
+    wind = entity_id(hass, "sensor", "alert_wind")
+    assert hass.states.get(wind).state == "none"
+
+    payload = json.loads(pages[Page.ALERTS])
+    payload["alert"]["now"][1]["level"] = 3
+    del payload["alert"]["today"][6]
+    pages[Page.ALERTS] = json.dumps(payload)
+    freezer.tick(dt.timedelta(minutes=15))
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(wind).state == "red"
+    assert hass.states.get(fog.entity_id).state == STATE_UNKNOWN
+
+
+async def test_alert_levels_in_an_api_outage(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The API is optional; its last levels are only kept for an hour."""
+    content = pages[Page.ALERTS]
+    pages[Page.ALERTS] = IdokepApiClientCommunicationError("down")
+    entry = await setup_integration()
+    coordinator = entry.runtime_data.coordinator
+    fog = entity_id(hass, "sensor", "alert_fog")
+    temperature = entity_id(hass, "sensor", "temperature")
+    assert hass.states.get(fog).state == STATE_UNAVAILABLE
+    assert hass.states.get(temperature).state == "7"
+
+    async def refresh_after(delta: dt.timedelta) -> None:
+        freezer.tick(delta)
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    pages[Page.ALERTS] = content
+    await refresh_after(dt.timedelta(minutes=15))
+    assert hass.states.get(fog).state == "yellow"
+
+    pages[Page.ALERTS] = '{"error": {"message": "Nincs ilyen város!"}}'
+    await refresh_after(dt.timedelta(minutes=60))
+    assert hass.states.get(fog).state == "yellow"
+    await refresh_after(dt.timedelta(minutes=1))
+    assert hass.states.get(fog).state == STATE_UNAVAILABLE
+    assert hass.states.get(temperature).state == "7"

@@ -120,6 +120,267 @@
           "sunny": "Napos",
           "windy": "Szeles"
         }
+      },
+      "alert_thunderstorm": {
+        "name": "Zivatarriasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_wind": {
+        "name": "Szélriasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_rain": {
+        "name": "Esőriasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_freezing_rain": {
+        "name": "Ónoseső-riasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_blowing_snow": {
+        "name": "Hófúvás-riasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_snow": {
+        "name": "Havazásriasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_fog": {
+        "name": "Ködriasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_frost": {
+        "name": "Fagyriasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
+      },
+      "alert_heat": {
+        "name": "Hőségriasztás",
+        "state": {
+          "none": "Nincs",
+          "yellow": "Sárga",
+          "orange": "Narancs",
+          "red": "Piros"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Most",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          },
+          "today": {
+            "name": "Ma",
+            "state": {
+              "none": "Nincs",
+              "yellow": "Sárga",
+              "orange": "Narancs",
+              "red": "Piros"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {

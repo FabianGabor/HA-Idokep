@@ -1,0 +1,72 @@
+{
+  "sky": "100",
+  "temp": 1,
+  "evszak": 2,
+  "napszak": 1,
+  "alert": {
+    "now": [
+      {
+        "type": "zivatar",
+        "level": 0
+      },
+      {
+        "type": "szel",
+        "level": 0
+      },
+      {
+        "type": "eso",
+        "level": 0
+      },
+      {
+        "type": "onoseso",
+        "level": 0
+      },
+      {
+        "type": "hofuvas",
+        "level": 0
+      }
+    ],
+    "today": [
+      {
+        "type": "zivatar",
+        "level": 0
+      },
+      {
+        "type": "szel",
+        "level": 0
+      },
+      {
+        "type": "eso",
+        "level": 0
+      },
+      {
+        "type": "onoseso",
+        "level": 0
+      },
+      {
+        "type": "hofuvas",
+        "level": 0
+      },
+      {
+        "type": "ho",
+        "level": 0
+      },
+      {
+        "type": "kod",
+        "level": 1
+      },
+      {
+        "type": "fagy",
+        "level": 0
+      },
+      {
+        "type": "meleg",
+        "level": 0
+      }
+    ],
+    "text": "Sárga figyelmezetés sűrű ködre",
+    "map_now": "https://androidapi.idokep.hu/kistersegi/riaszt_1-3_transp.png",
+    "map_today": "https://androidapi.idokep.hu/kistersegi/riaszt_24_transp.png",
+    "map_tomorrow": "https://androidapi.idokep.hu/kistersegi/riaszt_48_transp.png"
+  }
+}
