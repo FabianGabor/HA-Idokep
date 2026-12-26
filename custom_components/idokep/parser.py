@@ -125,6 +125,8 @@ STATION_FIELDS: dict[str, tuple[str, float, float]] = {
     "csap1": ("precipitation_intensity", 0, 1000),
     "csap24": ("precipitation_24h", 0, 1000),
 }
+# Plausible limit of the hourly forecast in km/h.
+_MAX_WIND_SPEED = 300
 # Older measurements are not current any more; stations report every few minutes.
 _MAX_MEASUREMENT_AGE = dt.timedelta(hours=1)
 _MAX_CLOCK_DRIFT = dt.timedelta(minutes=10)
@@ -531,6 +533,35 @@ def parse_alert_levels(
     }
 
 
+def parse_wind_speeds(
+    content: str,
+    now: dt.datetime | None = None,  # noqa: ARG001
+) -> dict[str, Any]:
+    """
+    Parse the hourly wind speed in km/h from the API (/weather/<location>/).
+
+    The website only describes the strength in words. The result is keyed by the
+    Unix time of the hour.
+    """
+    hours = _parse_api(content).get("next_hours")
+    speeds: dict[int, int] = {}
+    for hour in hours if isinstance(hours, list) else []:
+        if not isinstance(hour, dict):
+            continue
+        timestamp = _int_value(hour.get("time"))
+        speed = _int_value(hour.get("wind_speed"))
+        if (
+            timestamp is not None
+            and speed is not None
+            and 0 <= speed <= _MAX_WIND_SPEED
+        ):
+            speeds[timestamp] = speed
+    if not speeds:
+        msg = "No wind speed found in the API response"
+        raise IdokepParseError(msg)
+    return {"wind_speeds": speeds}
+
+
 def alerts_by_level(alerts: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Group alerts by severity level."""
     grouped: dict[str, list[dict[str, Any]]] = {lvl: [] for lvl in ALERT_LEVELS}
@@ -556,18 +587,14 @@ def _hourly_precipitation(card: LexborNode) -> float | None:
     return next((mm for text in texts if (mm := _mm(text)) is not None), None)
 
 
-def _parse_hourly_card(
-    card: LexborNode, day: dt.date, hour: int, minute: int
-) -> dict[str, Any]:
+def _parse_hourly_card(card: LexborNode, day: dt.date, time: dt.time) -> dict[str, Any]:
     temp = card.css_first("div.tempValue a")
     icon = card.css_first("div.forecast-icon-container a")
     chance_div = card.css_first("div.hourly-rain-chance")
     chance = _PERCENT_RE.search(_text(chance_div))
     wind_description, wind_bearing = _hourly_wind(card)
     return {
-        "datetime": dt.datetime.combine(
-            day, dt.time(hour, minute), tzinfo=BUDAPEST_TZ
-        ).isoformat(),
+        "datetime": dt.datetime.combine(day, time, tzinfo=BUDAPEST_TZ).isoformat(),
         "temperature": _first_int(_text(temp)),
         "condition": map_condition(_attr(icon, "data-bs-content")),
         "precipitation": _hourly_precipitation(card),
@@ -593,7 +620,8 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     document = _document(html)
     local_now = _local_now(now)
     day = local_now.date()
-    last_hour: int | None = local_now.hour
+    last_hour = local_now.hour
+    previous: tuple[int, int] | None = None
     forecast: list[dict[str, Any]] = []
     for card in document.css("div.wide-hourly-forecast-card"):
         hour_div = card.css_first("div.wide-hourly-forecast-hour")
@@ -603,10 +631,13 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
         hour, minute = int(match.group(1)), int(match.group(2))
         if hour > 23 or minute > 59:  # noqa: PLR2004
             continue
-        if last_hour is not None and hour < last_hour:
+        if hour < last_hour:
             day += dt.timedelta(days=1)
         last_hour = hour
-        forecast.append(_parse_hourly_card(card, day, hour, minute))
+        # The same hour twice in a row is the one repeated when summer time ends.
+        time = dt.time(hour, minute, fold=int((hour, minute) == previous))
+        previous = (hour, minute)
+        forecast.append(_parse_hourly_card(card, day, time))
     if not forecast:
         msg = "No hourly forecast found on the page"
         raise IdokepParseError(msg)

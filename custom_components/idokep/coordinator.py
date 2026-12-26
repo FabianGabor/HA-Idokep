@@ -35,6 +35,7 @@ from .parser import (
     parse_current,
     parse_daily,
     parse_hourly,
+    parse_wind_speeds,
 )
 
 try:  # Added in Home Assistant 2026.12
@@ -57,16 +58,19 @@ _PARSERS: dict[Page, Callable[[str, dt.datetime | None], dict[str, Any]]] = {
     Page.HOURLY: parse_hourly,
     Page.DAILY: parse_daily,
     Page.ALERTS: parse_alert_levels,
+    Page.WIND: parse_wind_speeds,
 }
 _REFRESH_INTERVALS: dict[Page, dt.timedelta] = {
     Page.HOURLY: HOURLY_REFRESH_INTERVAL,
     Page.DAILY: DAILY_REFRESH_INTERVAL,
     Page.ALERTS: ALERTS_REFRESH_INTERVAL,
+    Page.WIND: HOURLY_REFRESH_INTERVAL,
 }
 _MAX_SECTION_AGE: dict[Page, dt.timedelta] = {
     Page.HOURLY: dt.timedelta(hours=1),
     Page.DAILY: dt.timedelta(hours=26),
     Page.ALERTS: dt.timedelta(hours=1),
+    Page.WIND: dt.timedelta(hours=1),
 }
 # The time between two cycles can be slightly shorter than the update interval.
 _INTERVAL_TOLERANCE = dt.timedelta(minutes=1)
@@ -90,9 +94,9 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     Fetch all Időkép pages for one location.
 
     The current conditions page is required and fetched every cycle. The hourly
-    (with alerts) and daily forecast pages and the alert levels of the API are
-    optional: they have their own cadence and keep their previous data if a refresh
-    fails.
+    (with alerts) and daily forecast pages and the API's alert levels and wind
+    speeds are optional: they have their own cadence and keep their previous data
+    if a refresh fails.
     """
 
     config_entry: IdokepConfigEntry
@@ -297,6 +301,13 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         elif self._last_precipitation and self._last_precipitation[0] == today:
             data["precipitation"] = self._last_precipitation[1]
 
+    def _wind_speed(self, hour: str, now: dt.datetime) -> int | None:
+        """Return the wind speed of the API for an hour of the website."""
+        if not self.is_section_fresh(Page.WIND, now):
+            return None
+        speeds: dict[int, int] = self.sections[Page.WIND]["wind_speeds"]
+        return speeds.get(int(dt.datetime.fromisoformat(hour).timestamp()))
+
     def _merge(self, current: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
         data = dict(current)
         self._keep_todays_warnings(data, now)
@@ -309,7 +320,7 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["alerts"] = hourly["alerts"]
             data["alerts_by_level"] = hourly["alerts_by_level"]
             data["hourly_forecast"] = [
-                item
+                {**item, "wind_speed": self._wind_speed(item["datetime"], now)}
                 for item in hourly["hourly_forecast"]
                 if dt.datetime.fromisoformat(item["datetime"]) > cutoff
             ]

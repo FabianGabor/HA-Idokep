@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+from itertools import pairwise
 
 import pytest
 
@@ -21,6 +22,7 @@ from custom_components.idokep.parser import (
     parse_daily,
     parse_hourly,
     parse_observations,
+    parse_wind_speeds,
 )
 
 from .conftest import load_fixture
@@ -277,6 +279,30 @@ def test_parse_hourly_wind(text: str, description: str | None) -> None:
 
     assert item["wind_description"] == description
     assert item["wind_bearing"] == 315
+
+
+@pytest.mark.parametrize(
+    ("now", "hours", "offsets"),
+    [
+        ((2026, 10, 25), (1, 2, 2, 3), ("+02:00", "+02:00", "+01:00", "+01:00")),
+        ((2027, 3, 28), (1, 3, 4), ("+01:00", "+02:00", "+02:00")),
+    ],
+    ids=["autumn", "spring"],
+)
+def test_parse_hourly_clock_change(
+    now: tuple[int, int, int], hours: tuple[int, ...], offsets: tuple[str, ...]
+) -> None:
+    """Each card is one hour after the previous one, also when the clock changes."""
+    html = "".join(
+        '<div class="wide-hourly-forecast-card">'
+        f'<div class="wide-hourly-forecast-hour">{hour}:00</div></div>'
+        for hour in hours
+    )
+    start = dt.datetime(*now, 0, 30, tzinfo=BUDAPEST_TZ)
+    times = [item["datetime"] for item in parse_hourly(html, start)["hourly_forecast"]]
+    assert [time[-6:] for time in times] == list(offsets)
+    instants = [dt.datetime.fromisoformat(time).timestamp() for time in times]
+    assert [b - a for a, b in pairwise(instants)] == [3600] * (len(hours) - 1)
 
 
 def test_parse_hourly_empty() -> None:
@@ -635,3 +661,46 @@ def test_parse_alert_levels_invalid(content: str, message: str) -> None:
     """Responses without any usable level raise instead of clearing the alerts."""
     with pytest.raises(IdokepParseError, match=message):
         parse_alert_levels(content)
+
+
+@pytest.mark.parametrize(
+    ("speed", "expected"),
+    [
+        ("0", 0),
+        (300, 300),
+        ("301", None),
+        ("-1", None),
+        ("8.5", None),
+        ("", None),
+        (None, None),
+        (True, None),
+    ],
+)
+def test_parse_wind_speeds(speed: object, expected: int | None) -> None:
+    """Calm is a value, implausible and unreadable speeds are left out."""
+    hours = [
+        "x",
+        {"wind_speed": "5"},
+        {"time": "100", "wind_speed": "12"},
+        {"time": "200", "wind_speed": speed},
+    ]
+    speeds = parse_wind_speeds(json.dumps({"next_hours": hours}))["wind_speeds"]
+    assert speeds[100] == 12
+    assert speeds.get(200) == expected
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "<html>",
+        "{}",
+        '{"next_hours": {}}',
+        '{"next_hours": []}',
+        '{"next_hours": [{"time": "100"}]}',
+        '{"error": {"message": "Nincs ilyen varos!"}}',
+    ],
+)
+def test_parse_wind_speeds_invalid(content: str) -> None:
+    """A response without any speed is an error."""
+    with pytest.raises(IdokepParseError):
+        parse_wind_speeds(content)
