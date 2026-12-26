@@ -43,6 +43,15 @@ export function configForm(schema, helpers = []) {
   };
 }
 
+/** End a subscription. It may be gone already, for example after a restart. */
+async function end(stop) {
+  try {
+    await stop?.();
+  } catch {
+    // Nothing is left to end.
+  }
+}
+
 export class IdokepCard extends HTMLElement {
   /** Key of the card in the translations. */
   static key = "";
@@ -173,14 +182,14 @@ export class IdokepCard extends HTMLElement {
         { type: "weather/subscribe_forecast", forecast_type: type, entity_id: id },
       );
       if (active()) subscription.stop = stop;
-      else stop();
+      else end(stop);
     } catch {
       subscription.failed = true;
     }
   }
 
   _unsubscribe(key) {
-    this._subscriptions.get(key)?.stop?.();
+    end(this._subscriptions.get(key)?.stop);
     this._subscriptions.delete(key);
   }
 

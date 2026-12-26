@@ -346,6 +346,40 @@ test("alerts show every level and type", () => {
   assert.equal(count(active, "type active"), 2);
 });
 
+test("only active alerts: a hidden or disabled alert is never reported as none", () => {
+  const red = { alerts: [{ level: "red", description: "Piros <szél>" }] };
+  let hass = withState(createHass(), "binary_sensor.b2", "on", red);
+  hass = withState(hass, "binary_sensor.level_red", "on", red);
+  const hiddenLevels = { hide_levels: true, only_active: true };
+  assert.equal(alerts(hass, hiddenLevels), '<div class="empty">Piros &lt;szél&gt;</div>');
+
+  // The level is known only from its own sensor.
+  hass = withState(createHass(), "binary_sensor.level_red", "on", red);
+  assert.match(alerts(hass, hiddenLevels), /Piros &lt;szél&gt;/);
+
+  // The type is known, but the levels are not active yet.
+  hass = withState(createHass(), "sensor.type_wind", "red", { now: "red" });
+  const html = alerts(hass, { hide_types: true, only_active: true });
+  assert.match(html, /^<div class="empty">.+, most<\/div>$/);
+
+  // The sensor of the active level is disabled.
+  hass = withState(createHass(), "binary_sensor.b2", "on", red);
+  delete hass.entities["binary_sensor.level_red"];
+  delete hass.states["binary_sensor.level_red"];
+  assert.match(alerts(hass, { only_active: true }), /Piros &lt;szél&gt;/);
+});
+
+test("only active alerts: the overall sensor stands in for disabled level sensors", () => {
+  const hass = createHass();
+  for (const level of ["yellow", "orange", "red"]) {
+    delete hass.entities[`binary_sensor.level_${level}`];
+    delete hass.states[`binary_sensor.level_${level}`];
+  }
+  assert.match(alerts(hass, { only_active: true }), /Nincs figyelmeztetés érvényben/);
+  const unknown = withState(hass, "binary_sensor.b2", "unavailable");
+  assert.match(alerts(unknown, { only_active: true }), /most nem elérhetők/);
+});
+
 test("only active alerts: none and unknown are told apart", () => {
   const config = { only_active: true };
   assert.ok(alerts(createHass(), config).includes("Nincs figyelmeztetés érvényben"));
@@ -503,6 +537,16 @@ test("the forecast is subscribed once and stopped with the card", async () => {
   connect(card);
   await settle();
   assert.equal(hass.connection.active.length, 1);
+});
+
+test("a subscription that is gone already can be stopped", async () => {
+  const hass = createHass();
+  const card = create("idokep-daily-card", { entity: WEATHER }, hass);
+  await settle();
+  hass.connection.refuseStop = true;
+  disconnect(card); // an unhandled rejection would fail the test
+  await settle();
+  assert.equal(hass.connection.stopped, 1);
 });
 
 test("a subscription that answers after the card is gone is stopped", async () => {

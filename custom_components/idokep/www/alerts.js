@@ -26,10 +26,12 @@ function level(location, name) {
   const value = active
     ? location.t("alert.count", { count: alerts.length || 1 })
     : state && location.t("alert.no");
+  const text = texts.join(", ") || location.t(`alert.${name}`);
   return {
     active,
     unknown: state === null,
-    html: `<div class="alert ${name}${active ? " active" : ""}"${opens(entity)}>${icon("alert")}<div><strong>${escapeHtml(value ?? MISSING)}</strong><span>${escapeHtml(texts.join(", ") || location.t(`alert.${name}`))}</span></div></div>`,
+    text,
+    html: `<div class="alert ${name}${active ? " active" : ""}"${opens(entity)}>${icon("alert")}<div><strong>${escapeHtml(value ?? MISSING)}</strong><span>${escapeHtml(text)}</span></div></div>`,
   };
 }
 
@@ -43,30 +45,38 @@ function type(location, name) {
   return {
     active,
     unknown: state === null,
+    text,
     html: `<div class="type${active ? ` active ${state}` : ""}"${opens(entity)}>${icon(TYPE_ICONS[name])}<strong>${escapeHtml(location.formatted(entity) ?? MISSING)}</strong><span>${escapeHtml(text)}</span></div>`,
   };
 }
 
-export function renderAlerts(location, config) {
-  const levels = config.hide_levels ? [] : LEVELS.map((name) => level(location, name));
-  const types = config.hide_types
-    ? []
-    : Object.keys(TYPE_ICONS)
-        .filter((name) => location.sensor(`alert_${name}`))
-        .map((name) => type(location, name));
-  const all = [...levels, ...types];
-  const visible = (items) => (config.only_active ? items.filter((item) => item.active) : items);
-  const group = (items, className) =>
-    visible(items).length
-      ? `<div class="${className}">${visible(items)
-          .map((item) => item.html)
-          .join("")}</div>`
-      : "";
-  const content = group(levels, "levels") + group(types, "types");
-  if (content || !all.length) return content;
+/** What to say when no tile is shown: hidden and disabled entities count here too. */
+function summary(location, levels, types) {
+  const overall = location.alert;
+  if (overall?.active) return overall.text;
+  const active = [...levels, ...types].filter((item) => item.active);
+  if (active.length) return active.map((item) => item.text).join(", ");
+  // The overall sensor knows every level, even if the sensors of the levels are disabled.
+  const unknown = overall ? !overall.known : levels.some((item) => item.unknown);
   // Never claim that there are no alerts while some of them are unknown.
-  const text = location.t(all.some((item) => item.unknown) ? "alert.unknown" : "alert.none");
-  return `<div class="empty">${escapeHtml(text)}</div>`;
+  return location.t(unknown || types.some((item) => item.unknown) ? "alert.unknown" : "alert.none");
+}
+
+export function renderAlerts(location, config) {
+  if (config.hide_levels && config.hide_types) return "";
+  const levels = LEVELS.map((name) => level(location, name));
+  const types = Object.keys(TYPE_ICONS)
+    .filter((name) => location.sensor(`alert_${name}`))
+    .map((name) => type(location, name));
+  const group = (items, hidden, className) => {
+    const visible = items.filter((item) => !hidden && (item.active || !config.only_active));
+    return visible.length
+      ? `<div class="${className}">${visible.map((item) => item.html).join("")}</div>`
+      : "";
+  };
+  const content =
+    group(levels, config.hide_levels, "levels") + group(types, config.hide_types, "types");
+  return content || `<div class="empty">${escapeHtml(summary(location, levels, types))}</div>`;
 }
 
 export class IdokepAlertsCard extends IdokepCard {

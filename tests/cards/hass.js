@@ -45,13 +45,15 @@ export class Connection {
   active = [];
   stopped = 0;
   refuse = false;
+  refuseStop = false;
 
   async subscribeMessage(callback, message) {
     if (this.refuse) throw new Error("not found");
     const subscription = { callback, message };
     this.active.push(subscription);
-    return () => {
+    return async () => {
       this.stopped += 1;
+      if (this.refuseStop) throw new Error("not connected");
       this.active = this.active.filter((item) => item !== subscription);
     };
   }
