@@ -77,6 +77,7 @@ ALERT_TYPE_MAP: dict[str, str] = {
     "zivatar": "thunderstorm",
     "szél": "wind",
     "hó": "snow",
+    "havazás": "snow",
     "eső": "rain",
     "köd": "fog",
     "hőség": "heat",
@@ -90,11 +91,12 @@ _DAILY_WARNING_TYPES: tuple[tuple[str, str], ...] = (
     ("szeles", "wind"),
     ("havazás", "snow"),
 )
+# The most severe first, in case a text mentions several levels.
 _ALERT_LEVEL_WORDS: tuple[tuple[str, str], ...] = (
-    ("sárga", "yellow"),
-    ("narancs", "orange"),
     ("piros", "red"),
     ("vörös", "red"),
+    ("narancs", "orange"),
+    ("sárga", "yellow"),
 )
 # Alert types of the API and their English names (the levels are 0-3).
 API_ALERT_TYPES: dict[str, str] = {
@@ -398,6 +400,11 @@ def _alert_type(description: str) -> str:
     return "general"
 
 
+def _alert_level(description: str) -> str | None:
+    lowered = description.lower()
+    return next((lvl for word, lvl in _ALERT_LEVEL_WORDS if word in lowered), None)
+
+
 def _parse_alerts(document: LexborHTMLParser) -> list[dict[str, Any]]:
     alerts: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
@@ -424,14 +431,18 @@ def _parse_alerts(document: LexborHTMLParser) -> list[dict[str, Any]]:
             text = link.text(strip=True)
             add(level, re.sub(r"^[\s\S]*?riasztás", "riasztás", text).strip(), None)
 
+    # The banner above the forecast, e.g. "Sárga figyelmeztetés sűrű ködre".
+    for banner in document.css("div.inlineWeatherAlert"):
+        text = " ".join(banner.text(separator=" ").split())
+        if (level := _alert_level(text)) is not None:
+            add(level, text, None)
+
     for container in document.css("div.genericHourlyAlert"):
         link = container.css_first("a.hover-over")
         description = _attr(link, "data-bs-content")
         if link is None or not description:
             continue
-        lowered = description.lower()
-        level = next((lvl for word, lvl in _ALERT_LEVEL_WORDS if word in lowered), None)
-        if level is None:
+        if (level := _alert_level(description)) is None:
             continue
         src = _attr(link.css_first("img.forecast-alert-icon"), "src")
         icon_url = f"{BASE_URL}{src}" if src and src.startswith("/") else src

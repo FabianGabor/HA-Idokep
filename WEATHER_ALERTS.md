@@ -161,7 +161,7 @@ Az integráció az alábbi riasztástípusokat ismeri fel és alakítja egysége
 
 ## Adatforrások
 
-A típusonkénti szintek a mobil API `current_weather` válaszából származnak. A bináris szenzorokhoz az integráció az Időkép weboldalának két részéből olvassa ki a riasztásokat:
+A típusonkénti szintek a mobil API `current_weather` válaszából származnak. A bináris szenzorokhoz az integráció az Időkép weboldalának három részéből olvassa ki a riasztásokat:
 
 ### 1. Általános riasztási sáv (az oldal tetején)
 ```html
@@ -173,7 +173,17 @@ A típusonkénti szintek a mobil API `current_weather` válaszából származnak
 </div>
 ```
 
-### 2. Az óránkénti előrejelzés riasztásai
+### 2. Figyelmeztetés az előrejelzés fölött
+```html
+<div class="background selectiveYellow inlineWeatherAlert">
+    <i class="fas fa-fw fa-exclamation-triangle"></i>
+    Sárga figyelmeztetés sűrű ködre
+</div>
+```
+
+Az első két helyről származó riasztásokhoz nem tartozik ikon, ezért náluk az `icon_url` értéke `null`.
+
+### 3. Az óránkénti előrejelzés riasztásai
 ```html
 <div class="ik genericHourlyAlert">
     <a class="ik d-block w-100 hover-over"
@@ -288,7 +298,7 @@ Azok a riasztások, amelyek szövege egyik fenti kifejezésre sem illeszkedik, a
 
 ## Technikai megvalósítás
 
-- A `parser.py` tiszta függvényekkel dolgozza fel a riasztási sávot és az óránkénti riasztásokat, Home Assistant-importok nélkül. Kiszűri az ismétlődéseket, és szint szerint csoportosítja a riasztásokat.
+- A `parser.py` tiszta függvényekkel dolgozza fel a riasztási sávot, az előrejelzés fölötti figyelmeztetést és az óránkénti riasztásokat, Home Assistant-importok nélkül. Kiszűri az ismétlődéseket, és szint szerint csoportosítja a riasztásokat.
 - A koordinátor 30 percenként tölti le az óránkénti oldalt. Ha ez nem sikerül, a korábbi riasztások maradnak érvényben.
 - A `binary_sensor.py` az `EntityDescription` segítségével írja le a riasztási szenzorokat. Az adatbázis méretének csökkentése érdekében a riasztások `alerts` attribútuma (`binary_sensor.py`) és a jelenségszenzorok `phenomena` attribútuma (`sensor.py`) nem kerül a recorderbe (`_unrecorded_attributes`).
 - Tesztek: `tests/test_parser.py` (feldolgozás, ismétlődések kiszűrése, csoportosítás) és `tests/test_binary_sensor.py` (entitásállapotok és attribútumok).

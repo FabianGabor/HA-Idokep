@@ -577,6 +577,64 @@ def _alerts(now: object, today: object) -> str:
     return json.dumps({"alert": {"now": now, "today": today}})
 
 
+@pytest.mark.parametrize(
+    ("text", "level", "alert_type"),
+    [
+        ("Sárga figyelmeztetés sűrű ködre", "yellow", "fog"),
+        ("NARANCS figyelmeztetés\n\t\tzivatarra", "orange", "thunderstorm"),
+        ("Piros figyelmeztetés ónos esőre", "red", "freezing_rain"),
+        ("Narancs figyelmeztetés havazásra", "orange", "snow"),
+        ("Sárga figyelmeztetés", "yellow", "general"),
+    ],
+)
+def test_parse_alert_banner(text: str, level: str, alert_type: str) -> None:
+    """The banner above the forecast is an alert too, listed once."""
+    banner = (
+        '<a href="/radar#riasztas"><div class="background inlineWeatherAlert">'
+        f'\n<i class="fas"></i> {text}\n</div></a>'
+    )
+    result = parse_hourly(ALERT_HTML.replace("<body>", f"<body>{banner * 2}"), NOW)
+
+    alerts = [a for a in result["alerts"] if a["description"] == " ".join(text.split())]
+    assert alerts == [
+        {
+            "level": level,
+            "type": alert_type,
+            "description": " ".join(text.split()),
+            "icon_url": None,
+        }
+    ]
+    assert len(result["alerts"]) == 4
+
+
+def test_parse_alert_banners_and_hourly_alerts() -> None:
+    """Different banners are kept, a text known from an hour is not repeated."""
+    banners = "".join(
+        f'<div class="inlineWeatherAlert"><i></i> {text}</div>'
+        for text in (
+            "Sárga figyelmeztetés zivatar miatt",
+            "Sárga figyelmeztetés ködre<br>Narancs figyelmeztetés szélre",
+        )
+    )
+    result = parse_hourly(ALERT_HTML.replace("<body>", f"<body>{banners}"), NOW)
+
+    assert [(a["level"], a["description"]) for a in result["alerts"]] == [
+        ("orange", "riasztás széllökés miatt"),
+        ("yellow", "Sárga figyelmeztetés zivatar miatt"),
+        ("orange", "Sárga figyelmeztetés ködre Narancs figyelmeztetés szélre"),
+        ("red", "Piros figyelmeztetés hőség miatt"),
+    ]
+
+
+@pytest.mark.parametrize("text", ["", "Tájékoztatás"])
+def test_parse_alert_banner_without_level(text: str) -> None:
+    """A banner without a level is not an alert."""
+    banner = f'<div class="inlineWeatherAlert"><i></i>{text}</div>'
+    result = parse_hourly(ALERT_HTML.replace("<body>", f"<body>{banner}"), NOW)
+
+    assert len(result["alerts"]) == 3
+
+
 def test_parse_alert_levels_fixture() -> None:
     """All types are read; those listed only for today have no current level."""
     levels = parse_alert_levels(load_fixture("alerts_budapest.json"))["alert_levels"]

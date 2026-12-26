@@ -29,7 +29,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - `/30napos/` drops today's column during the day (observed 20:31 local), so the first column isn't always today (#172, PR #171).
 - `/elorejelzes/` has detailed hourly cards plus a long-range table lower down; only the cards are used.
 - Temperatures are integers. Hourly precipitation in mm is usually absent; rain-bar heights are pixels, not mm.
-- Alert texts are Hungarian as shown on the site.
+- Alert texts are Hungarian as shown on the site. An alert for the day is a `div.inlineWeatherAlert` banner without the hourly `genericHourlyAlert` texts ("Sárga figyelmeztetés sűrű ködre", seen for Budapest on 2026-12-26; the level is only in the text). `div#topalertbar` was not on six live pages that day but is still read.
 - The API (verified 2026-12-26) answers unknown places with HTTP 200 and `{"error": {"message": "Nincs ilyen város!"}}`. It needs the exact name ("Budapest", "Budapest XI. ker"), so the coordinator asks for the name in the website's `<title>`. Responses have `max-age=300`.
 - `/current_weather/<place>/` has `alert.now` (thunderstorm, wind, rain, freezing rain, blowing snow) and `alert.today` (also snow, fog, frost, heat) with levels 0-3. `alert.text` is one sentence for all of them.
 - `/station_measurements/&user=<user>&fields=...` (no question mark) returns the last 24 h, about every minute, also for other users' stations; records may lack fields. An unknown user is an empty `id`. Wind is in m/s (values are multiples of 1 km/h or 1 mph). The station page (`/automata/<user>`) labels `csap1` as mm/h intensity and `csap24` as mm/24h, a sliding sum. Verified 2026-12-26.
@@ -51,6 +51,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Log
 
+- 2026-12-26: The alert banner of the forecast page turns on the alert binary sensors.
 - 2026-12-26: Hourly wind speed in km/h from the API.
 - 2026-12-26: Weather stations of Időkép users.
 - 2026-12-26: Alert level per type from the API of the Android app; first use of that API.

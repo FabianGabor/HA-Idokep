@@ -306,7 +306,7 @@ logger:
 
 - Az óránkénti előrejelzésben megjelent a szélirány, a szélsebesség (km/h) és a szél szöveges leírása.
 - Időkép-felhasználók időjárás-állomásai is hozzáadhatók, saját szenzorokkal.
-- Új szenzorok mutatják riasztástípusonként (zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy, hőség) az aktuális és a mai szintet. A meglévő riasztásszenzorok változatlanok.
+- Új szenzorok mutatják riasztástípusonként (zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy, hőség) az aktuális és a mai szintet. A meglévő riasztásszenzorok az előrejelzés fölött kiírt, egész napra szóló figyelmeztetést (pl. „Sárga figyelmeztetés sűrű ködre”) is jelzik.
 - Új szenzorok mutatják a napi előrejelzésben jelzett időjárási jelenségeket (mai, holnapi és következő), pl. „Köd”. A 2026.12.1 béta verzióiban lévő veszélyjelzés entitások megszűntek, a rájuk épülő kártyákat és automatizálásokat állítsd át az új szenzorokra.
 - Az Időkép-térkép közeli észlelései megjeleníthetők a Térkép kártyán, és új szenzor mutatja a legközelebbit.
 - Két új kamera entitás mutatja az Időkép radarképét és radarvideóját.
