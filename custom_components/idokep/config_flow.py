@@ -18,7 +18,14 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import IdokepApiClient, IdokepApiClientCommunicationError, Page
-from .const import CONF_LOCATION, CONF_USER, DOMAIN, LOGGER, SUBENTRY_STATION
+from .const import (
+    CONF_LOCATION,
+    CONF_PRIORITY,
+    CONF_USER,
+    DOMAIN,
+    LOGGER,
+    SUBENTRY_STATION,
+)
 from .entity import location_unique_id
 from .observations import observation_area
 from .parser import (
@@ -44,6 +51,15 @@ DATA_SCHEMA = probatio.Schema(
 
 STATION_SCHEMA = probatio.Schema(
     {probatio.Required(CONF_USER): selector.TextSelector()}
+)
+STATION_ORDER_SCHEMA = probatio.Schema(
+    {
+        probatio.Optional(CONF_PRIORITY): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=1, max=99, step=1, mode=selector.NumberSelectorMode.BOX
+            )
+        )
+    }
 )
 
 CONF_AREA = "area"
@@ -200,7 +216,7 @@ class IdokepOptionsFlow(OptionsFlowWithReload):
 
 
 class IdokepStationFlow(ConfigSubentryFlow):
-    """Add the weather station of an Időkép user."""
+    """Add the weather station of an Időkép user, or change its place in the order."""
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -237,4 +253,22 @@ class IdokepStationFlow(ConfigSubentryFlow):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(STATION_SCHEMA, user_input),
             errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Set which station is preferred for the common sensors."""
+        subentry = self._get_reconfigure_subentry()
+        if user_input is not None:
+            data = {CONF_USER: subentry.data[CONF_USER]}
+            if (priority := user_input.get(CONF_PRIORITY)) is not None:
+                data[CONF_PRIORITY] = int(priority)
+            return self.async_update_and_abort(self._get_entry(), subentry, data=data)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                STATION_ORDER_SCHEMA, subentry.data
+            ),
+            description_placeholders={"station": subentry.title},
         )

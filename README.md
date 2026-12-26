@@ -92,6 +92,8 @@ Egy helyszínhez az Időkép felhasználóinak időjárás-állomásait is felve
 
 Egy helyszínhez több állomás is tartozhat, és az állomásnak nem kell a településen lennie. Törölni ugyanitt, az állomás **⋮** menüjében tudod.
 
+Ha több állomást adsz hozzá, a helyszín *Mért…* szenzorai automatikusan átváltanak a következőre, amikor egy állomásnak már nincs 1 óránál frissebb adata. Alapból a hozzáadás sorrendje számít. Ha mást szeretnél, az állomásnál válaszd a **Sorrend módosítása** lehetőséget, és add meg, hányadik legyen az állomás.
+
 ### Észlelések területe
 
 A bejegyzés **Beállítás** (fogaskerék) gombjával térképen megadhatod, melyik terület észleléseit mutassa az integráció. Alapból ez a Home Assistantban beállított otthon 80 km-es környezete. Ha a helyszín máshol van, vagy több helyszínt használsz, mozgasd a középpontot a településre.
@@ -161,6 +163,8 @@ Minden hozzáadott állomás külön „Időkép <hely> (<felhasználónév>)”
 | Utolsó mérés | Diagnosztikai szenzor: az állomás legutóbbi mérésének időpontja |
 
 Az 1 óránál régebbi mérés nem jelenik meg: ha az állomás leáll, a szenzorai „nem elérhető” állapotba kerülnek, az *Utolsó mérés* pedig mutatja, mikor küldött adatot utoljára (legfeljebb egy napra visszamenőleg).
+
+Legalább két állomásnál a helyszín „Időkép <település>” eszközén közös szenzorok is létrejönnek: *Mért hőmérséklet*, *Mért páratartalom*, *Mért légnyomás*, *Mért szélirány*, *Mért szélerő*, *Mért széllökés*, *Mért csapadékintenzitás* és *Mért 24 órás csapadék*. Mindegyik a sorrendben az első olyan állomás értékét mutatja, amelyiknek 1 óránál frissebb mérése van, ezért a különböző értékek más-más állomásról is származhatnak. A `station` attribútum mutatja, melyikről. Ha az előrébb álló állomás újra küld adatot, a szenzor visszavált rá. Egy-egy sikertelen lekérdezés miatt nem vált. Ha csak egy állomás marad, a közös szenzorok törlődnek.
 
 ### Észlelések (térkép)
 
@@ -305,7 +309,7 @@ logger:
 ## Frissítés korábbi verzióról
 
 - Az óránkénti előrejelzésben megjelent a szélirány, a szélsebesség (km/h) és a szél szöveges leírása.
-- Időkép-felhasználók időjárás-állomásai is hozzáadhatók, saját szenzorokkal.
+- Időkép-felhasználók időjárás-állomásai is hozzáadhatók, saját szenzorokkal. Több állomásnál a helyszín közös szenzorai automatikusan átváltanak arra, amelyik friss adatot küld.
 - Új szenzorok mutatják riasztástípusonként (zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy, hőség) az aktuális és a mai szintet. A meglévő riasztásszenzorok az előrejelzés fölött kiírt, egész napra szóló figyelmeztetést (pl. „Sárga figyelmeztetés sűrű ködre”) is jelzik.
 - Új szenzorok mutatják a napi előrejelzésben jelzett időjárási jelenségeket (mai, holnapi és következő), pl. „Köd”. A 2026.12.1 béta verzióiban lévő veszélyjelzés entitások megszűntek, a rájuk épülő kártyákat és automatizálásokat állítsd át az új szenzorokra.
 - Az Időkép-térkép közeli észlelései megjeleníthetők a Térkép kártyán, és új szenzor mutatja a legközelebbit.

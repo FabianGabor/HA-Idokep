@@ -81,6 +81,30 @@
       },
       "station_measured_at": {
         "default": "mdi:clock-outline"
+      },
+      "measured_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "measured_pressure": {
+        "default": "mdi:gauge"
+      },
+      "measured_humidity": {
+        "default": "mdi:water-percent"
+      },
+      "measured_wind_bearing": {
+        "default": "mdi:compass-outline"
+      },
+      "measured_wind_speed": {
+        "default": "mdi:weather-windy"
+      },
+      "measured_wind_gust": {
+        "default": "mdi:weather-windy-variant"
+      },
+      "measured_precipitation_intensity": {
+        "default": "mdi:weather-pouring"
+      },
+      "measured_precipitation_24h": {
+        "default": "mdi:weather-rainy"
       }
     },
     "binary_sensor": {

@@ -130,7 +130,7 @@ STATION_FIELDS: dict[str, tuple[str, float, float]] = {
 # Plausible limit of the hourly forecast in km/h.
 _MAX_WIND_SPEED = 300
 # Older measurements are not current any more; stations report every few minutes.
-_MAX_MEASUREMENT_AGE = dt.timedelta(hours=1)
+MAX_MEASUREMENT_AGE = dt.timedelta(hours=1)
 _MAX_CLOCK_DRIFT = dt.timedelta(minutes=10)
 _HU_MONTHS: dict[str, int] = {
     "január": 1,
@@ -847,16 +847,19 @@ def parse_station(content: str, now: dt.datetime | None = None) -> dict[str, Any
         key=lambda item: item[0],
     )
     measurements: dict[str, float] = {}
+    times: dict[str, dt.datetime] = {}
     for measured_at, record in dated:
-        if current - measured_at > _MAX_MEASUREMENT_AGE:
+        if current - measured_at > MAX_MEASUREMENT_AGE:
             continue
         for field, (name, low, high) in STATION_FIELDS.items():
             if (value := _measurement(record.get(field), low, high)) is not None:
                 measurements[name] = value
+                times[name] = measured_at
     place = payload.get("helyseg")
     return {
         "station_id": text,
         "place": place.strip() if isinstance(place, str) else "",
         "measured_at": dated[-1][0] if dated else None,
         "measurements": measurements,
+        "times": times,
     }

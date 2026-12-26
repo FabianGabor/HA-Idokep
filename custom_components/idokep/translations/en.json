@@ -40,7 +40,8 @@
     "station": {
       "entry_type": "Weather station",
       "initiate_flow": {
-        "user": "Add weather station"
+        "user": "Add weather station",
+        "reconfigure": "Change order"
       },
       "step": {
         "user": {
@@ -51,6 +52,16 @@
           },
           "data_description": {
             "user": "The part after automata/ in the address of the station page on idokep.hu. You can also paste the full address."
+          }
+        },
+        "reconfigure": {
+          "title": "Order of the station",
+          "description": "If the location has several stations, the “Measured…” sensors show the value of the first station in the order that has fresh data. Station: {station}",
+          "data": {
+            "priority": "Position"
+          },
+          "data_description": {
+            "priority": "The place of the station in the order; 1 is the first. If empty, the order of adding counts."
           }
         }
       },
@@ -434,6 +445,30 @@
       },
       "station_measured_at": {
         "name": "Last measurement"
+      },
+      "measured_temperature": {
+        "name": "Measured temperature"
+      },
+      "measured_pressure": {
+        "name": "Measured pressure"
+      },
+      "measured_humidity": {
+        "name": "Measured humidity"
+      },
+      "measured_wind_bearing": {
+        "name": "Measured wind direction"
+      },
+      "measured_wind_speed": {
+        "name": "Measured wind speed"
+      },
+      "measured_wind_gust": {
+        "name": "Measured wind gust"
+      },
+      "measured_precipitation_intensity": {
+        "name": "Measured precipitation intensity"
+      },
+      "measured_precipitation_24h": {
+        "name": "Measured 24-hour precipitation"
       }
     },
     "binary_sensor": {

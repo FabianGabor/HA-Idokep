@@ -14,6 +14,8 @@ CONF_LOCATION = "location"
 # A weather station of an Időkép user is a subentry of a location.
 SUBENTRY_STATION = "station"
 CONF_USER = "user"
+# Position of the station (from 1) when several measure the same value.
+CONF_PRIORITY = "priority"
 
 # The current conditions page is polled every cycle; forecasts change less often.
 UPDATE_INTERVAL = timedelta(minutes=15)
