@@ -488,3 +488,8 @@ async def test_wind_speed_expires_without_the_forecast(
     assert hours
     assert all(hour["wind_speed"] is None for hour in hours)
     assert hours[0]["wind_description"]
+
+    pages[Page.WIND] = load_fixture("wind_budapest.json")
+    freezer.tick(UPDATE_INTERVAL)
+    await coordinator.async_refresh()
+    assert coordinator.data["hourly_forecast"][0]["wind_speed"] is not None
