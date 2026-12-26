@@ -1,12 +1,16 @@
 {
   "domain": "idokep",
   "name": "Időkép",
+  "after_dependencies": [
+    "frontend"
+  ],
   "codeowners": [
     "@FabianGabor"
   ],
   "config_flow": true,
   "dependencies": [
-    "ffmpeg"
+    "ffmpeg",
+    "http"
   ],
   "documentation": "https://github.com/FabianGabor/HA-Idokep",
   "integration_type": "service",
