@@ -77,6 +77,7 @@ ALERT_TYPE_MAP: dict[str, str] = {
     "zivatar": "thunderstorm",
     "szél": "wind",
     "hó": "snow",
+    "havazás": "snow",
     "eső": "rain",
     "köd": "fog",
     "hőség": "heat",
@@ -90,11 +91,12 @@ _DAILY_WARNING_TYPES: tuple[tuple[str, str], ...] = (
     ("szeles", "wind"),
     ("havazás", "snow"),
 )
+# The most severe first, in case a text mentions several levels.
 _ALERT_LEVEL_WORDS: tuple[tuple[str, str], ...] = (
-    ("sárga", "yellow"),
-    ("narancs", "orange"),
     ("piros", "red"),
     ("vörös", "red"),
+    ("narancs", "orange"),
+    ("sárga", "yellow"),
 )
 # Alert types of the API and their English names (the levels are 0-3).
 API_ALERT_TYPES: dict[str, str] = {
@@ -431,7 +433,7 @@ def _parse_alerts(document: LexborHTMLParser) -> list[dict[str, Any]]:
 
     # The banner above the forecast, e.g. "Sárga figyelmeztetés sűrű ködre".
     for banner in document.css("div.inlineWeatherAlert"):
-        text = " ".join(banner.text().split())
+        text = " ".join(banner.text(separator=" ").split())
         if (level := _alert_level(text)) is not None:
             add(level, text, None)
 
