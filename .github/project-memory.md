@@ -4,7 +4,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Decisions
 
-- **Scraping, not an API.** Időkép has no public API. Requests send browser-like headers (`api.py`) because idokep.hu answered non-browser user agents inconsistently (403s, PR #163). Időkép shows ads and likely dislikes scraping: keep request volume low.
+- **Scraping first, the app's API only for what the website lacks** (maintainer decision, 2026-12-26). Időkép has no official public API. `androidapi.idokep.hu/api` (JSON, used by the Android app) is unofficial, so everything built on it is optional and must not affect the entities fed by the website. Requests send browser-like headers (`api.py`) because idokep.hu answered non-browser user agents inconsistently (403s, PR #163). Időkép shows ads and likely dislikes scraping: keep request volume low.
 - **Polling cadence** (maintainer choice, 2026-12): current 15 min, hourly 30 min, daily 60 min (`const.py`). Időkép's own update cadence is unknown (maintainer guesses ~10 min).
 - **Radar** (maintainer choice, 2026-12-25): `/radar/radar0.jpg` and `cdn.idokep.hu/radar/radar.mp4`, enabled by default, because every user downloads it for themselves. Both have `max-age=300` and are nationwide, so `radar.py` shares one cache between entries and downloads only while a camera is viewed. The MP4 (H.264, 12 s) is decoded once per download to JPEG frames at 5 fps; `stream` cannot loop a file. Downloads run in a shared task, because HA cancels a camera request after 10 s and whenever a viewer leaves; a killed ffmpeg must be drained with `communicate()`, `wait()` can hang. The camera pictures of both entities use the still image, so dashboards don't start ffmpeg.
 - **Stale data limits:** hourly/alerts usable for 1 h, daily for 26 h after the last success; beyond that the data is dropped rather than shown stale. Alert/storm binary sensors become unavailable without fresh hourly data.
@@ -29,6 +29,9 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - `/elorejelzes/` has detailed hourly cards plus a long-range table lower down; only the cards are used.
 - Temperatures are integers. Hourly precipitation in mm is usually absent; rain-bar heights are pixels, not mm.
 - Alert texts are Hungarian as shown on the site.
+- The API (verified 2026-12-26) answers unknown places with HTTP 200 and `{"error": {"message": "Nincs ilyen város!"}}`. It needs the exact name ("Budapest", "Budapest XI. ker"), so the coordinator asks for the name in the website's `<title>`. Responses have `max-age=300`.
+- `/current_weather/<place>/` has `alert.now` (thunderstorm, wind, rain, freezing rain, blowing snow) and `alert.today` (also snow, fog, frost, heat) with levels 0-3. `alert.text` is one sentence for all of them.
+- `/weather/<place>/`: hourly `rain` is unusable as mm: it was "1" at 0 % in fog and "0" at 50-73 % with "eső" (2026-12-26).
 - Hourly wind (#154): the strength is only a word, the bearing is `--rotateAngle` in degrees and names the direction the wind blows from (190° = "déli"). The text is passed on unchanged as `wind_description`. Maintainer decision (2026-12-25): never convert the words to km/h, because the number would be a guess.
 - The daily strip on `/idojaras/` covers 15 days and carries the same per-day warnings (`alertIcons/` lines in the popover) as `/30napos/`. Both pages drop today in the evening (`/idojaras/` still had it at 17:30 on 2026-12-18, but not at 19:19 on 2026-12-25), so the coordinator keeps today's warnings and precipitation until midnight. After a restart in the evening they are unknown.
 - Responses may occasionally fail to decode; treated as communication errors (retry, keep stale data).
@@ -46,6 +49,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Log
 
+- 2026-12-26: Alert level per type from the API of the Android app; first use of that API.
 - 2026-12-25: Conventional Commits checked by a Git hook and a workflow; Dependabot and release commits use typed subjects; `CLAUDE.md` imports `AGENTS.md`.
 - 2026-12-23: Budapest districts resolve to their own Időkép page instead of being treated as aliases of Budapest (#182); the config flow stores and shows the resolved name.
 - 2026-12-20: The release workflow synchronizes the Python project version and uv lock with the tagged integration version.

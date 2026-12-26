@@ -15,6 +15,8 @@ CONF_LOCATION = "location"
 UPDATE_INTERVAL = timedelta(minutes=15)
 # The map data changes all the time and may be cached for 5 minutes.
 OBSERVATION_UPDATE_INTERVAL = timedelta(minutes=5)
+# Alerts can be raised at any time, so they are as fresh as the current conditions.
+ALERTS_REFRESH_INTERVAL = UPDATE_INTERVAL
 HOURLY_REFRESH_INTERVAL = timedelta(minutes=30)
 DAILY_REFRESH_INTERVAL = timedelta(minutes=60)
 

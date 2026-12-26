@@ -30,6 +30,33 @@
       },
       "nearest_observation": {
         "default": "mdi:map-marker-account"
+      },
+      "alert_thunderstorm": {
+        "default": "mdi:weather-lightning"
+      },
+      "alert_wind": {
+        "default": "mdi:weather-windy"
+      },
+      "alert_rain": {
+        "default": "mdi:weather-pouring"
+      },
+      "alert_freezing_rain": {
+        "default": "mdi:weather-snowy-rainy"
+      },
+      "alert_blowing_snow": {
+        "default": "mdi:weather-snowy-heavy"
+      },
+      "alert_snow": {
+        "default": "mdi:weather-snowy"
+      },
+      "alert_fog": {
+        "default": "mdi:weather-fog"
+      },
+      "alert_frost": {
+        "default": "mdi:snowflake-alert"
+      },
+      "alert_heat": {
+        "default": "mdi:thermometer-high"
       }
     },
     "binary_sensor": {

@@ -5,19 +5,21 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import math
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .api import (
+    API_PAGES,
     IdokepApiClientCommunicationError,
     IdokepApiClientError,
     IdokepApiClientRateLimitError,
     Page,
 )
 from .const import (
+    ALERTS_REFRESH_INTERVAL,
     CONF_LOCATION,
     DAILY_REFRESH_INTERVAL,
     DOMAIN,
@@ -29,6 +31,7 @@ from .parser import (
     BUDAPEST_TZ,
     IdokepParseError,
     location_matches,
+    parse_alert_levels,
     parse_current,
     parse_daily,
     parse_hourly,
@@ -53,14 +56,17 @@ _PARSERS: dict[Page, Callable[[str, dt.datetime | None], dict[str, Any]]] = {
     Page.CURRENT: parse_current,
     Page.HOURLY: parse_hourly,
     Page.DAILY: parse_daily,
+    Page.ALERTS: parse_alert_levels,
 }
 _REFRESH_INTERVALS: dict[Page, dt.timedelta] = {
     Page.HOURLY: HOURLY_REFRESH_INTERVAL,
     Page.DAILY: DAILY_REFRESH_INTERVAL,
+    Page.ALERTS: ALERTS_REFRESH_INTERVAL,
 }
 _MAX_SECTION_AGE: dict[Page, dt.timedelta] = {
     Page.HOURLY: dt.timedelta(hours=1),
     Page.DAILY: dt.timedelta(hours=26),
+    Page.ALERTS: dt.timedelta(hours=1),
 }
 _MAX_RETRY_AFTER = dt.timedelta(days=7)
 
@@ -82,8 +88,9 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     Fetch all Időkép pages for one location.
 
     The current conditions page is required and fetched every cycle. The hourly
-    (with alerts) and daily forecast pages are refreshed on slower cadences and
-    keep their previous data if a refresh fails.
+    (with alerts) and daily forecast pages and the alert levels of the API are
+    optional: they have their own cadence and keep their previous data if a refresh
+    fails.
     """
 
     config_entry: IdokepConfigEntry
@@ -141,10 +148,12 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return False
         return (now or dt_util.utcnow()) - fetched_at <= max_age
 
-    async def _async_fetch_parse(self, page: Page, now: dt.datetime) -> dict[str, Any]:
-        html = await self.client.async_get_page(page)
+    async def _async_fetch_parse(
+        self, page: Page, now: dt.datetime, location: str | None = None
+    ) -> dict[str, Any]:
+        content = await self.client.async_get_page(page, location)
         try:
-            return await self.hass.async_add_executor_job(_PARSERS[page], html, now)
+            return await self.hass.async_add_executor_job(_PARSERS[page], content, now)
         except IdokepParseError:
             raise
         except Exception as err:
@@ -152,28 +161,40 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             msg = f"Unexpected {page} page content: {err!r}"
             raise IdokepParseError(msg) from err
 
+    async def _async_fetch_pages(
+        self, pages: list[Page], now: dt.datetime, location: str | None = None
+    ) -> dict[Page, dict[str, Any] | BaseException]:
+        results = await asyncio.gather(
+            *(self._async_fetch_parse(page, now, location) for page in pages),
+            return_exceptions=True,
+        )
+        return dict(zip(pages, results, strict=True))
+
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch and merge all due pages."""
         now = dt_util.utcnow()
-        pages = [Page.CURRENT, *self._due_sections(now)]
-        results = await asyncio.gather(
-            *(self._async_fetch_parse(page, now) for page in pages),
-            return_exceptions=True,
+        due = self._due_sections(now)
+        outcome = await self._async_fetch_pages(
+            [Page.CURRENT, *(page for page in due if page not in API_PAGES)], now
         )
-        outcome = dict(zip(pages, results, strict=True))
 
         current = outcome.pop(Page.CURRENT)
         if isinstance(current, BaseException):
             self._raise_current_failure(current)
         self.parse_failures = 0
-        self._check_location(current["location_name"])
+        location = current["location_name"]
+        self._check_location(location)
+        # The API rejects names in another spelling, which the website accepts.
+        outcome |= await self._async_fetch_pages(
+            [page for page in due if page in API_PAGES], now, location
+        )
 
         for page, result in outcome.items():
             self._store_section(page, result, now)
 
         return self._merge(current, now)
 
-    def _raise_current_failure(self, err: BaseException) -> None:
+    def _raise_current_failure(self, err: BaseException) -> NoReturn:
         placeholders = {"location": self.location}
         if isinstance(err, IdokepApiClientRateLimitError):
             raise UpdateFailed(
@@ -297,4 +318,8 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["daily_forecast"] = [
                 item for item in daily["daily_forecast"] if item["datetime"] >= today
             ]
+        if (alerts := self.sections.get(Page.ALERTS)) and self.is_section_fresh(
+            Page.ALERTS, now
+        ):
+            data["alert_levels"] = alerts["alert_levels"]
         return data

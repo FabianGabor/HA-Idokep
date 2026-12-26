@@ -56,15 +56,50 @@ async def test_section_cadence(
 
     freezer.tick(dt.timedelta(minutes=15))
     await coordinator.async_refresh()
-    assert _fetched(mock_get_page) == [Page.CURRENT]
+    assert _fetched(mock_get_page) == [Page.CURRENT, Page.ALERTS]
 
     freezer.tick(dt.timedelta(minutes=15))
     await coordinator.async_refresh()
-    assert _fetched(mock_get_page) == [Page.CURRENT, Page.HOURLY]
+    assert _fetched(mock_get_page) == [Page.CURRENT, Page.HOURLY, Page.ALERTS]
 
     freezer.tick(dt.timedelta(minutes=30))
     await coordinator.async_refresh()
-    assert _fetched(mock_get_page) == [Page.CURRENT, Page.HOURLY, Page.DAILY]
+    assert _fetched(mock_get_page) == [
+        Page.CURRENT,
+        Page.HOURLY,
+        Page.DAILY,
+        Page.ALERTS,
+    ]
+
+
+async def test_api_is_asked_for_the_resolved_location(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_get_page: AsyncMock,
+    setup_integration: Callable,
+) -> None:
+    """The API only knows the official spelling, unlike the website."""
+    hass.config_entries.async_update_entry(config_entry, data={"location": "budapest"})
+    await setup_integration()
+    assert mock_get_page.await_args_list[0].args == (Page.CURRENT, None)
+    assert mock_get_page.await_args_list[-1].args == (Page.ALERTS, "Budapest")
+
+
+async def test_api_is_not_asked_for_a_wrong_location(
+    coordinator: IdokepDataUpdateCoordinator,
+    mock_get_page: AsyncMock,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """No data of the place Időkép serves instead is requested."""
+    pages[Page.CURRENT] = pages[Page.CURRENT].replace(
+        "<title>Budapest", "<title>Szeged"
+    )
+    _fetched(mock_get_page)
+    freezer.tick(UPDATE_INTERVAL)
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert _fetched(mock_get_page) == [Page.CURRENT]
 
 
 async def test_stale_forecast_items_are_dropped(
@@ -136,13 +171,30 @@ async def test_rate_limited_section_waits_for_retry_after(
 
     freezer.tick(UPDATE_INTERVAL)
     await coordinator.async_refresh()
-    assert _fetched(mock_get_page) == [Page.CURRENT]
+    assert _fetched(mock_get_page) == [Page.CURRENT, Page.ALERTS]
 
     pages[Page.HOURLY] = load_fixture("hourly_budapest.html")
     freezer.tick(dt.timedelta(minutes=45))
     await coordinator.async_refresh()
     assert Page.HOURLY in _fetched(mock_get_page)
     assert Page.HOURLY not in coordinator.section_retry_after
+
+
+@pytest.mark.parametrize("retry_after", [None, float("nan")])
+async def test_rate_limited_section_without_usable_retry_after(
+    coordinator: IdokepDataUpdateCoordinator,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+    retry_after: float | None,
+) -> None:
+    """Without a usable Retry-After the section waits for its own interval."""
+    pages[Page.HOURLY] = IdokepApiClientRateLimitError(retry_after)
+    freezer.tick(HOURLY_REFRESH_INTERVAL)
+    await coordinator.async_refresh()
+    assert (
+        coordinator.section_retry_after[Page.HOURLY]
+        == dt.datetime.now(dt.UTC) + HOURLY_REFRESH_INTERVAL
+    )
 
 
 async def test_expired_forecast_sections_are_not_merged(

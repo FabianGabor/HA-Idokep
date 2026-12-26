@@ -36,6 +36,23 @@ def test_page_url_uses_district_name_known_by_idokep() -> None:
     )
 
 
+def test_page_url_of_the_api() -> None:
+    """The API of the mobile app has another host and a trailing slash."""
+    assert page_url(Page.ALERTS, "Győr") == (
+        "https://androidapi.idokep.hu/api/current_weather/Gy%C5%91r/"
+    )
+
+
+async def test_get_page_of_another_spelling(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The given name replaces the configured one."""
+    aioclient_mock.get(page_url(Page.ALERTS, "Budapest"), text="{}")
+    client = IdokepApiClient(async_get_clientsession(hass), "budapest")
+
+    assert await client.async_get_page(Page.ALERTS, "Budapest") == "{}"
+
+
 async def test_get_page(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
@@ -53,6 +70,7 @@ async def test_get_page(
         ({"Retry-After": "120"}, 120.0),
         ({"Retry-After": "Fri, 18 Dec 2026 17:00:00 GMT"}, 1800.0),
         ({"Retry-After": "Fri, 18 Dec 2026 16:00:00 GMT"}, 0.0),
+        ({"Retry-After": "Fri, 18 Dec 2026 17:00:00 -0000"}, 1800.0),
         ({"Retry-After": "soon"}, None),
         ({"Retry-After": "nan"}, None),
         ({"Retry-After": "inf"}, None),
