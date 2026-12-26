@@ -7,6 +7,7 @@ import datetime as dt
 import sys
 from collections.abc import Callable, Generator
 from http import HTTPStatus
+from io import BytesIO
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -16,6 +17,7 @@ from homeassistant.components.camera import async_get_image
 from homeassistant.components.camera.const import DATA_COMPONENT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from PIL import Image
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
 )
@@ -26,11 +28,22 @@ from custom_components.idokep.radar import (
     RadarError,
     async_extract_frames,
     async_get_radar,
+    restore_proportions,
 )
 
 from .helpers import entity_id
 
-JPEG = b"\xff\xd8image\xff\xd9"
+
+def _jpeg(size: tuple[int, int] = (970, 648), mode: str = "RGB") -> bytes:
+    """Return an image whose left half is black and right half is white."""
+    image = Image.new(mode, size)
+    image.paste(Image.new(mode, size, "white"), (size[0] // 2, 0))
+    output = BytesIO()
+    image.save(output, "JPEG")
+    return output.getvalue()
+
+
+JPEG = _jpeg()
 FRAMES = [b"\xff\xd8one\xff\xd9", b"\xff\xd8two\xff\xd9"]
 
 
@@ -74,6 +87,57 @@ async def test_radar_image_is_fetched_on_demand_and_cached(
     freezer.tick(dt.timedelta(minutes=5))
     await async_get_image(hass, camera)
     assert aioclient_mock.call_count == 2
+
+
+async def test_squeezed_radar_image_is_stretched(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """The camera shows the squeezed image in the proportions of the video."""
+    aioclient_mock.get(RADAR_IMAGE_URL, content=_jpeg((840, 626)))
+    await setup_integration()
+    content = (
+        await async_get_image(hass, entity_id(hass, "camera", "radar_image"))
+    ).content
+    with Image.open(BytesIO(content)) as image:
+        assert (image.format, image.size) == ("JPEG", (970, 648))
+        # The whole picture is stretched, nothing is cropped or padded.
+        gray = image.convert("L")
+        assert [gray.getpixel((x, 324)) for x in (0, 475, 495, 969)] == [0, 0, 255, 255]
+
+
+@pytest.mark.parametrize("size", [(970, 648), (1940, 1296), (626, 840), (840, 625)])
+def test_other_radar_image_sizes_are_unchanged(size: tuple[int, int]) -> None:
+    """An image that is not known to be squeezed is not touched."""
+    image = _jpeg(size)
+    assert restore_proportions(image) is image
+
+
+def test_grayscale_radar_image_is_stretched() -> None:
+    """The colour mode does not matter."""
+    with Image.open(BytesIO(restore_proportions(_jpeg((840, 626), "L")))) as image:
+        assert (image.mode, image.size) == ("L", (970, 648))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(b"", id="empty"),
+        pytest.param(b"<html>", id="html"),
+        pytest.param(b"\xff\xd8image\xff\xd9", id="corrupt"),
+        pytest.param(_jpeg((840, 626))[:3000], id="truncated"),
+        pytest.param(_jpeg()[:3000], id="truncated, other size"),
+        pytest.param(
+            _jpeg().replace(b"\x02\x88\x03\xca", b"\xff\xff\xff\xff"), id="huge"
+        ),
+        pytest.param(b"\x89PNG\r\n\x1a\n", id="png"),
+    ],
+)
+def test_unreadable_radar_image(data: bytes) -> None:
+    """Unusable content becomes a RadarError, so the previous image is kept."""
+    with pytest.raises(RadarError, match="not a readable JPEG"):
+        restore_proportions(data)
 
 
 async def test_radar_image_outage(
@@ -183,7 +247,7 @@ async def test_slow_download_is_shared(
 
     async def _slow(*_args: object) -> bytes:
         await release.wait()
-        return FRAMES[0]
+        return JPEG
 
     with patch("custom_components.idokep.radar.async_get_bytes", side_effect=_slow) as (
         get_bytes
@@ -194,13 +258,13 @@ async def test_slow_download_is_shared(
         second = asyncio.create_task(radar.async_get_image())
         await asyncio.sleep(0)
         release.set()
-        assert await second == FRAMES[0]
+        assert await second == JPEG
         get_bytes.assert_called_once()
 
         release.clear()
         freezer.tick(dt.timedelta(minutes=5))
         with patch("custom_components.idokep.radar.asyncio.wait", _no_wait):
-            assert await radar.async_get_image() == FRAMES[0]
+            assert await radar.async_get_image() == JPEG
         release.set()
         await hass.async_block_till_done(wait_background_tasks=True)
 
