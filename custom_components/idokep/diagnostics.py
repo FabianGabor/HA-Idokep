@@ -32,6 +32,8 @@ async def async_get_config_entry_diagnostics(
         data["alert_counts_by_level"] = {
             level: len(alerts) for level, alerts in current["alerts_by_level"].items()
         }
+    if "alert_levels" in current:
+        data["alert_levels"] = current["alert_levels"]
     return {
         "entry": {"entry_id": entry.entry_id},
         "coordinator": {

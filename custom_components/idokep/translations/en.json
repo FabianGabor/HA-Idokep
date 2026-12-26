@@ -120,6 +120,267 @@
           "sunny": "Sunny",
           "windy": "Windy"
         }
+      },
+      "alert_thunderstorm": {
+        "name": "Thunderstorm alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_wind": {
+        "name": "Wind alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_rain": {
+        "name": "Rain alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_freezing_rain": {
+        "name": "Freezing rain alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_blowing_snow": {
+        "name": "Blowing snow alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_snow": {
+        "name": "Snow alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_fog": {
+        "name": "Fog alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_frost": {
+        "name": "Frost alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
+      },
+      "alert_heat": {
+        "name": "Heat alert",
+        "state": {
+          "none": "None",
+          "yellow": "Yellow",
+          "orange": "Orange",
+          "red": "Red"
+        },
+        "state_attributes": {
+          "now": {
+            "name": "Now",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          },
+          "today": {
+            "name": "Today",
+            "state": {
+              "none": "None",
+              "yellow": "Yellow",
+              "orange": "Orange",
+              "red": "Red"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {

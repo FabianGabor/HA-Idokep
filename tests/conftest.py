@@ -23,6 +23,7 @@ PAGE_FIXTURES: dict[Page, str] = {
     Page.CURRENT: "current_budapest.html",
     Page.HOURLY: "hourly_budapest.html",
     Page.DAILY: "daily_budapest.html",
+    Page.ALERTS: "alerts_budapest.json",
 }
 
 
@@ -75,7 +76,7 @@ def mock_get_page(
 ) -> Generator[AsyncMock]:
     """Patch the HTTP client to serve fixture pages."""
 
-    async def _get_page(page: Page) -> str:
+    async def _get_page(page: Page, _location: str | None = None) -> str:
         result = pages[page]
         if isinstance(result, Exception):
             raise result

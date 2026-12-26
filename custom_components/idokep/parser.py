@@ -92,6 +92,23 @@ _ALERT_LEVEL_WORDS: tuple[tuple[str, str], ...] = (
     ("piros", "red"),
     ("vörös", "red"),
 )
+# Alert types of the API and their English names (the levels are 0-3).
+API_ALERT_TYPES: dict[str, str] = {
+    "zivatar": "thunderstorm",
+    "szel": "wind",
+    "eso": "rain",
+    "onoseso": "freezing_rain",
+    "hofuvas": "blowing_snow",
+    "ho": "snow",
+    "kod": "fog",
+    "fagy": "frost",
+    "meleg": "heat",
+}
+# Időkép lists the other types only for the day.
+_CURRENT_ALERT_TYPES = frozenset(
+    {"thunderstorm", "wind", "rain", "freezing_rain", "blowing_snow"}
+)
+API_ALERT_LEVELS: tuple[str, ...] = ("none", *ALERT_LEVELS)
 _HU_MONTHS: dict[str, int] = {
     "január": 1,
     "február": 2,
@@ -149,6 +166,7 @@ _ICON_ALIASES: dict[str, str] = {
 }
 
 _unknown_conditions: set[str] = set()
+_unknown_alert_types: set[str] = set()
 
 
 def map_condition(text: str | None) -> str | None:
@@ -398,6 +416,100 @@ def _parse_alerts(document: LexborHTMLParser) -> list[dict[str, Any]]:
         icon_url = f"{BASE_URL}{src}" if src and src.startswith("/") else src
         add(level, description, icon_url)
     return alerts
+
+
+def _parse_api(content: str) -> dict[str, Any]:
+    """Return the JSON object of an API response; errors come with HTTP 200."""
+    try:
+        payload = json.loads(content)
+    except ValueError as err:
+        msg = "The API response is not valid JSON"
+        raise IdokepParseError(msg) from err
+    if not isinstance(payload, dict):
+        msg = "The API response is not an object"
+        raise IdokepParseError(msg)
+    if (error := payload.get("error")) is not None:
+        message = error.get("message") if isinstance(error, dict) else error
+        msg = f"The API returned an error: {message}"
+        raise IdokepParseError(msg)
+    return payload
+
+
+def _int_value(value: Any) -> int | None:
+    """Return an integer the API sent as a number or as a string."""
+    if isinstance(value, bool) or not isinstance(value, int | str):
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return None
+
+
+def _api_alert(entry: Any) -> tuple[str, int] | None:
+    """Return the English type and the level of an alert, None if unreadable."""
+    if not isinstance(entry, dict) or not isinstance(code := entry.get("type"), str):
+        return None
+    if (alert_type := API_ALERT_TYPES.get(code)) is None:
+        if code not in _unknown_alert_types:
+            _unknown_alert_types.add(code)
+            LOGGER.warning(
+                "Unknown Időkép alert type %r, please report it at "
+                "https://github.com/FabianGabor/HA-Idokep/issues",
+                code,
+            )
+        return None
+    level = _int_value(entry.get("level"))
+    if level is None or not 0 <= level < len(API_ALERT_LEVELS):
+        return None
+    return alert_type, level
+
+
+def _combined_alert_level(
+    alert_type: str, periods: dict[str, int]
+) -> dict[str, str | None]:
+    names = {period: API_ALERT_LEVELS[level] for period, level in periods.items()}
+    expected = {"today"} | ({"now"} if alert_type in _CURRENT_ALERT_TYPES else set())
+    highest = max(periods.values())
+    return {
+        "level": API_ALERT_LEVELS[highest]
+        if highest or expected <= set(names)
+        else None,
+        "now": names.get("now"),
+        "today": names.get("today"),
+    }
+
+
+def parse_alert_levels(
+    content: str,
+    now: dt.datetime | None = None,  # noqa: ARG001
+) -> dict[str, Any]:
+    """
+    Parse the alert level per type from the API (/current_weather/<location>/).
+
+    Every type has a "now" and a "today" level. Időkép lists some types only for
+    today; a level that is missing or unreadable is None, never "none". The overall
+    level is the higher one, and only "none" if every expected level is known.
+    """
+    msg = "No alerts found in the API response"
+    alert = _parse_api(content).get("alert")
+    if not isinstance(alert, dict):
+        raise IdokepParseError(msg)
+    levels: dict[str, dict[str, int]] = {}
+    for period in ("now", "today"):
+        entries = alert.get(period)
+        for entry in entries if isinstance(entries, list) else []:
+            if (parsed := _api_alert(entry)) is not None:
+                alert_type, level = parsed
+                known = levels.setdefault(alert_type, {})
+                known[period] = max(level, known.get(period, 0))
+    if not levels:
+        raise IdokepParseError(msg)
+    return {
+        "alert_levels": {
+            alert_type: _combined_alert_level(alert_type, periods)
+            for alert_type, periods in levels.items()
+        }
+    }
 
 
 def alerts_by_level(alerts: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
