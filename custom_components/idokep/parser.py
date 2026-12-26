@@ -587,18 +587,14 @@ def _hourly_precipitation(card: LexborNode) -> float | None:
     return next((mm for text in texts if (mm := _mm(text)) is not None), None)
 
 
-def _parse_hourly_card(
-    card: LexborNode, day: dt.date, hour: int, minute: int
-) -> dict[str, Any]:
+def _parse_hourly_card(card: LexborNode, day: dt.date, time: dt.time) -> dict[str, Any]:
     temp = card.css_first("div.tempValue a")
     icon = card.css_first("div.forecast-icon-container a")
     chance_div = card.css_first("div.hourly-rain-chance")
     chance = _PERCENT_RE.search(_text(chance_div))
     wind_description, wind_bearing = _hourly_wind(card)
     return {
-        "datetime": dt.datetime.combine(
-            day, dt.time(hour, minute), tzinfo=BUDAPEST_TZ
-        ).isoformat(),
+        "datetime": dt.datetime.combine(day, time, tzinfo=BUDAPEST_TZ).isoformat(),
         "temperature": _first_int(_text(temp)),
         "condition": map_condition(_attr(icon, "data-bs-content")),
         "precipitation": _hourly_precipitation(card),
@@ -624,7 +620,8 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
     document = _document(html)
     local_now = _local_now(now)
     day = local_now.date()
-    last_hour: int | None = local_now.hour
+    last_hour = local_now.hour
+    previous: tuple[int, int] | None = None
     forecast: list[dict[str, Any]] = []
     for card in document.css("div.wide-hourly-forecast-card"):
         hour_div = card.css_first("div.wide-hourly-forecast-hour")
@@ -634,10 +631,13 @@ def parse_hourly(html: str, now: dt.datetime | None = None) -> dict[str, Any]:
         hour, minute = int(match.group(1)), int(match.group(2))
         if hour > 23 or minute > 59:  # noqa: PLR2004
             continue
-        if last_hour is not None and hour < last_hour:
+        if hour < last_hour:
             day += dt.timedelta(days=1)
         last_hour = hour
-        forecast.append(_parse_hourly_card(card, day, hour, minute))
+        # The same hour twice in a row is the one repeated when summer time ends.
+        time = dt.time(hour, minute, fold=int((hour, minute) == previous))
+        previous = (hour, minute)
+        forecast.append(_parse_hourly_card(card, day, time))
     if not forecast:
         msg = "No hourly forecast found on the page"
         raise IdokepParseError(msg)

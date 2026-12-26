@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.weather import (
     DOMAIN as WEATHER_DOMAIN,
@@ -78,6 +79,36 @@ async def test_forecasts(hass: HomeAssistant, setup_integration: Callable) -> No
         "precipitation": 8.0,
         "condition": "rainy",
     }
+
+
+@pytest.mark.parametrize(("unit", "expected"), [("km/h", [36, 0]), ("m/s", [10, 0])])
+async def test_wind_speed_unit(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    setup_integration: Callable,
+    unit: str,
+    expected: list[float],
+) -> None:
+    """The speed is converted from km/h, and calm is not a missing value."""
+    entry = await setup_integration()
+    entity_id = _weather_entity_id(hass)
+    entity_registry.async_update_entity_options(
+        entity_id, WEATHER_DOMAIN, {"wind_speed_unit": unit}
+    )
+    coordinator = entry.runtime_data.coordinator
+    first, second = coordinator.data["hourly_forecast"][:2]
+    hours = [{**first, "wind_speed": 36}, {**second, "wind_speed": 0}]
+    coordinator.async_set_updated_data({**coordinator.data, "hourly_forecast": hours})
+    await hass.async_block_till_done()
+    result = await hass.services.async_call(
+        WEATHER_DOMAIN,
+        SERVICE_GET_FORECASTS,
+        {"entity_id": entity_id, "type": "hourly"},
+        blocking=True,
+        return_response=True,
+    )
+    speeds = [hour["wind_speed"] for hour in result[entity_id]["forecast"]]
+    assert speeds == expected
 
 
 async def test_sunny_at_night_is_clear_night(
