@@ -164,6 +164,107 @@ async def test_legacy_weather_device_removed(
     assert main.identifiers == {(DOMAIN, ENTRY_ID)}
 
 
+async def test_entity_ids_contain_the_location(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    setup_integration: Callable,
+    mock_get_page: AsyncMock,
+    pages: dict,
+) -> None:
+    """Entities of several locations differ in the location, not in a number."""
+    hass.config.language = "hu"
+    await setup_integration()
+    pages[Page.CURRENT] = load_fixture("current_budapest.html").replace(
+        "<title>Budapest", "<title>Nyíregyháza"
+    )
+    other = MockConfigEntry(domain=DOMAIN, data={"location": "Nyíregyháza"})
+    other.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(other.entry_id)
+    await hass.async_block_till_done()
+
+    for entry_id, location in ((ENTRY_ID, "budapest"), (other.entry_id, "nyiregyhaza")):
+        entity_ids = {
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(entity_registry, entry_id)
+        }
+        assert {
+            f"weather.idokep_{location}",
+            f"sensor.idokep_{location}_homerseklet",
+            f"binary_sensor.idokep_{location}_elerhetoseg",
+            f"camera.idokep_{location}_radarkep",
+        } <= entity_ids
+        assert all(
+            entity_id.split(".")[1].startswith(f"idokep_{location}")
+            and not entity_id.endswith("_2")
+            for entity_id in entity_ids
+        )
+
+
+async def test_existing_entity_ids_are_kept(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    setup_integration: Callable,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Only the user changes existing IDs, with "Recreate entity IDs"."""
+    device = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(DOMAIN, ENTRY_ID)},
+        name="Időkép",
+    )
+    old = entity_registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{ENTRY_ID}_temperature",
+        config_entry=config_entry,
+        device_id=device.id,
+        has_entity_name=True,
+        object_id_base="Temperature",
+        original_name="Temperature",
+    )
+    assert old.entity_id == "sensor.idokep_temperature"
+
+    await setup_integration()
+
+    kept = entity_registry.async_get(old.entity_id)
+    assert kept is not None
+    assert hass.states.get(old.entity_id).state == "7"
+    assert device_registry.async_get(device.id).name == "Időkép Budapest"
+    assert (
+        entity_registry.async_regenerate_entity_id(kept)
+        == "sensor.idokep_budapest_temperature"
+    )
+
+
+async def test_reconfigured_location_renames_only_the_device(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    setup_integration: Callable,
+    pages: dict,
+) -> None:
+    """The device follows the new location, the entity IDs stay."""
+    entry: MockConfigEntry = await setup_integration()
+    before = {
+        entity.id: entity.entity_id
+        for entity in er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+    }
+    pages[Page.CURRENT] = load_fixture("current_budapest.html").replace(
+        "<title>Budapest", "<title>Szeged"
+    )
+    hass.config_entries.async_update_entry(entry, data={"location": "Szeged"})
+    assert await hass.config_entries.async_reload(ENTRY_ID)
+    await hass.async_block_till_done()
+
+    [device] = dr.async_entries_for_config_entry(device_registry, ENTRY_ID)
+    assert device.name == "Időkép Szeged"
+    assert before == {
+        entity.id: entity.entity_id
+        for entity in er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+    }
+
+
 async def test_remove_entry_deletes_issues(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

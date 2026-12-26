@@ -33,7 +33,7 @@ async def async_setup_entry(
 ) -> None:
     """Keep one entity per nearby observer."""
     coordinator = async_get_observation_coordinator(hass)
-    source = f"{DOMAIN}_{slugify(entry.data[CONF_LOCATION])}"
+    location: str = entry.data[CONF_LOCATION]
     entities: dict[str, IdokepObservation] = {}
 
     @callback
@@ -58,7 +58,7 @@ async def async_setup_entry(
                 known.set_observation(item)
                 known.async_write_ha_state()
             else:
-                entities[observer] = IdokepObservation(coordinator, source, item)
+                entities[observer] = IdokepObservation(coordinator, location, item)
                 new.append(entities[observer])
         async_add_entities(new)
 
@@ -81,12 +81,13 @@ class IdokepObservation(GeolocationEvent):
     def __init__(
         self,
         coordinator: IdokepObservationCoordinator,
-        source: str,
+        location: str,
         observation: dict[str, Any],
     ) -> None:
         """Initialize the observation."""
         self._coordinator = coordinator
-        self._attr_source = source
+        self._location = location
+        self._attr_source = f"{DOMAIN}_{slugify(location)}"
         self.set_observation(observation)
 
     @callback
@@ -107,8 +108,8 @@ class IdokepObservation(GeolocationEvent):
 
     @property
     def suggested_object_id(self) -> str | None:
-        """Mark the entity as Időkép's."""
-        return f"{DOMAIN} {self.name}"
+        """Tell the observations of the configured locations apart."""
+        return f"{DOMAIN} {self._location} {self.name}"
 
     @property
     def available(self) -> bool:

@@ -4,13 +4,13 @@
 
 Az integráció az Időkép időjárási riasztásait bináris szenzorokként jeleníti meg. A szenzorok állapota jelzi, hogy van-e aktív riasztás; az attribútumaik a riasztások részleteit tartalmazzák. A riasztásokat az óránkénti előrejelzés oldaláról olvassa be, amely 30 percenként frissül.
 
-Az alábbi entitásazonosítók új telepítésekre érvényes alapértelmezések (`Időkép` eszköznévvel). A korábbi verziók által létrehozott entitások megtartják az azonosítójukat. Ezeket a **Beállítások > Eszközök és szolgáltatások > Időkép** alatt találod.
+Az alábbi entitásazonosítók az új helyszínek alapértelmezései magyar nyelvű Home Assistantban; a `<település>` a helyszín neve ékezet nélkül. A korábbi verziók által létrehozott entitások megtartják az azonosítójukat. Ezeket a **Beállítások > Eszközök és szolgáltatások > Időkép** alatt találod.
 
 ## Bináris szenzorok
 
 Az integráció az alábbi bináris szenzorokat hozza létre az időjárási riasztásokhoz:
 
-### 1. Összesített időjárási riasztás (`binary_sensor.idokep_weather_alert`)
+### 1. Összesített időjárási riasztás (`binary_sensor.idokep_<település>_idojarasi_riasztas`)
 
 **Célja:** jelzi, ha bármilyen időjárási riasztás aktív.
 
@@ -35,7 +35,7 @@ alerts:                     # Az összes riasztás részletes listája
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 2. Sárga riasztás szenzor (`binary_sensor.idokep_yellow_weather_alert`)
+### 2. Sárga riasztás szenzor (`binary_sensor.idokep_<település>_sarga_idojarasi_riasztas`)
 
 **Célja:** jelzi, ha aktív sárga riasztás.
 
@@ -55,7 +55,7 @@ alerts:                     # A sárga riasztások listája
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 3. Narancs riasztás szenzor (`binary_sensor.idokep_orange_weather_alert`)
+### 3. Narancs riasztás szenzor (`binary_sensor.idokep_<település>_narancs_idojarasi_riasztas`)
 
 **Célja:** jelzi, ha aktív narancs riasztás.
 
@@ -72,7 +72,7 @@ alerts:                     # A narancs riasztások listája
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
-### 4. Piros riasztás szenzor (`binary_sensor.idokep_red_weather_alert`)
+### 4. Piros riasztás szenzor (`binary_sensor.idokep_<település>_piros_idojarasi_riasztas`)
 
 **Célja:** jelzi, ha aktív piros riasztás.
 
@@ -95,9 +95,9 @@ A napi előrejelzés ikonjai (pl. „Köd”, „Hidegfront”, „Szeles nap”
 
 Az Időkép este már nem mutatja az aznapi oszlopot. Az integráció ilyenkor éjfélig megőrzi a korábban látott mai jelzéseket. Ha a Home Assistant este indul újra, a mai jelzés állapota éjfélig ismeretlen.
 
-- `binary_sensor.idokep_daily_warning_today`: van jelzés mára
-- `binary_sensor.idokep_daily_warning_tomorrow`: van jelzés holnapra
-- `sensor.idokep_next_daily_warning`: a legközelebbi nap, amelyre van jelzés
+- `binary_sensor.idokep_<település>_mai_veszelyjelzes`: van jelzés mára
+- `binary_sensor.idokep_<település>_holnapi_veszelyjelzes`: van jelzés holnapra
+- `sensor.idokep_<település>_kovetkezo_veszelyjelzes`: a legközelebbi nap, amelyre van jelzés
 
 Mindhárom entitás `warnings` attribútuma felsorolja a jelzéseket:
 
@@ -160,14 +160,14 @@ automation:
   - alias: "Időjárási riasztás értesítés"
     triggers:
       - trigger: state
-        entity_id: binary_sensor.idokep_weather_alert
+        entity_id: binary_sensor.idokep_budapest_idojarasi_riasztas
         to: 'on'
     actions:
       - action: notify.mobile_app
         data:
           title: "Időjárási riasztás!"
           message: >
-            {{ state_attr('binary_sensor.idokep_weather_alert', 'alert_count') }}
+            {{ state_attr('binary_sensor.idokep_budapest_idojarasi_riasztas', 'alert_count') }}
             aktív riasztás
 ```
 
@@ -177,14 +177,14 @@ automation:
   - alias: "Súlyos időjárási riasztás"
     triggers:
       - trigger: state
-        entity_id: binary_sensor.idokep_red_weather_alert
+        entity_id: binary_sensor.idokep_budapest_piros_idojarasi_riasztas
         to: 'on'
     actions:
       - action: notify.mobile_app
         data:
           title: "🚨 SÚLYOS IDŐJÁRÁSI RIASZTÁS"
           message: >
-            {% for alert in state_attr('binary_sensor.idokep_red_weather_alert', 'alerts') %}
+            {% for alert in state_attr('binary_sensor.idokep_budapest_piros_idojarasi_riasztas', 'alerts') %}
             {{ alert.description }}
             {% endfor %}
           data:
@@ -198,16 +198,16 @@ automation:
   - alias: "Szél- és zivatariasztás"
     triggers:
       - trigger: state
-        entity_id: binary_sensor.idokep_yellow_weather_alert
+        entity_id: binary_sensor.idokep_budapest_sarga_idojarasi_riasztas
         to: 'on'
       - trigger: state
-        entity_id: binary_sensor.idokep_orange_weather_alert
+        entity_id: binary_sensor.idokep_budapest_narancs_idojarasi_riasztas
         to: 'on'
     conditions:
       - condition: template
         value_template: >
-          {% set yellow = state_attr('binary_sensor.idokep_yellow_weather_alert', 'alerts') or [] %}
-          {% set orange = state_attr('binary_sensor.idokep_orange_weather_alert', 'alerts') or [] %}
+          {% set yellow = state_attr('binary_sensor.idokep_budapest_sarga_idojarasi_riasztas', 'alerts') or [] %}
+          {% set orange = state_attr('binary_sensor.idokep_budapest_narancs_idojarasi_riasztas', 'alerts') or [] %}
           {% set all_alerts = yellow + orange %}
           {{ all_alerts | selectattr('type', 'eq', 'wind') | list | length > 0
              and all_alerts | selectattr('type', 'eq', 'thunderstorm') | list | length > 0 }}
@@ -222,17 +222,17 @@ automation:
 type: entities
 title: Időjárási riasztások
 entities:
-  - entity: binary_sensor.idokep_weather_alert
+  - entity: binary_sensor.idokep_budapest_idojarasi_riasztas
     name: Van aktív riasztás
   - type: attribute
-    entity: binary_sensor.idokep_weather_alert
+    entity: binary_sensor.idokep_budapest_idojarasi_riasztas
     attribute: alert_count
     name: Riasztások száma
-  - entity: binary_sensor.idokep_yellow_weather_alert
+  - entity: binary_sensor.idokep_budapest_sarga_idojarasi_riasztas
     name: Sárga riasztások
-  - entity: binary_sensor.idokep_orange_weather_alert
+  - entity: binary_sensor.idokep_budapest_narancs_idojarasi_riasztas
     name: Narancs riasztások
-  - entity: binary_sensor.idokep_red_weather_alert
+  - entity: binary_sensor.idokep_budapest_piros_idojarasi_riasztas
     name: Piros riasztások
 ```
 
