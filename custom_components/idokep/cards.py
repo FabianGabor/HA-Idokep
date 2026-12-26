@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import (
-    StaticPathConfig,  # type: ignore[attr-defined]
+from homeassistant.components.http import (  # type: ignore[attr-defined]
+    StaticPathConfig,
 )
 
 from .const import DOMAIN
