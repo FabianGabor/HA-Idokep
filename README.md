@@ -1,10 +1,31 @@
 # Időkép Home Assistant integráció
 
-Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) adatait hozza be: aktuális időjárást, óránkénti (36 órás) és napi (30 napos) előrejelzést, valamint az Időkép időjárási figyelmeztetéseit. Az adatok egy időjárás entitásban, szenzorokban, bináris szenzorokban, radarkamerákban és térképen jelennek meg.
-
-Az Időkép nem kínál hivatalos, nyilvános API-t, ezért az integráció elsősorban a nyilvános weboldalakat olvassa be (HTML feldolgozás), a típusonkénti riasztásokat, az óránkénti szélsebességet és az időjárás-állomások méréseit pedig az Időkép mobilalkalmazásának nem hivatalos API-jából kéri le. Felhasználói fiók vagy API kulcs nem kell.
+**Az Időkép előrejelzése, riasztásai és radarja a saját okosotthonodban.** Reggel ránézel az irányítópultra, és látod, mire számíts. Egy-egy automatizálással az otthonod vihar előtt magától behúzza a napellenzőt, esős napon pedig kihagyja az öntözést.
 
 [![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
+
+[Telepítés](#telepítés-hacs-on-keresztül) · [Beállítás](#beállítás) · [Automatizálási példák](#felhasználási-példák)
+
+## Miért érdemes telepíteni?
+
+- **Magyar időjárás, magyarul.** Az [idokep.hu](https://www.idokep.hu) adatait kapod a saját településedre vagy budapesti kerületedre, érthető magyar szövegekkel.
+- **Időben szól, ha baj közeleg.** Külön jelzi a zivatart, a szelet, az esőt, az ónos esőt, a hófúvást, a havazást, a ködöt, a fagyot és a hőséget, mindegyiket a saját sárga, narancs vagy piros szintjével. Azt is megtudod, ha a következő órában vihar várható.
+- **A következő órától a következő hónapig.** 36 órás előrejelzés óránként, csapadékvalószínűséggel, széliránnyal és szélsebességgel, valamint 30 napos előrejelzés naponta.
+- **Látod, merre tart az eső.** A radarvideó az elmúlt és a következő másfél óra csapadékát mutatja, a térképen pedig ott vannak az észlelők friss jelentései.
+- **Mért adatok a környékedről.** Add hozzá a saját időjárás-állomásodat vagy a szomszédét az Időképről. Ha az egyik leáll, a közös szenzorok automatikusan a következő friss adatait mutatják.
+- **Nem riogat, ha nincs friss adat.** Ha az Időkép tartósan nem érhető el, a riasztások „nem elérhető” állapotba kerülnek, és nem jeleznek tévesen.
+- **Csak a települést kell megadnod.** Nem kell hozzá felhasználói fiók, API-kulcs vagy YAML. Több helyszínt is felvehetsz, például az otthonodat és a nyaralót.
+
+### Amit az otthonod kezdhet vele
+
+| Ha… | …akkor az otthonod |
+|---|---|
+| zivatar várható a következő órában | behúzza a napellenzőt vagy a redőnyt |
+| mára eső várható | kihagyja az öntözést |
+| narancs vagy piros riasztás lép életbe | értesítést küld a telefonodra |
+| mára fagyriasztás van érvényben | emlékeztet, hogy vidd be a növényeket |
+
+A napellenző és az öntözés automatizálását készen kimásolhatod a [felhasználási példák](#felhasználási-példák) közül, a riasztásokét a [WEATHER_ALERTS.md](WEATHER_ALERTS.md) fájlból.
 
 ## Képernyőképek
 
@@ -59,6 +80,8 @@ A képek egy bemutató irányítópultról készültek, amely az integráció en
 - Magyarországi település, amelyet az idokep.hu ismer
 
 ## Telepítés HACS-on keresztül
+
+[![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
 
 1. **Hozzáadás a HACS-hoz:** kattints a fenti gombra, vagy:
    - Nyisd meg a Home Assistantot böngészőben, és navigálj a **HACS** menüponthoz.
@@ -204,6 +227,10 @@ Az ikonokat a böngésző közvetlenül az idokep.hu-ról tölti be. Az észlel�
 | Elérhetőség | Diagnosztikai szenzor: sikeres volt-e az utolsó frissítés |
 
 A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHER_ALERTS.md](WEATHER_ALERTS.md) fájlban olvashatsz.
+
+## Honnan származnak az adatok?
+
+Az Időkép nem kínál hivatalos, nyilvános API-t. Az integráció ezért elsősorban a nyilvános weboldalakat olvassa be (HTML feldolgozás), a típusonkénti riasztásokat, az óránkénti szélsebességet és az időjárás-állomások méréseit pedig az Időkép mobilalkalmazásának nem hivatalos API-jából kéri le. Hogy ez mivel jár, az [Ismert korlátok](#ismert-korlátok) között olvasható.
 
 ## Adatfrissítés
 
