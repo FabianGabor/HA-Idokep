@@ -8,7 +8,9 @@ import probatio
 from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentryFlow,
     OptionsFlowWithReload,
+    SubentryFlowResult,
 )
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_RADIUS
 from homeassistant.core import callback
@@ -16,10 +18,16 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import IdokepApiClient, IdokepApiClientCommunicationError, Page
-from .const import CONF_LOCATION, DOMAIN, LOGGER
+from .const import CONF_LOCATION, CONF_USER, DOMAIN, LOGGER, SUBENTRY_STATION
 from .entity import location_unique_id
 from .observations import observation_area
-from .parser import IdokepParseError, location_matches, parse_current
+from .parser import (
+    IdokepParseError,
+    IdokepStationNotFoundError,
+    location_matches,
+    parse_current,
+)
+from .stations import async_fetch_station, station_user
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -32,6 +40,10 @@ DATA_SCHEMA = probatio.Schema(
             selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
         )
     }
+)
+
+STATION_SCHEMA = probatio.Schema(
+    {probatio.Required(CONF_USER): selector.TextSelector()}
 )
 
 CONF_AREA = "area"
@@ -65,6 +77,15 @@ class IdokepFlowHandler(ConfigFlow, domain=DOMAIN):
     ) -> IdokepOptionsFlow:
         """Return the options flow."""
         return IdokepOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls,
+        config_entry: IdokepConfigEntry,  # noqa: ARG003
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Return the flows that add something to a location."""
+        return {SUBENTRY_STATION: IdokepStationFlow}
 
     async def _async_validate(self, location: str) -> tuple[str, dict[str, str]]:
         """Return the name Időkép resolved the location to and the form errors."""
@@ -175,4 +196,45 @@ class IdokepOptionsFlow(OptionsFlowWithReload):
             data_schema=self.add_suggested_values_to_schema(
                 OPTIONS_SCHEMA, {CONF_AREA: area}
             ),
+        )
+
+
+class IdokepStationFlow(ConfigSubentryFlow):
+    """Add the weather station of an Időkép user."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for the user name and check that it has a station."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user = station_user(user_input[CONF_USER])
+            try:
+                station = await async_fetch_station(self.hass, user)
+            except IdokepApiClientCommunicationError:
+                errors["base"] = "cannot_connect"
+            except IdokepStationNotFoundError:
+                errors[CONF_USER] = "station_not_found"
+            except IdokepParseError:
+                errors["base"] = "cannot_read_data"
+            except Exception:  # noqa: BLE001
+                LOGGER.exception("Unexpected error while validating station %s", user)
+                errors["base"] = "unknown"
+            else:
+                station_id = station["station_id"]
+                if any(
+                    subentry.unique_id == station_id
+                    for subentry in self._get_entry().subentries.values()
+                ):
+                    return self.async_abort(reason="already_configured")
+                place = station["place"]
+                return self.async_create_entry(
+                    title=f"{place} ({user})" if place else user,
+                    data={CONF_USER: user},
+                    unique_id=station_id,
+                )
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(STATION_SCHEMA, user_input),
+            errors=errors,
         )

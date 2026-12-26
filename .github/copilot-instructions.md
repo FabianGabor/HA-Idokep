@@ -10,7 +10,8 @@ HACS custom integration (`domain: idokep`) that scrapes public weather pages fro
 - `weather.py`, `sensor.py`, `binary_sensor.py`: `CoordinatorEntity` subclasses via `entity.py`, `EntityDescription` + `value_fn`, `has_entity_name`, `translation_key`, `PARALLEL_UPDATES = 0`.
 - `camera.py`, `radar.py`: nationwide radar image and video, downloaded on demand (at most every 5 min) and shared by all entries; the video is decoded with the `ffmpeg` integration's binary.
 - `observations.py`, `geo_location.py`: observations of the Időkép map, polled every 5 min by one coordinator shared by all entries; each entry shows those in its own area (options flow, default 80 km around the home).
-- `config_flow.py`: user + reconfigure steps; validates by fetching and parsing the current page. Schemas use `probatio`, not `voluptuous`.
+- `stations.py`: private weather stations, each a config subentry (`{"user": ...}`, unique ID = station ID) with its own coordinator, polled every 10 min. Entity unique IDs are `{subentry_id}_{description.key}`.
+- `config_flow.py`: user + reconfigure steps and the subentry flow for stations; validates by fetching and parsing the current page. Schemas use `probatio`, not `voluptuous`.
 - `data.py`: `type IdokepConfigEntry = ConfigEntry[IdokepData]`; use `entry.runtime_data`, never `hass.data[DOMAIN]`.
 - `diagnostics.py`: explicit allowlist. Never add the location, URLs or raw HTML.
 - `quality_scale.yaml`: local HACS self-assessment only; do not claim an official Quality Scale tier.
@@ -39,7 +40,7 @@ CI: `ci.yml` (lint, mypy, pytest on every PR), `validate.yml` (Hassfest + HACS o
 
 ## Hard rules
 
-- Never change entity `unique_id` formats (`{entry_id}_{description.key}`, weather `weather_unique_id()`), default entity IDs, config entry data (`{"location": ...}`) or `VERSION = 1` without an `async_migrate_entry` plan.
+- Never change entity `unique_id` formats (`{entry_id}_{description.key}`, weather `weather_unique_id()`), default entity IDs, config entry data (`{"location": ...}`), station subentry data or `VERSION = 1` without an `async_migrate_entry` plan.
 - No blocking I/O or parsing in the event loop. No new `aiohttp.ClientSession`; use `async_get_clientsession(hass)`.
 - Keep `api.py` and `parser.py` free of Home Assistant imports.
 - Do not poll more often than the intervals above; Időkép shows ads and dislikes scraping.
