@@ -21,7 +21,7 @@ A képek egy bemutató irányítópultról készültek, amely az integráció en
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-sotet.webp">
-  <img alt="Napi legmagasabb és legalacsonyabb hőmérséklet, csapadék és időjárási jelenségek 30 napra, valamint Győr, Pécs, Szeged és Debrecen aktuális időjárása" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-vilagos.webp">
+  <img alt="Napi legmagasabb és legalacsonyabb hőmérséklet, csapadék és időjárási jelenségek 30 napra, valamint Győr és Debrecen aktuális időjárása" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-vilagos.webp">
 </picture>
 
 **Radarkép és radarvideó:** az ország pillanatnyi csapadékképe, valamint az elmúlt és a következő másfél óra mozgóképen.
