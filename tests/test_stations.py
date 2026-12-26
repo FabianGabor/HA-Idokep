@@ -170,6 +170,8 @@ def test_parse_station() -> None:
     assert station["measurements"]["temperature"] == 2.0
     assert station["measurements"]["humidity"] == 80
     assert station["measurements"]["precipitation_intensity"] == 0
+    assert station["times"]["temperature"] == NOW - dt.timedelta(minutes=2)
+    assert station["times"]["humidity"] == NOW - dt.timedelta(minutes=5)
 
 
 @pytest.mark.parametrize(("minutes", "fresh"), [(60, True), (61, False)])
@@ -633,13 +635,8 @@ async def test_measured_sensors(
 
 @pytest.mark.parametrize(
     "failure",
-    [
-        IdokepApiClientCommunicationError("down"),
-        "<html>",
-        _station(_record(61, **RECORD)),
-        _station(),
-    ],
-    ids=["down", "unreadable", "old", "empty"],
+    [_station(_record(61, **RECORD)), _station()],
+    ids=["old", "empty"],
 )
 async def test_measured_sensors_switch_and_return(
     hass: HomeAssistant,
@@ -663,15 +660,76 @@ async def test_measured_sensors_switch_and_return(
     assert _measured(hass, "pressure") == ("1032.45", "Csesztreg (vorylacu)")
 
 
-async def test_measured_sensors_without_any_station(
-    hass: HomeAssistant, setup: Callable, stations: dict[str, str | Exception]
+async def test_failed_download_switches_after_an_hour(
+    hass: HomeAssistant,
+    setup: Callable,
+    stations: dict[str, str | Exception],
+    freezer: FrozenDateTimeFactory,
 ) -> None:
-    """No value is shown when every station fails."""
+    """A single failure is no reason to switch, only an old value is."""
     entry = await setup()
+    stations["vorylacu"] = IdokepApiClientCommunicationError("down")
+    freezer.tick(dt.timedelta(minutes=50))
+    stations["tibi"] = _station(_record(-49, hom=5), id="7")
+    await _refresh(hass, entry)
+    assert _state(hass, "temperature") == STATE_UNAVAILABLE
+    assert _measured(hass, "temperature") == ("1.46", "Csesztreg (vorylacu)")
+
+    freezer.tick(dt.timedelta(minutes=10))
+    stations["tibi"] = _station(_record(-59, hom=6), id="7")
+    await _refresh(hass, entry)
+    assert _measured(hass, "temperature") == ("6", "Juta (tibi)")
+
+
+async def test_measured_values_expire_without_answers(
+    hass: HomeAssistant,
+    setup: Callable,
+    stations: dict[str, str | Exception],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Old values disappear although a repeated failure is not announced."""
+    await setup()
     for user in stations:
         stations[user] = IdokepApiClientCommunicationError("down")
-    await _refresh(hass, entry)
-    assert _measured(hass, "temperature") == (STATE_UNAVAILABLE, None)
+    for expected in ["1.46"] * 5 + [STATE_UNAVAILABLE]:
+        freezer.tick(STATION_UPDATE_INTERVAL + dt.timedelta(seconds=30))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert _measured(hass, "temperature")[0] == expected
+
+
+@pytest.mark.parametrize("works", [True, False])
+async def test_start_waits_for_the_first_station(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    station_api: AsyncMock,
+    stations: dict[str, str | Exception],
+    *,
+    works: bool,
+) -> None:
+    """The faster second station is not shown before the first one is known."""
+    answered = asyncio.Event()
+    serve = station_api.side_effect
+    if not works:
+        stations["vorylacu"] = IdokepApiClientCommunicationError("down")
+
+    async def slow(session: object, user: str) -> str:
+        if user == "vorylacu":
+            await answered.wait()
+        return serve(session, user)
+
+    station_api.side_effect = slow
+    await setup_integration()
+    for _ in range(20):
+        await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert _measured(hass, "temperature") is None
+
+    answered.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _measured(hass, "temperature") == (
+        ("1.46", "Csesztreg (vorylacu)") if works else ("4", "Juta (tibi)")
+    )
 
 
 async def test_measured_values_are_chosen_one_by_one(
@@ -704,7 +762,7 @@ async def test_single_station_has_no_measured_sensors(
 async def test_station_order(
     hass: HomeAssistant, setup: Callable, stations: dict[str, str | Exception]
 ) -> None:
-    """Numbered stations come first, the others follow as they were added."""
+    """The number is the position; the others keep the order of adding."""
     stations["third"] = _station(_record(hom=-3), id="8")
     entry = await setup()
     hass.config_entries.async_add_subentry(
@@ -720,15 +778,22 @@ async def test_station_order(
     await hass.async_block_till_done(wait_background_tasks=True)
     assert list(entry.runtime_data.stations) == [SUBENTRY_ID, SECOND_ID, THIRD_ID]
 
-    await _reorder(hass, entry, THIRD_ID, priority=2)
+    await _reorder(hass, entry, SECOND_ID, priority=9)
+    assert list(entry.runtime_data.stations) == [SUBENTRY_ID, THIRD_ID, SECOND_ID]
+
+    await _reorder(hass, entry, THIRD_ID, priority=1)
     assert list(entry.runtime_data.stations) == [THIRD_ID, SUBENTRY_ID, SECOND_ID]
     assert _measured(hass, "temperature") == ("-3", "Third")
 
     await _reorder(hass, entry, SECOND_ID, priority=1)
     assert dict(entry.subentries[SECOND_ID].data) == {"user": "tibi", "priority": 1}
+    # The same position twice: the one added first stays ahead.
     assert list(entry.runtime_data.stations) == [SECOND_ID, THIRD_ID, SUBENTRY_ID]
     assert _measured(hass, "temperature") == ("4", "Juta (tibi)")
 
+    await _reorder(hass, entry, THIRD_ID, priority=3)
+    assert list(entry.runtime_data.stations) == [SECOND_ID, SUBENTRY_ID, THIRD_ID]
+
     await _reorder(hass, entry, SECOND_ID)
     assert dict(entry.subentries[SECOND_ID].data) == {"user": "tibi"}
-    assert list(entry.runtime_data.stations) == [THIRD_ID, SUBENTRY_ID, SECOND_ID]
+    assert list(entry.runtime_data.stations) == [SUBENTRY_ID, SECOND_ID, THIRD_ID]

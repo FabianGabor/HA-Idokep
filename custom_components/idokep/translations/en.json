@@ -61,7 +61,7 @@
             "priority": "Position"
           },
           "data_description": {
-            "priority": "1 is the first. If empty, the station follows the numbered ones, in the order they were added."
+            "priority": "The place of the station in the order; 1 is the first. If empty, the order of adding counts."
           }
         }
       },

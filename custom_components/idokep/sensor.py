@@ -25,10 +25,11 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import ATTRIBUTION, DOMAIN
+from .const import ATTRIBUTION, DOMAIN, STATION_UPDATE_INTERVAL
 from .entity import IdokepEntity, location_device_info
 from .observations import (
     IdokepObservationCoordinator,
@@ -42,7 +43,7 @@ from .parser import (
     CONDITIONS,
     map_condition,
 )
-from .stations import IdokepStationCoordinator
+from .stations import IdokepStationCoordinator, preferred_station
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -360,8 +361,7 @@ def _async_add_measured(
         new = [
             key
             for key in MEASURED_DESCRIPTIONS
-            if key not in added
-            and any(key in station.data["measurements"] for station in stations)
+            if key not in added and preferred_station(stations, key) is not None
         ]
         added.update(new)
         if new:
@@ -515,7 +515,8 @@ class IdokepMeasuredSensor(SensorEntity):
     A value measured near the location, whichever station has it.
 
     The stations are asked in order, value by value, because not every station measures
-    everything. One that is offline or has no fresh value is skipped.
+    everything. One without a fresh value is skipped; a failed download alone does not
+    cause a switch.
     """
 
     _attr_attribution = ATTRIBUTION
@@ -541,24 +542,22 @@ class IdokepMeasuredSensor(SensorEntity):
         await super().async_added_to_hass()
         for station in self._stations:
             self.async_on_remove(station.async_add_listener(self._handle_update))
+        # Values get too old even when no station answers any more.
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass, self._handle_update, STATION_UPDATE_INTERVAL
+            )
+        )
 
     @callback
-    def _handle_update(self) -> None:
+    def _handle_update(self, _now: datetime | None = None) -> None:
         self._update()
         self.async_write_ha_state()
 
     @callback
     def _update(self) -> None:
-        station = next(
-            (
-                station
-                for station in self._stations
-                if station.last_update_success
-                and self._key in station.data["measurements"]
-            ),
-            None,
-        )
+        station = preferred_station(self._stations, self._key)
         self._attr_available = station is not None
         if station is not None:
-            self._attr_native_value = station.data["measurements"][self._key]
+            self._attr_native_value = station.fresh_value(self._key)
             self._attr_extra_state_attributes = {"station": station.subentry.title}

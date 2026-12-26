@@ -61,7 +61,7 @@
             "priority": "Sorszám"
           },
           "data_description": {
-            "priority": "Az 1-es az első. Üresen hagyva az állomás a sorszámozottak után, a hozzáadás sorrendjében következik."
+            "priority": "Az állomás helye a sorban, az 1-es az első. Üresen hagyva a hozzáadás sorrendje számít."
           }
         }
       },

@@ -32,7 +32,7 @@ from .const import (
     STATION_UPDATE_INTERVAL,
     SUBENTRY_STATION,
 )
-from .parser import IdokepParseError, parse_station
+from .parser import MAX_MEASUREMENT_AGE, IdokepParseError, parse_station
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -64,11 +64,19 @@ def _coordinator_name(subentry: ConfigSubentry) -> str:
 
 
 def _stations_in_order(entry: ConfigEntry) -> list[ConfigSubentry]:
-    """Return the stations by priority; those without one follow as they were added."""
-    return sorted(
-        entry.get_subentries_of_type(SUBENTRY_STATION),
-        key=lambda subentry: subentry.data.get(CONF_PRIORITY, float("inf")),
+    """Return the stations as added, with the numbered ones moved to their position."""
+    stations = list(entry.get_subentries_of_type(SUBENTRY_STATION))
+    numbered = sorted(
+        (station for station in stations if CONF_PRIORITY in station.data),
+        key=lambda station: station.data[CONF_PRIORITY],
     )
+    ordered = [station for station in stations if CONF_PRIORITY not in station.data]
+    position = 0
+    for station in numbered:
+        position = max(position, station.data[CONF_PRIORITY] - 1)
+        ordered.insert(position, station)
+        position += 1
+    return ordered
 
 
 def _loaded_state(entry: ConfigEntry) -> list[tuple[str, str]]:
@@ -98,7 +106,8 @@ class IdokepStationCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             always_update=False,
         )
         self.subentry = subentry
-        self.data = {"measured_at": None, "measurements": {}}
+        self.data = {"measured_at": None, "measurements": {}, "times": {}}
+        self.answered = False
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -112,7 +121,22 @@ class IdokepStationCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             configuration_url=station_page_url(self.subentry.data[CONF_USER]),
         )
 
+    def fresh_value(self, key: str) -> float | None:
+        """Return a value that is not too old, also after a failed download."""
+        measured_at = self.data["times"].get(key)
+        if measured_at is None or dt_util.utcnow() - measured_at > MAX_MEASUREMENT_AGE:
+            return None
+        value: float = self.data["measurements"][key]
+        return value
+
     async def _async_update_data(self) -> dict[str, Any]:
+        try:
+            return await self._async_fetch()
+        finally:
+            # Known before the listeners are called, whether it worked or not.
+            self.answered = True
+
+    async def _async_fetch(self) -> dict[str, Any]:
         try:
             station = await async_fetch_station(
                 self.hass, self.subentry.data[CONF_USER]
@@ -125,6 +149,23 @@ class IdokepStationCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             msg = f"Időkép returned another station ({station['station_id']})"
             raise UpdateFailed(msg)
         return station
+
+
+def preferred_station(
+    stations: list[IdokepStationCoordinator], key: str
+) -> IdokepStationCoordinator | None:
+    """
+    Return the first station in order that has a fresh value.
+
+    While a station has not answered yet, the ones after it are not used, otherwise
+    every start would briefly show the value of whichever station answers first.
+    """
+    for station in stations:
+        if not station.answered:
+            return None
+        if station.fresh_value(key) is not None:
+            return station
+    return None
 
 
 def create_station_coordinators(
