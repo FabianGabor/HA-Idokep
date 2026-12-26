@@ -43,10 +43,11 @@ class Page(StrEnum):
     HOURLY = "elorejelzes"
     DAILY = "30napos"
     ALERTS = "current_weather"
+    WIND = "weather"
 
 
 # Served as JSON by the API of Időkép's Android app instead of the website.
-API_PAGES = frozenset({Page.ALERTS})
+API_PAGES = frozenset({Page.ALERTS, Page.WIND})
 
 
 class IdokepApiClientError(Exception):

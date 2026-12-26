@@ -21,6 +21,7 @@ from custom_components.idokep.parser import (
     parse_daily,
     parse_hourly,
     parse_observations,
+    parse_wind_speeds,
 )
 
 from .conftest import load_fixture
@@ -635,3 +636,46 @@ def test_parse_alert_levels_invalid(content: str, message: str) -> None:
     """Responses without any usable level raise instead of clearing the alerts."""
     with pytest.raises(IdokepParseError, match=message):
         parse_alert_levels(content)
+
+
+@pytest.mark.parametrize(
+    ("speed", "expected"),
+    [
+        ("0", 0),
+        (300, 300),
+        ("301", None),
+        ("-1", None),
+        ("8.5", None),
+        ("", None),
+        (None, None),
+        (True, None),
+    ],
+)
+def test_parse_wind_speeds(speed: object, expected: int | None) -> None:
+    """Calm is a value, implausible and unreadable speeds are left out."""
+    hours = [
+        "x",
+        {"wind_speed": "5"},
+        {"time": "100", "wind_speed": "12"},
+        {"time": "200", "wind_speed": speed},
+    ]
+    speeds = parse_wind_speeds(json.dumps({"next_hours": hours}))["wind_speeds"]
+    assert speeds[100] == 12
+    assert speeds.get(200) == expected
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "<html>",
+        "{}",
+        '{"next_hours": {}}',
+        '{"next_hours": []}',
+        '{"next_hours": [{"time": "100"}]}',
+        '{"error": {"message": "Nincs ilyen varos!"}}',
+    ],
+)
+def test_parse_wind_speeds_invalid(content: str) -> None:
+    """A response without any speed is an error."""
+    with pytest.raises(IdokepParseError):
+        parse_wind_speeds(content)

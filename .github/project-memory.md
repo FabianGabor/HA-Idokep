@@ -34,7 +34,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 - `/current_weather/<place>/` has `alert.now` (thunderstorm, wind, rain, freezing rain, blowing snow) and `alert.today` (also snow, fog, frost, heat) with levels 0-3. `alert.text` is one sentence for all of them.
 - `/station_measurements/&user=<user>&fields=...` (no question mark) returns the last 24 h, about every minute, also for other users' stations; records may lack fields. An unknown user is an empty `id`. Wind is in m/s (values are multiples of 1 km/h or 1 mph). The station page (`/automata/<user>`) labels `csap1` as mm/h intensity and `csap24` as mm/24h, a sliding sum. Verified 2026-12-26.
 - `/weather/<place>/`: hourly `rain` is unusable as mm: it was "1" at 0 % in fog and "0" at 50-73 % with "eső" (2026-12-26).
-- Hourly wind (#154): the strength is only a word, the bearing is `--rotateAngle` in degrees and names the direction the wind blows from (190° = "déli"). The text is passed on unchanged as `wind_description`. Maintainer decision (2026-12-25): never convert the words to km/h, because the number would be a guess.
+- Hourly wind (#154): the strength is only a word, the bearing is `--rotateAngle` in degrees and names the direction the wind blows from (190° = "déli"). The text is passed on unchanged as `wind_description`. Maintainer decision (2026-12-25): never convert the words to km/h, because the number would be a guess. The numbers come from the API's `/weather/<place>/` instead, matched by the hour. The API names no unit; km/h is confirmed by the maintainer (2026-12-26) and fits 432 hours in 12 places compared on that day: same directions, "gyenge" 1-9, "mérsékelt" 10-19, "élénk" from 20.
 - The daily strip on `/idojaras/` covers 15 days and carries the same per-day warnings (`alertIcons/` lines in the popover) as `/30napos/`. Both pages drop today in the evening (`/idojaras/` still had it at 17:30 on 2026-12-18, but not at 19:19 on 2026-12-25), so the coordinator keeps today's warnings and precipitation until midnight. After a restart in the evening they are unknown.
 - Responses may occasionally fail to decode; treated as communication errors (retry, keep stale data).
 
@@ -51,6 +51,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Log
 
+- 2026-12-26: Hourly wind speed in km/h from the API.
 - 2026-12-26: Weather stations of Időkép users.
 - 2026-12-26: Alert level per type from the API of the Android app; first use of that API.
 - 2026-12-25: Conventional Commits checked by a Git hook and a workflow; Dependabot and release commits use typed subjects; `CLAUDE.md` imports `AGENTS.md`.

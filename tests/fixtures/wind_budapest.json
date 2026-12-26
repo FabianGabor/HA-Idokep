@@ -1,0 +1,340 @@
+{
+ "today": {
+  "city": "Budapest"
+ },
+ "next_hours": [
+  {
+   "time": "1797609600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797613200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797616800",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "14",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797620400",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "15",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797624000",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "16",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797627600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797631200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797634800",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "14",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797638400",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "15",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797642000",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "16",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797645600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797649200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797652800",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "14",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797656400",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "15",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797660000",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "16",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797663600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797667200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797670800",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "14",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797674400",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "15",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797678000",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "16",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797681600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797685200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797688800",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "14",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797692400",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "15",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797696000",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "16",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797699600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797703200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797706800",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "14",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797710400",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "15",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797714000",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "16",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797717600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797721200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797724800",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "14",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797728400",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "15",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797732000",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "16",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797735600",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "12",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  },
+  {
+   "time": "1797739200",
+   "sky_title": "borult",
+   "temp": "7",
+   "wind_speed": "13",
+   "wind_direction": "190",
+   "rain": "0",
+   "rain_percentage": "0"
+  }
+ ]
+}

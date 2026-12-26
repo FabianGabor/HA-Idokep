@@ -125,6 +125,8 @@ STATION_FIELDS: dict[str, tuple[str, float, float]] = {
     "csap1": ("precipitation_intensity", 0, 1000),
     "csap24": ("precipitation_24h", 0, 1000),
 }
+# Plausible limit of the hourly forecast in km/h.
+_MAX_WIND_SPEED = 300
 # Older measurements are not current any more; stations report every few minutes.
 _MAX_MEASUREMENT_AGE = dt.timedelta(hours=1)
 _MAX_CLOCK_DRIFT = dt.timedelta(minutes=10)
@@ -529,6 +531,35 @@ def parse_alert_levels(
             for alert_type, periods in levels.items()
         }
     }
+
+
+def parse_wind_speeds(
+    content: str,
+    now: dt.datetime | None = None,  # noqa: ARG001
+) -> dict[str, Any]:
+    """
+    Parse the hourly wind speed in km/h from the API (/weather/<location>/).
+
+    The website only describes the strength in words. The result is keyed by the
+    Unix time of the hour.
+    """
+    hours = _parse_api(content).get("next_hours")
+    speeds: dict[int, int] = {}
+    for hour in hours if isinstance(hours, list) else []:
+        if not isinstance(hour, dict):
+            continue
+        timestamp = _int_value(hour.get("time"))
+        speed = _int_value(hour.get("wind_speed"))
+        if (
+            timestamp is not None
+            and speed is not None
+            and 0 <= speed <= _MAX_WIND_SPEED
+        ):
+            speeds[timestamp] = speed
+    if not speeds:
+        msg = "No wind speed found in the API response"
+        raise IdokepParseError(msg)
+    return {"wind_speeds": speeds}
 
 
 def alerts_by_level(alerts: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
