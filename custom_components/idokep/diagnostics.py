@@ -53,5 +53,12 @@ async def async_get_config_entry_diagnostics(
                 for page, fetched in coordinator.section_fetched_at.items()
             },
         },
+        "stations": [
+            {
+                "last_update_success": station.last_update_success,
+                "measurements": sorted(station.data["measurements"]),
+            }
+            for station in entry.runtime_data.stations.values()
+        ],
         "data": data,
     }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from unittest.mock import patch
 
 import aiohttp
@@ -17,6 +18,7 @@ from custom_components.idokep.api import (
     IdokepApiClientCommunicationError,
     IdokepApiClientRateLimitError,
     Page,
+    async_get_station,
     page_url,
 )
 
@@ -67,6 +69,21 @@ async def test_api_has_a_short_timeout(
     ):
         await IdokepApiClient(session, "Budapest").async_get_page(page)
     assert get.call_args.kwargs["timeout"].total == seconds
+
+
+async def test_get_station(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The user name can't add parameters or leave the path."""
+    aioclient_mock.get(re.compile("^https://androidapi.idokep.hu/"), text="{}")
+    session = async_get_clientsession(hass)
+
+    assert await async_get_station(session, "a/b&c=é") == "{}"
+    url = aioclient_mock.mock_calls[0][1]
+    assert url.raw_path == (
+        "/api/station_measurements/&user=a%2Fb%26c%3D%C3%A9"
+        "&fields=hom,p,szelirany,szelero,szellokes,rh,csap1,csap24"
+    )
 
 
 async def test_get_page(
