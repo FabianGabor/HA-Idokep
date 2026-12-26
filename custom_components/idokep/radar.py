@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+from io import BytesIO
 from typing import TYPE_CHECKING
 
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
@@ -11,6 +12,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.singleton import singleton
 from homeassistant.util import dt as dt_util
+from PIL import Image
 
 from .api import IdokepApiClientError, IdokepApiClientRateLimitError, async_get_bytes
 from .const import (
@@ -19,6 +21,8 @@ from .const import (
     RADAR_IMAGE_URL,
     RADAR_MAX_AGE,
     RADAR_REFRESH_INTERVAL,
+    RADAR_SIZE,
+    RADAR_SQUEEZED_SIZE,
     RADAR_VIDEO_URL,
 )
 
@@ -32,12 +36,34 @@ _MAX_RETRY_AFTER = dt.timedelta(days=1)
 _FFMPEG_TIMEOUT = 60
 # Home Assistant gives up on a camera image after 10 seconds.
 _MAX_WAIT = 5.0
-_JPEG_START = b"\xff\xd8"
 _JPEG_END = b"\xff\xd9"
+_JPEG_QUALITY = 90
 
 
 class RadarError(Exception):
     """The downloaded radar content is not usable."""
+
+
+def restore_proportions(data: bytes) -> bytes:
+    """
+    Stretch the squeezed radar image to the proportions of the video.
+
+    An image of any other size is returned as it is, because Időkép may start to
+    publish an undistorted one.
+    """
+    try:
+        with Image.open(BytesIO(data), formats=["JPEG"]) as image:
+            image.load()
+            if image.size != RADAR_SQUEEZED_SIZE:
+                return data
+            output = BytesIO()
+            image.resize(RADAR_SIZE, Image.Resampling.LANCZOS).save(
+                output, "JPEG", quality=_JPEG_QUALITY
+            )
+    except (OSError, Image.DecompressionBombError) as err:
+        msg = f"The radar image is not a readable JPEG file: {err}"
+        raise RadarError(msg) from err
+    return output.getvalue()
 
 
 def split_jpegs(data: bytes) -> list[bytes]:
@@ -181,10 +207,7 @@ class IdokepRadar:
         image = await async_get_bytes(
             async_get_clientsession(self._hass), RADAR_IMAGE_URL
         )
-        if not image.startswith(_JPEG_START):
-            msg = "The radar image is not a JPEG file"
-            raise RadarError(msg)
-        return image
+        return await self._hass.async_add_executor_job(restore_proportions, image)
 
     async def _async_fetch_frames(self) -> list[bytes]:
         video = await async_get_bytes(
