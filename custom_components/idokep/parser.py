@@ -10,7 +10,6 @@ from __future__ import annotations
 import datetime as dt
 import html as html_lib
 import json
-import math
 import re
 import unicodedata
 from typing import Any
@@ -776,7 +775,8 @@ def _measured_at(record: Any, now: dt.datetime) -> dt.datetime | None:
 def _measurement(value: Any, low: float, high: float) -> float | None:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
-    return value if math.isfinite(value) and low <= value <= high else None
+    # NaN and the infinities are never in the range.
+    return value if low <= value <= high else None
 
 
 def parse_station(content: str, now: dt.datetime | None = None) -> dict[str, Any]:

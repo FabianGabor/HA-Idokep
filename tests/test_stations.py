@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 from collections.abc import Callable, Generator
@@ -15,7 +16,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 from pytest_homeassistant_custom_component.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
@@ -26,13 +30,18 @@ from custom_components.idokep.api import (
     IdokepApiClientRateLimitError,
 )
 from custom_components.idokep.const import DOMAIN, STATION_UPDATE_INTERVAL
+from custom_components.idokep.observations import async_get_observation_coordinator
 from custom_components.idokep.parser import (
     STATION_FIELDS,
     IdokepParseError,
     IdokepStationNotFoundError,
     parse_station,
 )
-from custom_components.idokep.stations import IdokepStationCoordinator, station_user
+from custom_components.idokep.stations import (
+    IdokepStationCoordinator,
+    create_station_coordinators,
+    station_user,
+)
 
 from .conftest import ENTRY_ID, FROZEN_TIME
 
@@ -125,6 +134,8 @@ def _state(hass: HomeAssistant, key: str) -> str | None:
         (" vorylacu ", "vorylacu"),
         ("https://www.idokep.hu/automata/vorylacu", "vorylacu"),
         ("https://www.idokep.hu/automata/b%C3%A9la/", "béla"),
+        ("https://www.idokep.hu/automata/vorylacu?a=b/c#t", "vorylacu"),
+        ("a%20b", "a%20b"),
         ("", ""),
         ("/", ""),
     ],
@@ -165,7 +176,7 @@ def test_parse_station_offline(minutes: int, *, fresh: bool) -> None:
 
 @pytest.mark.parametrize(
     "value",
-    [None, "1", True, float("nan"), float("inf"), -999, 60.1],
+    [None, "1", True, float("nan"), float("inf"), -999, 60.1, 10**400],
 )
 def test_parse_station_ignores_implausible_values(value: object) -> None:
     """A broken value does not replace the last good one."""
@@ -319,6 +330,60 @@ async def test_station_failure_and_recovery(
     assert _coordinator(entry).update_interval == STATION_UPDATE_INTERVAL
 
 
+@pytest.mark.parametrize("fails_first", [False, True])
+async def test_station_is_polled_until_unloaded(
+    hass: HomeAssistant,
+    setup: Callable,
+    station_api: AsyncMock,
+    freezer: FrozenDateTimeFactory,
+    *,
+    fails_first: bool,
+) -> None:
+    """The timer runs even after a failed first download, and stops at unload."""
+    if fails_first:
+        station_api.side_effect = IdokepApiClientCommunicationError("down")
+    entry = await setup()
+    station_api.side_effect = None
+    station_api.reset_mock()
+
+    async def next_poll() -> None:
+        freezer.tick(STATION_UPDATE_INTERVAL + dt.timedelta(seconds=1))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    await next_poll()
+    station_api.assert_awaited_once()
+    assert _state(hass, "temperature") == "1.46"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    station_api.reset_mock()
+    await next_poll()
+    station_api.assert_not_called()
+
+
+async def test_unload_during_the_first_download(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    station_api: AsyncMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A slow station neither delays the setup nor survives the entry."""
+
+    async def hang(*_: object) -> None:
+        await asyncio.Event().wait()
+
+    station_api.side_effect = hang
+    entry = await setup_integration()
+    assert entry.state is ConfigEntryState.LOADED
+    station_api.assert_called_once()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    freezer.tick(STATION_UPDATE_INTERVAL * 2)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    station_api.assert_called_once()
+
+
 async def test_diagnostics_do_not_name_the_station(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, setup: Callable
 ) -> None:
@@ -386,6 +451,44 @@ async def test_other_changes_do_not_reload(
     hass.config_entries.async_update_entry(entry, title="Főváros")
     await hass.async_block_till_done()
     assert entry.runtime_data is runtime_data
+
+
+async def test_renamed_station(
+    hass: HomeAssistant, setup: Callable, device_registry: dr.DeviceRegistry
+) -> None:
+    """The device takes over the new title at once."""
+    entry = await setup()
+    hass.config_entries.async_update_subentry(
+        entry, entry.subentries[SUBENTRY_ID], title="Kert"
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    names = {
+        device.name
+        for device in dr.async_entries_for_config_entry(device_registry, ENTRY_ID)
+    }
+    assert names == {"Időkép Budapest", "Időkép Kert"}
+
+
+async def test_station_removed_during_setup(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_get_page: AsyncMock,
+    station_api: AsyncMock,
+) -> None:
+    """A change that arrives while the entry is being set up is not lost."""
+
+    def create(*args: object) -> dict:
+        stations = create_station_coordinators(*args)
+        if config_entry.subentries:
+            hass.config_entries.async_remove_subentry(config_entry, SUBENTRY_ID)
+        return stations
+
+    with patch("custom_components.idokep.create_station_coordinators", create):
+        await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert config_entry.runtime_data.stations == {}
+    await async_get_observation_coordinator(hass).async_shutdown()
 
 
 async def test_station_already_added(hass: HomeAssistant, setup: Callable) -> None:

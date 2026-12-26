@@ -42,7 +42,11 @@ if TYPE_CHECKING:
 
 def station_user(text: str) -> str:
     """Return the Időkép user name from a name or the address of a station page."""
-    return unquote(text.strip().rstrip("/").rpartition("/")[2]).strip()
+    text = text.strip()
+    if "/" not in text:
+        return text
+    path = text.partition("?")[0].partition("#")[0].rstrip("/")
+    return unquote(path.rpartition("/")[2]).strip()
 
 
 async def async_fetch_station(hass: HomeAssistant, user: str) -> dict[str, Any]:
@@ -52,6 +56,10 @@ async def async_fetch_station(hass: HomeAssistant, user: str) -> dict[str, Any]:
         parse_station, content, dt_util.utcnow()
     )
     return station
+
+
+def _coordinator_name(subentry: ConfigSubentry) -> str:
+    return f"{DOMAIN} station {subentry.title}"
 
 
 class IdokepStationCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -68,7 +76,7 @@ class IdokepStationCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             hass,
             LOGGER,
             config_entry=entry,
-            name=f"{DOMAIN} station {subentry.title}",
+            name=_coordinator_name(subentry),
             update_interval=STATION_UPDATE_INTERVAL,
             always_update=False,
         )
@@ -117,12 +125,16 @@ def async_reload_on_station_change(
     hass: HomeAssistant, entry: IdokepConfigEntry
 ) -> CALLBACK_TYPE:
     """
-    Reload the entry when a station is added or removed.
+    Reload the entry when a station is added, removed or renamed.
 
     An update listener would do the same, but Home Assistant does not allow it
-    together with the automatic reload of the options and reconfigure flows.
+    together with the automatic reload of the options and reconfigure flows. The signal
+    is also sent when the entry gets loaded, which covers changes during the setup.
     """
-    loaded = set(entry.runtime_data.stations)
+    loaded = {
+        subentry_id: station.name
+        for subentry_id, station in entry.runtime_data.stations.items()
+    }
 
     @callback
     def changed(change: ConfigEntryChange, changed_entry: ConfigEntry) -> None:
@@ -130,8 +142,11 @@ def async_reload_on_station_change(
             change is ConfigEntryChange.UPDATED
             and changed_entry is entry
             and entry.state is ConfigEntryState.LOADED
-            and {s.subentry_id for s in entry.get_subentries_of_type(SUBENTRY_STATION)}
-            != loaded
+            and loaded
+            != {
+                subentry.subentry_id: _coordinator_name(subentry)
+                for subentry in entry.get_subentries_of_type(SUBENTRY_STATION)
+            }
         ):
             hass.config_entries.async_schedule_reload(entry.entry_id)
 
