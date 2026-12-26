@@ -569,7 +569,8 @@ def test_parse_alert_levels_fixture() -> None:
         (0, 4, {"level": None, "now": "none", "today": None}),
         (0, None, {"level": None, "now": "none", "today": None}),
         (2, "magas", {"level": "orange", "now": "orange", "today": None}),
-        (-1, 0, {"level": "none", "now": None, "today": "none"}),
+        (-1, 0, {"level": None, "now": None, "today": "none"}),
+        (4, 0, {"level": None, "now": None, "today": "none"}),
         (True, 1, {"level": "yellow", "now": None, "today": "yellow"}),
         (1.5, 1, {"level": "yellow", "now": None, "today": "yellow"}),
     ],
@@ -582,6 +583,15 @@ def test_parse_alert_levels_combines_periods(
         [{"type": "szel", "level": now}], [{"type": "szel", "level": today}]
     )
     assert parse_alert_levels(content)["alert_levels"] == {"wind": expected}
+
+
+@pytest.mark.parametrize("now", [None, [], [{"type": "ho", "level": 0}]])
+def test_parse_alert_levels_without_current_level(now: object) -> None:
+    """Only types that never have a current level are "none" without it."""
+    today = [{"type": "szel", "level": 0}, {"type": "kod", "level": 0}]
+    levels = parse_alert_levels(_alerts(now, today))["alert_levels"]
+    assert levels["wind"]["level"] is None
+    assert levels["fog"]["level"] == "none"
 
 
 def test_parse_alert_levels_skips_odd_entries(

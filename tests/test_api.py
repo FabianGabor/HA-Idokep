@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
@@ -51,6 +53,20 @@ async def test_get_page_of_another_spelling(
     client = IdokepApiClient(async_get_clientsession(hass), "budapest")
 
     assert await client.async_get_page(Page.ALERTS, "Budapest") == "{}"
+
+
+@pytest.mark.parametrize(("page", "seconds"), [(Page.ALERTS, 5), (Page.CURRENT, 20)])
+async def test_api_has_a_short_timeout(
+    hass: HomeAssistant, page: Page, seconds: int
+) -> None:
+    """A hanging API must not hold up the data of the website for long."""
+    session = async_get_clientsession(hass)
+    with (
+        patch.object(session, "get", side_effect=TimeoutError) as get,
+        pytest.raises(IdokepApiClientCommunicationError),
+    ):
+        await IdokepApiClient(session, "Budapest").async_get_page(page)
+    assert get.call_args.kwargs["timeout"].total == seconds
 
 
 async def test_get_page(

@@ -2,7 +2,7 @@
 
 ## Áttekintés
 
-Az integráció az Időkép időjárási riasztásait bináris szenzorokként jeleníti meg. A szenzorok állapota jelzi, hogy van-e aktív riasztás; az attribútumaik a riasztások részleteit tartalmazzák. A riasztásokat az óránkénti előrejelzés oldaláról olvassa be, amely 30 percenként frissül.
+Az integráció az Időkép időjárási riasztásait bináris szenzorokként jeleníti meg. A szenzorok állapota jelzi, hogy van-e aktív riasztás; az attribútumaik a riasztások részleteit tartalmazzák. A riasztásokat az óránkénti előrejelzés oldaláról olvassa be, amely 30 percenként frissül. A riasztások szintjét típusonként külön szenzorok is mutatják, lásd: [Riasztások típusonként](#riasztások-típusonként).
 
 Az alábbi entitásazonosítók az új helyszínek alapértelmezései magyar nyelvű Home Assistantban; a `<település>` a helyszín neve ékezet nélkül. A korábbi verziók által létrehozott entitások megtartják az azonosítójukat. Ezeket a **Beállítások > Eszközök és szolgáltatások > Időkép** alatt találod.
 
@@ -113,7 +113,9 @@ now: "yellow"               # A pillanatnyi szint
 today: "orange"             # A mai napra kiadott szint
 ```
 
-A havazásra, a ködre, a fagyra és a hőségre az Időkép csak mai szintet ad, ezért ezeknél a `now` üres. Ha egy szint hiányzik vagy nem olvasható, az állapot ismeretlen lesz, nem „Nincs”.
+A havazásra, a ködre, a fagyra és a hőségre az Időkép csak mai szintet ad, ezért ezeknél a `now` üres. Ha egy várt szint hiányzik vagy nem olvasható, a másik szint pedig „Nincs”, az állapot ismeretlen lesz, nem „Nincs”.
+
+Ha az API nem érhető el, legfeljebb 1 óráig, de éjfél után már nem az utolsó ismert szint látszik.
 
 A bináris szenzorok továbbra is az óránkénti oldal riasztásait mutatják, ezért a két forrás között átmenetileg eltérés lehet.
 

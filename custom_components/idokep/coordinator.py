@@ -68,6 +68,8 @@ _MAX_SECTION_AGE: dict[Page, dt.timedelta] = {
     Page.DAILY: dt.timedelta(hours=26),
     Page.ALERTS: dt.timedelta(hours=1),
 }
+# The time between two cycles can be slightly shorter than the update interval.
+_INTERVAL_TOLERANCE = dt.timedelta(minutes=1)
 _MAX_RETRY_AFTER = dt.timedelta(days=7)
 
 
@@ -136,7 +138,7 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             and (
                 page not in self.sections
                 or page in self.failed_sections
-                or now - self.section_fetched_at[page] >= interval
+                or now - self.section_fetched_at[page] >= interval - _INTERVAL_TOLERANCE
             )
         ]
 
@@ -318,8 +320,12 @@ class IdokepDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["daily_forecast"] = [
                 item for item in daily["daily_forecast"] if item["datetime"] >= today
             ]
-        if (alerts := self.sections.get(Page.ALERTS)) and self.is_section_fresh(
-            Page.ALERTS, now
+        # After midnight the level of "today" would be yesterday's.
+        if (
+            (alerts := self.sections.get(Page.ALERTS))
+            and self.is_section_fresh(Page.ALERTS, now)
+            and self.section_fetched_at[Page.ALERTS].astimezone(BUDAPEST_TZ).date()
+            == now.astimezone(BUDAPEST_TZ).date()
         ):
             data["alert_levels"] = alerts["alert_levels"]
         return data

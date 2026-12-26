@@ -72,6 +72,58 @@ async def test_section_cadence(
     ]
 
 
+async def test_cycles_slightly_shorter_than_the_interval(
+    coordinator: IdokepDataUpdateCoordinator,
+    mock_get_page: AsyncMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Home Assistant's timer may fire a moment early; that must not skip a turn."""
+    fetched = []
+    for _ in range(4):
+        _fetched(mock_get_page)
+        freezer.tick(UPDATE_INTERVAL - dt.timedelta(seconds=1))
+        await coordinator.async_refresh()
+        fetched.append(_fetched(mock_get_page))
+    assert all(Page.ALERTS in pages for pages in fetched)
+    assert [Page.HOURLY in pages for pages in fetched] == [False, True, False, True]
+    assert [Page.DAILY in pages for pages in fetched] == [False, False, False, True]
+
+
+async def test_rate_limited_api_does_not_affect_the_website(
+    coordinator: IdokepDataUpdateCoordinator,
+    mock_get_page: AsyncMock,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The API is left alone until Retry-After, the website is still read."""
+    pages[Page.ALERTS] = IdokepApiClientRateLimitError(3600)
+    freezer.tick(UPDATE_INTERVAL)
+    await coordinator.async_refresh()
+    _fetched(mock_get_page)
+    freezer.tick(UPDATE_INTERVAL)
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert Page.ALERTS not in _fetched(mock_get_page)
+    assert "alert_levels" in coordinator.data
+
+
+async def test_alert_levels_of_yesterday_are_dropped(
+    coordinator: IdokepDataUpdateCoordinator,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """In an outage the level of today must not be taken over to the next day."""
+    freezer.move_to("2026-12-18T22:50:00+00:00")
+    await coordinator.async_refresh()
+    pages[Page.ALERTS] = IdokepApiClientCommunicationError("down")
+    freezer.move_to("2026-12-18T22:59:00+00:00")
+    await coordinator.async_refresh()
+    assert "alert_levels" in coordinator.data
+    freezer.move_to("2026-12-18T23:05:00+00:00")
+    await coordinator.async_refresh()
+    assert "alert_levels" not in coordinator.data
+
+
 async def test_api_is_asked_for_the_resolved_location(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
