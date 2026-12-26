@@ -6,6 +6,38 @@ Az Időkép nem kínál nyilvános API-t, ezért az integráció a nyilvános we
 
 [![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
 
+## Képernyőképek
+
+A képek egy bemutató irányítópultról készültek, amely az integráció entitásait mutatja egy budapesti helyszínnel. Az irányítópult nem része az integrációnak.
+
+**36 órás előrejelzés:** az ég színe a napkeltét és a napnyugtát követi, a domborzat maga a hőmérsékleti görbe, a felhők és a köd az előre jelzett órájuknál látszanak.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-sotet.webp">
+  <img alt="A következő 36 óra Budapesten egyetlen égbolt-panorámán: hőmérsékleti görbe, napnyugta, éjszakai köd és szélirány" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-vilagos.webp">
+</picture>
+
+**30 napos előrejelzés** az Időkép által jelzett időjárási jelenségekkel, például köddel vagy hidegfronttal.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-sotet.webp">
+  <img alt="Napi legmagasabb és legalacsonyabb hőmérséklet, csapadék és időjárási jelenségek 30 napra" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-vilagos.webp">
+</picture>
+
+**Radarvideó és észlelések** élőben, a Home Assistant saját kártyáin.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/radar-terkep-sotet.webp">
+  <img alt="Az Időkép országos radarvideója és a környékbeli észlelések a Térkép kártyán" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/radar-terkep-vilagos.webp">
+</picture>
+
+<details>
+<summary>Mobilon</summary>
+
+<img alt="A bemutató irányítópult telefonon, sötét módban" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/mobil.webp" width="390">
+
+</details>
+
 ## Követelmények
 
 - Home Assistant **2026.10.0** vagy újabb
