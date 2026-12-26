@@ -39,6 +39,7 @@ async def test_diagnostics(
         "elorejelzes",
         "30napos",
         "current_weather",
+        "weather",
     }
     assert result["data"]["temperature"] == 7
     assert result["data"]["hourly_forecast"]["count"] == 36

@@ -2,7 +2,7 @@
 
 Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) adatait hozza be: aktuális időjárást, óránkénti (36 órás) és napi (30 napos) előrejelzést, valamint az Időkép időjárási figyelmeztetéseit. Az adatok egy időjárás entitásban, szenzorokban, bináris szenzorokban, radarkamerákban és térképen jelennek meg.
 
-Az Időkép nem kínál hivatalos, nyilvános API-t, ezért az integráció elsősorban a nyilvános weboldalakat olvassa be (HTML feldolgozás), a típusonkénti riasztásokat és az időjárás-állomások méréseit pedig az Időkép mobilalkalmazásának nem hivatalos API-jából kéri le. Felhasználói fiók vagy API kulcs nem kell.
+Az Időkép nem kínál hivatalos, nyilvános API-t, ezért az integráció elsősorban a nyilvános weboldalakat olvassa be (HTML feldolgozás), a típusonkénti riasztásokat, az óránkénti szélsebességet és az időjárás-állomások méréseit pedig az Időkép mobilalkalmazásának nem hivatalos API-jából kéri le. Felhasználói fiók vagy API kulcs nem kell.
 
 [![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
 
@@ -73,7 +73,7 @@ A korábban létrehozott entitások megtartják az azonosítójukat, ezért a k�
 |---|---|
 | `weather.idokep_<település>` | Aktuális állapot és hőmérséklet, óránkénti és napi előrejelzés (`weather.get_forecasts` akcióval kérhető le). Napsütéses állapot napnyugta után `clear-night`-ként jelenik meg. |
 
-Az óránkénti előrejelzés a szelet is tartalmazza: `wind_bearing` az irány fokban (ahonnan a szél fúj), `wind_description` az Időkép saját szövege, pl. „Mérsékelt déli szél”. Az Időkép csak szavakkal adja meg a szél erősségét, ezért `wind_speed` érték nincs.
+Az óránkénti előrejelzés a szelet is tartalmazza: `wind_bearing` az irány fokban (ahonnan a szél fúj), `wind_description` az Időkép saját szövege, pl. „Mérsékelt déli szél”. A `wind_speed` a szélsebesség km/h-ban, az Időkép mobilalkalmazásának nem hivatalos API-jából. Ha az API egy óránál tovább nem érhető el, a `wind_speed` hiányzik, a többi adat megmarad.
 
 További attribútumok: `precipitation` (a mai napra várt csapadék, mm; esti újraindítás után éjfélig üres), `precipitation_probability` (az aktuális órára, %), `short_forecast` (rövid szöveges előrejelzés).
 
@@ -163,13 +163,14 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 | `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 30 percenként |
 | Mobil API (`current_weather`) | Riasztási szintek típusonként | 15 percenként |
 | `/30napos/<helyszín>` | Napi előrejelzés | 60 percenként |
+| Mobil API (`weather`) | Óránkénti szélsebesség | 30 percenként |
 | Mobil API (`station_measurements`) | Az időjárás-állomások mérései | 10 percenként, állomásonként |
 | Időkép-térkép | Észlelések | 5 percenként, minden helyszínhez együtt egyszer |
 | Radarkép és radarvideó | Országos radar | Csak megtekintéskor, legfeljebb 5 percenként |
 
 Indításkor egyszer minden oldal letöltődik, utána rendszerint 15 percenként frissül az aktuális oldal és a riasztási szintek; amikor esedékes, az előrejelzésoldalak is letöltődnek. Az Időkép saját frissítési gyakorisága nem ismert. A feldolgozás a Home Assistant eseményhurkán kívül fut, és csak a ténylegesen megváltozott adatok kerülnek az adatbázisba.
 
-Ha valamelyik előrejelzés-oldal átmenetileg nem érhető el, az utolsó sikeres adat legfeljebb 1 óráig (órás oldal) vagy 26 óráig (napi oldal) használható; ezután az elavult előrejelzés kimarad. Friss órás adatok nélkül a riasztást és zivatar-előrejelzést jelző bináris szenzorok „nem elérhető” állapotba kerülnek, nem jeleznek tévesen. A mobil API kiesése csak a típusonkénti riasztásszenzorokat érinti: legfeljebb 1 óráig, de legkésőbb éjfélig az utolsó ismert szintet mutatják, utána „nem elérhető” állapotba kerülnek. Ha az aktuális időjárás oldala nem érhető el, az időjárási entitás is „nem elérhető” lesz, és a következő sikeres frissítéskor magától helyreáll.
+Ha valamelyik előrejelzés-oldal átmenetileg nem érhető el, az utolsó sikeres adat legfeljebb 1 óráig (órás oldal) vagy 26 óráig (napi oldal) használható; ezután az elavult előrejelzés kimarad. Friss órás adatok nélkül a riasztást és zivatar-előrejelzést jelző bináris szenzorok „nem elérhető” állapotba kerülnek, nem jeleznek tévesen. A mobil API kiesése csak a típusonkénti riasztásszenzorokat, az állomásokat és a szélsebességet érinti: legfeljebb 1 óráig (a riasztási szint legkésőbb éjfélig) az utolsó ismert érték, utána a riasztásszenzorok „nem elérhető” állapotba kerülnek, a szélsebesség pedig kimarad az előrejelzésből. Ha az aktuális időjárás oldala nem érhető el, az időjárási entitás is „nem elérhető” lesz, és a következő sikeres frissítéskor magától helyreáll.
 
 ## Felhasználási példák
 
@@ -231,12 +232,12 @@ actions:
 ## Ismert korlátok
 
 - Az adatok weboldalról származnak. Ha az Időkép megváltoztatja az oldal felépítését, a feldolgozás elromolhat. Ha az aktuális oldal nem olvasható, az időjárási adatok nem érhetők el, és a Home Assistant naplója jelzi a hibát.
-- A típusonkénti riasztások és az állomások mérései az Időkép mobilalkalmazásának nem hivatalos API-jából származnak, amely bármikor megváltozhat vagy megszűnhet. A többi entitás ettől függetlenül működik.
+- A típusonkénti riasztások, az óránkénti szélsebesség és az állomások mérései az Időkép mobilalkalmazásának nem hivatalos API-jából származnak, amely bármikor megváltozhat vagy megszűnhet. A többi entitás ettől függetlenül működik.
 - Az állomások magánszemélyek műszerei, a méréseiket az integráció csak a nyilvánvalóan hibás értékek kiszűrésével adja tovább.
 - Csak magyarországi települések támogatottak. Ismeretlen helyszínnél az Időkép más település (gyakran Budapest) adatait adhatja; az integráció ezt felismeri, elutasítja a hibás adatot, és javítási figyelmeztetést jelenít meg.
 - A helyszín hőmérsékletei egész fokban érhetők el (az állomások mérései tizedesekkel).
 - Óránkénti csapadékmennyiség (mm) az oldalon általában nincs, ezért az óránkénti előrejelzésben többnyire csak a csapadék valószínűsége szerepel.
-- Az óránkénti előrejelzésben nincs számszerű szélsebesség és széllökés, mert az Időkép ezeket nem adja meg. A szöveges leírást a Home Assistant beépített időjárás-kártyája nem jeleníti meg.
+- Az óránkénti előrejelzésben nincs széllökés. A szélsebesség mértékegységét az Időkép nem közli; az értékek nagyságrendje és a szöveges leírások alapján km/h. A szöveges leírást a Home Assistant beépített időjárás-kártyája nem jeleníti meg.
 - A figyelmeztetések szövege magyar nyelvű, ahogy az Időképen megjelenik.
 - Ha az Időkép olyan időjárási állapotot jelez, amelyet az integráció még nem ismer, az állapot üres lesz, és a naplóban egyszer figyelmeztetés jelenik meg. Kérlek, jelezd ezt egy issue-ban.
 
@@ -264,7 +265,7 @@ logger:
 
 ## Frissítés korábbi verzióról
 
-- Az óránkénti előrejelzésben megjelent a szélirány és a szél szöveges leírása.
+- Az óránkénti előrejelzésben megjelent a szélirány, a szélsebesség (km/h) és a szél szöveges leírása.
 - Időkép-felhasználók időjárás-állomásai is hozzáadhatók, saját szenzorokkal.
 - Új szenzorok mutatják riasztástípusonként (zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy, hőség) az aktuális és a mai szintet. A meglévő riasztásszenzorok változatlanok.
 - Új szenzorok mutatják a napi előrejelzésben jelzett időjárási jelenségeket (mai, holnapi és következő), pl. „Köd”. A 2026.12.1 béta verzióiban lévő veszélyjelzés entitások megszűntek, a rájuk épülő kártyákat és automatizálásokat állítsd át az új szenzorokra.

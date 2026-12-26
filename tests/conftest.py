@@ -24,6 +24,7 @@ PAGE_FIXTURES: dict[Page, str] = {
     Page.HOURLY: "hourly_budapest.html",
     Page.DAILY: "daily_budapest.html",
     Page.ALERTS: "alerts_budapest.json",
+    Page.WIND: "wind_budapest.json",
 }
 
 
