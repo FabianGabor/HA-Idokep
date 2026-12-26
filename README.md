@@ -1,77 +1,115 @@
-# Időkép Home Assistant integráció
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-sotet.webp">
+  <img alt="A következő 36 óra Budapesten egyetlen égbolt-panorámán: hőmérsékleti görbe, naplemente, holdas éjszaka, másnapi eső, sárga ködfigyelmeztetés, csapadékvalószínűség és szélsebesség" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-vilagos.webp">
+</picture>
 
-**Az Időkép előrejelzése, riasztásai és radarja a saját okosotthonodban.** Reggel ránézel az irányítópultra, és látod, mire számíts. Egy-egy automatizálással az otthonod vihar előtt magától behúzza a napellenzőt, esős napon pedig kihagyja az öntözést.
+<h1 align="center">Időkép a Home Assistantban</h1>
 
-[![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
+<p align="center">
+  <strong>Magyarország időjárása a saját okosotthonodban.</strong><br>
+  Előrejelzés, riasztások, radar és valódi mérések egyetlen integrációban, ingyen, regisztráció nélkül.
+</p>
 
-[Telepítés](#telepítés-hacs-on-keresztül) · [Beállítás](#beállítás) · [Automatizálási példák](#felhasználási-példák)
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
+</p>
 
-## Miért érdemes telepíteni?
+<p align="center">
+  <a href="#telepítés-hacs-on-keresztül">Telepítés</a> ·
+  <a href="#beállítás">Beállítás</a> ·
+  <a href="#entitások">Entitások</a> ·
+  <a href="#felhasználási-példák">Automatizálási példák</a>
+</p>
 
-- **Magyar időjárás, magyarul.** Az [idokep.hu](https://www.idokep.hu) adatait kapod a saját településedre vagy budapesti kerületedre, érthető magyar szövegekkel.
-- **Időben szól, ha baj közeleg.** Külön jelzi a zivatart, a szelet, az esőt, az ónos esőt, a hófúvást, a havazást, a ködöt, a fagyot és a hőséget, mindegyiket a saját sárga, narancs vagy piros szintjével. Azt is megtudod, ha a következő órában vihar várható.
-- **A következő órától a következő hónapig.** 36 órás előrejelzés óránként, csapadékvalószínűséggel, széliránnyal és szélsebességgel, valamint 30 napos előrejelzés naponta.
-- **Látod, merre tart az eső.** A radarvideó az elmúlt és a következő másfél óra csapadékát mutatja, a térképen pedig ott vannak az észlelők friss jelentései.
-- **Mért adatok a környékedről.** Add hozzá a saját időjárás-állomásodat vagy a szomszédét az Időképről. Ha az egyik leáll, a közös szenzorok automatikusan a következő friss adatait mutatják.
-- **Nem riogat, ha nincs friss adat.** Ha az Időkép tartósan nem érhető el, a riasztások „nem elérhető” állapotba kerülnek, és nem jeleznek tévesen.
-- **Csak a települést kell megadnod.** Nem kell hozzá felhasználói fiók, API-kulcs vagy YAML. Több helyszínt is felvehetsz, például az otthonodat és a nyaralót.
+## Tervezz egy hónapra előre
 
-### Amit az otthonod kezdhet vele
+A következő 36 órát óránként látod, a következő 30 napot naponta: hőmérséklet, csapadék, szél, és az is, mikor várható köd, hidegfront vagy szeles nap.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-sotet.webp">
+  <img alt="Napi legmagasabb és legalacsonyabb hőmérséklet, csapadék és időjárási jelenségek a következő 30 napra" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-vilagos.webp">
+</picture>
+
+## Tudd meg, mielőtt odaér
+
+Zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy és hőség: mind a kilenc veszélyt külön figyelheted, a saját sárga, narancs vagy piros szintjével. Külön szenzor jelzi, ha a következő órában vihar várható.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/riasztasok-sotet.webp">
+  <img alt="Az érvényes figyelmeztetések szintenként, a vihar-előrejelzés, és a kilenc riasztástípus, köztük a sárga ködriasztás" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/riasztasok-vilagos.webp">
+</picture>
+
+## Bízd az otthonodra
+
+Az időjárásból automatizálás lesz, te pedig foglalkozhatsz mással.
 
 | Ha… | …akkor az otthonod |
 |---|---|
-| zivatar várható a következő órában | behúzza a napellenzőt vagy a redőnyt |
+| zivatar várható a következő órában | behúzza a napellenzőt |
 | mára eső várható | kihagyja az öntözést |
 | narancs vagy piros riasztás lép életbe | értesítést küld a telefonodra |
 | mára fagyriasztás van érvényben | emlékeztet, hogy vidd be a növényeket |
 
-A napellenző és az öntözés automatizálását készen kimásolhatod a [felhasználási példák](#felhasználási-példák) közül, a riasztásokét a [WEATHER_ALERTS.md](WEATHER_ALERTS.md) fájlból.
+Az első kettőt készen kimásolhatod a [felhasználási példák](#felhasználási-példák) közül, a riasztásokhoz pedig a [WEATHER_ALERTS.md](WEATHER_ALERTS.md) ad mintákat.
 
-## Képernyőképek
+## Mérés a szomszédból
 
-A képek egy bemutató irányítópultról készültek, amely az integráció entitásait mutatja egy budapesti helyszínnel. Az irányítópult nem része az integrációnak.
-
-**Észlelések a térképen:** mit láttak az Időkép észlelői a választott területen, a Home Assistant saját Térkép kártyáján.
+Az Időkép felhasználóinak időjárás-állomásai helyben mért adatokat adnak a környékedről. Vedd fel a sajátodat vagy a legközelebbit, és adj mellé tartalékot: ha az egyik leáll, a tartalék automatikusan átveszi a helyét.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/terkep-sotet.webp">
-  <img alt="Budapest környéki Időkép-észlelések a Térkép kártyán" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/terkep-vilagos.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/allomasok-sotet.webp">
+  <img alt="Két budapesti időjárás-állomás mérései: hőmérséklet, páratartalom, légnyomás, szél és csapadék, a tartalék állomás jelölésével" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/allomasok-vilagos.webp">
 </picture>
 
-**Radarkép és radarvideó:** az ország pillanatnyi csapadékképe, valamint az elmúlt és a következő másfél óra mozgóképen.
+## Nézd, merre tart az eső
+
+A radarkép az ország pillanatnyi csapadékát mutatja, a radarvideó pedig az elmúlt másfél órát és a következő másfél óra előrejelzését.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/radar-sotet.webp">
   <img alt="Az Időkép országos radarképe és mellette a radarvideó" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/radar-vilagos.webp">
 </picture>
 
-**30 napos előrejelzés** az Időkép által jelzett időjárási jelenségekkel, például köddel vagy hidegfronttal, alatta több település egymás mellett.
+## Lásd, amit az észlelők látnak
+
+Az Időkép észlelőinek friss jelentései a Home Assistant saját Térkép kártyáján jelennek meg, a választott területen.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-sotet.webp">
-  <img alt="Napi legmagasabb és legalacsonyabb hőmérséklet, csapadék és időjárási jelenségek 30 napra, valamint Győr és Debrecen aktuális időjárása" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-vilagos.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/terkep-sotet.webp">
+  <img alt="Budapest környéki Időkép-észlelések a Térkép kártyán" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/terkep-vilagos.webp">
 </picture>
 
-**Riasztások és mért adatok:** kilenc riasztástípus a saját szintjével, valamint az Időkép-felhasználók időjárás-állomásainak mérései. Ha az első állomás leáll, a következő adatai látszanak.
+## Otthon, nyaraló, nagyszülők
+
+Annyi települést veszel fel, amennyit szeretnél, a budapesti kerületeket is külön. Mindegyik saját előrejelzést, riasztásokat és állomásokat kap.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/riasztasok-allomasok-sotet.webp">
-  <img alt="Riasztások típusonként, köztük sárga ködriasztás, és két budapesti időjárás-állomás mérései: hőmérséklet, páratartalom, légnyomás, szél és csapadék" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/riasztasok-allomasok-vilagos.webp">
-</picture>
-
-**36 órás előrejelzés:** az ég színe a napkeltét és a napnyugtát követi, a domborzat maga a hőmérsékleti görbe, a felhők és a köd az előre jelzett órájuknál látszanak. Lent a csapadék valószínűsége, a szélirány és a szélsebesség, alattuk a napi jelenségek, a legközelebbi észlelés, a sárga, narancs és piros figyelmeztetések, valamint a következő óra viharelőrejelzése.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-sotet.webp">
-  <img alt="A következő 36 óra Budapesten egyetlen égbolt-panorámán: hőmérsékleti görbe, napnyugta, sárga ködfigyelmeztetés, csapadékvalószínűség, szélirány és szélsebesség km/h-ban, alatta a figyelmeztetési szintek" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-vilagos.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/helyszinek-sotet.webp">
+  <img alt="Győr és Debrecen aktuális időjárása egymás mellett, a helyi állomásokon mért hőmérséklettel" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/helyszinek-vilagos.webp">
 </picture>
 
 <details>
-<summary>Mobilon</summary>
+<summary><strong>Így néz ki telefonon</strong></summary>
 
 <img alt="A bemutató irányítópult telefonon, sötét módban" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/mobil.webp" width="390">
 
 </details>
+
+## Kezdd el most
+
+1. Add hozzá a HACS-hoz az alábbi gombbal, és töltsd le.
+2. Indítsd újra a Home Assistantot.
+3. Vedd fel az Időkép integrációt, és írd be a településed nevét.
+
+Nem kell hozzá felhasználói fiók, API-kulcs vagy YAML. Ha az Időkép tartósan nem érhető el, a riasztások „nem elérhető” állapotba kerülnek, és nem jeleznek tévesen.
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
+</p>
+
+<sub>A képek egy bemutató irányítópultról készültek, valódi Időkép-adatokkal. Az irányítópult nem része az integrációnak. Az integráció közösségi fejlesztés, nem az Időkép hivatalos terméke.</sub>
+
+---
 
 ## Követelmények
 
