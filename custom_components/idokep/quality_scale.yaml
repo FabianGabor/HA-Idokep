@@ -90,7 +90,9 @@ rules:
   repair-issues: done
   stale-devices:
     status: exempt
-    comment: Each config entry has exactly one service device that never goes away.
+    comment: >
+      The device of a location never goes away; Home Assistant removes the device of
+      a weather station together with its subentry.
 
   # Platinum
   async-dependency: done

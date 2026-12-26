@@ -234,7 +234,7 @@ actions:
 - A típusonkénti riasztások és az állomások mérései az Időkép mobilalkalmazásának nem hivatalos API-jából származnak, amely bármikor megváltozhat vagy megszűnhet. A többi entitás ettől függetlenül működik.
 - Az állomások magánszemélyek műszerei, a méréseiket az integráció csak a nyilvánvalóan hibás értékek kiszűrésével adja tovább.
 - Csak magyarországi települések támogatottak. Ismeretlen helyszínnél az Időkép más település (gyakran Budapest) adatait adhatja; az integráció ezt felismeri, elutasítja a hibás adatot, és javítási figyelmeztetést jelenít meg.
-- A hőmérsékletek egész fokban érhetők el.
+- A helyszín hőmérsékletei egész fokban érhetők el (az állomások mérései tizedesekkel).
 - Óránkénti csapadékmennyiség (mm) az oldalon általában nincs, ezért az óránkénti előrejelzésben többnyire csak a csapadék valószínűsége szerepel.
 - Az óránkénti előrejelzésben nincs számszerű szélsebesség és széllökés, mert az Időkép ezeket nem adja meg. A szöveges leírást a Home Assistant beépített időjárás-kártyája nem jeleníti meg.
 - A figyelmeztetések szövege magyar nyelvű, ahogy az Időképen megjelenik.
