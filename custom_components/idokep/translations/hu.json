@@ -36,6 +36,35 @@
       "default": "Beállított helyszín: {location}"
     }
   },
+  "config_subentries": {
+    "station": {
+      "entry_type": "Időjárás-állomás",
+      "initiate_flow": {
+        "user": "Időjárás-állomás hozzáadása"
+      },
+      "step": {
+        "user": {
+          "title": "Időjárás-állomás hozzáadása",
+          "description": "Add meg annak az Időkép-felhasználónak a nevét, akihez az állomás tartozik.",
+          "data": {
+            "user": "Felhasználónév"
+          },
+          "data_description": {
+            "user": "Az állomás idokep.hu oldalának címében az automata/ utáni rész. A teljes cím is bemásolható."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Az Időkép nem érhető el. Ellenőrizd az internetkapcsolatot, majd próbáld újra.",
+        "cannot_read_data": "Az állomás adatai nem olvashatók. Próbáld újra később.",
+        "station_not_found": "Ennek a felhasználónak nincs állomása az Időképen. Ellenőrizd a nevet.",
+        "unknown": "Váratlan hiba, a részleteket a Home Assistant naplóban találod."
+      },
+      "abort": {
+        "already_configured": "Ez az állomás már hozzá van adva ehhez a helyszínhez."
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {
@@ -381,6 +410,30 @@
             }
           }
         }
+      },
+      "station_pressure": {
+        "name": "Légnyomás"
+      },
+      "station_humidity": {
+        "name": "Páratartalom"
+      },
+      "station_wind_bearing": {
+        "name": "Szélirány"
+      },
+      "station_wind_speed": {
+        "name": "Szélerő"
+      },
+      "station_wind_gust": {
+        "name": "Széllökés"
+      },
+      "station_precipitation_intensity": {
+        "name": "Csapadékintenzitás"
+      },
+      "station_precipitation_24h": {
+        "name": "24 órás csapadék"
+      },
+      "station_measured_at": {
+        "name": "Utolsó mérés"
       }
     },
     "binary_sensor": {

@@ -2,7 +2,7 @@
 
 Ez a Home Assistant egyéni integráció az [idokep.hu](https://www.idokep.hu) adatait hozza be: aktuális időjárást, óránkénti (36 órás) és napi (30 napos) előrejelzést, valamint az Időkép időjárási figyelmeztetéseit. Az adatok egy időjárás entitásban, szenzorokban, bináris szenzorokban, radarkamerákban és térképen jelennek meg.
 
-Az Időkép nem kínál hivatalos, nyilvános API-t, ezért az integráció elsősorban a nyilvános weboldalakat olvassa be (HTML feldolgozás), a típusonkénti riasztásokat pedig az Időkép mobilalkalmazásának nem hivatalos API-jából kéri le. Felhasználói fiók vagy API kulcs nem kell.
+Az Időkép nem kínál hivatalos, nyilvános API-t, ezért az integráció elsősorban a nyilvános weboldalakat olvassa be (HTML feldolgozás), a típusonkénti riasztásokat és az időjárás-állomások méréseit pedig az Időkép mobilalkalmazásának nem hivatalos API-jából kéri le. Felhasználói fiók vagy API kulcs nem kell.
 
 [![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
 
@@ -42,6 +42,16 @@ Több helyszín is felvehető, mindegyik külön bejegyzésként. Ugyanaz a hely
 ### Helyszín módosítása
 
 A bejegyzés menüjében (**⋮ > Újrakonfigurálás**) a helyszín módosítható. Az entitások és az entitásazonosítók megmaradnak, az eszköz neve az új helyszínre változik.
+
+### Időjárás-állomás hozzáadása
+
+Egy helyszínhez az Időkép felhasználóinak időjárás-állomásait is felveheted, a sajátodat vagy bárki másét:
+
+1. Keresd meg az állomást az idokep.hu oldalon, és nyisd meg az oldalát, pl. `https://www.idokep.hu/automata/felhasznalonev`.
+2. A **Beállítások > Eszközök és szolgáltatások > Időkép** oldalon a helyszín **⋮** menüjében válaszd az **Időjárás-állomás hozzáadása** lehetőséget.
+3. Add meg a felhasználónevet (a cím `automata/` utáni részét), vagy másold be a teljes címet.
+
+Egy helyszínhez több állomás is tartozhat, és az állomásnak nem kell a településen lennie. Törölni ugyanitt, az állomás **⋮** menüjében tudod.
 
 ### Észlelések területe
 
@@ -96,6 +106,23 @@ camera_view: live
 show_state: false
 ```
 
+### Időjárás-állomások
+
+Minden hozzáadott állomás külön „Időkép <hely> (<felhasználónév>)” eszköz. Csak azokhoz az értékekhez jön létre szenzor, amelyeket az állomás ténylegesen mér.
+
+| Entitás | Leírás |
+|---|---|
+| Hőmérséklet | °C |
+| Páratartalom | % |
+| Légnyomás | hPa |
+| Szélirány | Fokban, ahonnan a szél fúj |
+| Szélerő / Széllökés | Alapból km/h-ban, az entitás beállításainál átváltható |
+| Csapadékintenzitás | mm/h |
+| 24 órás csapadék | Az elmúlt 24 óra csapadéka (mm) |
+| Utolsó mérés | Diagnosztikai szenzor: az állomás legutóbbi mérésének időpontja |
+
+Az 1 óránál régebbi mérés nem jelenik meg: ha az állomás leáll, a szenzorai „nem elérhető” állapotba kerülnek, az *Utolsó mérés* pedig mutatja, mikor küldött adatot utoljára (legfeljebb egy napra visszamenőleg).
+
 ### Észlelések (térkép)
 
 Az [Időkép-térkép](https://www.idokep.hu/idokep) nagyjából az elmúlt egy órában beküldött észlelései. Csak a beállított területen belüliek jelennek meg.
@@ -136,6 +163,7 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 | `/elorejelzes/<helyszín>` | Óránkénti előrejelzés és figyelmeztetések | 30 percenként |
 | Mobil API (`current_weather`) | Riasztási szintek típusonként | 15 percenként |
 | `/30napos/<helyszín>` | Napi előrejelzés | 60 percenként |
+| Mobil API (`station_measurements`) | Az időjárás-állomások mérései | 10 percenként, állomásonként |
 | Időkép-térkép | Észlelések | 5 percenként, minden helyszínhez együtt egyszer |
 | Radarkép és radarvideó | Országos radar | Csak megtekintéskor, legfeljebb 5 percenként |
 
@@ -203,9 +231,10 @@ actions:
 ## Ismert korlátok
 
 - Az adatok weboldalról származnak. Ha az Időkép megváltoztatja az oldal felépítését, a feldolgozás elromolhat. Ha az aktuális oldal nem olvasható, az időjárási adatok nem érhetők el, és a Home Assistant naplója jelzi a hibát.
-- A típusonkénti riasztások az Időkép mobilalkalmazásának nem hivatalos API-jából származnak, amely bármikor megváltozhat vagy megszűnhet. A többi entitás ettől függetlenül működik.
+- A típusonkénti riasztások és az állomások mérései az Időkép mobilalkalmazásának nem hivatalos API-jából származnak, amely bármikor megváltozhat vagy megszűnhet. A többi entitás ettől függetlenül működik.
+- Az állomások magánszemélyek műszerei, a méréseiket az integráció csak a nyilvánvalóan hibás értékek kiszűrésével adja tovább.
 - Csak magyarországi települések támogatottak. Ismeretlen helyszínnél az Időkép más település (gyakran Budapest) adatait adhatja; az integráció ezt felismeri, elutasítja a hibás adatot, és javítási figyelmeztetést jelenít meg.
-- A hőmérsékletek egész fokban érhetők el.
+- A helyszín hőmérsékletei egész fokban érhetők el (az állomások mérései tizedesekkel).
 - Óránkénti csapadékmennyiség (mm) az oldalon általában nincs, ezért az óránkénti előrejelzésben többnyire csak a csapadék valószínűsége szerepel.
 - Az óránkénti előrejelzésben nincs számszerű szélsebesség és széllökés, mert az Időkép ezeket nem adja meg. A szöveges leírást a Home Assistant beépített időjárás-kártyája nem jeleníti meg.
 - A figyelmeztetések szövege magyar nyelvű, ahogy az Időképen megjelenik.
@@ -218,7 +247,7 @@ actions:
 - **„Az Időkép nem ismeri a helyszínt” figyelmeztetés:** a helyszín neve nem egyezik az Időkép által ismerttel. Javítsd a bejegyzés újrakonfigurálásával.
 - **A weboldalon frissebb az előrejelzés:** a Home Assistant a következő ütemezett lekérésig a korábbi előrejelzést mutatja. Ellenőrzéshez töltsd újra az Időkép bejegyzést, majd kérd le újra a napi vagy órás adatokat a `weather.get_forecasts` akcióval.
 - **A beállítás kapcsolódási hibával megáll:** ellenőrizd, hogy a Home Assistant eléri-e a `https://www.idokep.hu` címet.
-- **Csak a típusonkénti riasztások nem elérhetők:** ezekhez a Home Assistantnak a `https://androidapi.idokep.hu` címet is el kell érnie.
+- **Csak a típusonkénti riasztások vagy az állomások nem elérhetők:** ezekhez a Home Assistantnak a `https://androidapi.idokep.hu` címet is el kell érnie.
 - **Hibabejelentéshez:** töltsd le a diagnosztikai adatokat (bejegyzés menüje > **Diagnosztika letöltése**), és kapcsold be a részletes naplózást:
 
 ```yaml
@@ -236,6 +265,7 @@ logger:
 ## Frissítés korábbi verzióról
 
 - Az óránkénti előrejelzésben megjelent a szélirány és a szél szöveges leírása.
+- Időkép-felhasználók időjárás-állomásai is hozzáadhatók, saját szenzorokkal.
 - Új szenzorok mutatják riasztástípusonként (zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy, hőség) az aktuális és a mai szintet. A meglévő riasztásszenzorok változatlanok.
 - Új szenzorok mutatják a napi előrejelzésben jelzett időjárási jelenségeket (mai, holnapi és következő), pl. „Köd”. A 2026.12.1 béta verzióiban lévő veszélyjelzés entitások megszűntek, a rájuk épülő kártyákat és automatizálásokat állítsd át az új szenzorokra.
 - Az Időkép-térkép közeli észlelései megjeleníthetők a Térkép kártyán, és új szenzor mutatja a legközelebbit.

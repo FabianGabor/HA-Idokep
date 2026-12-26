@@ -57,6 +57,30 @@
       },
       "alert_heat": {
         "default": "mdi:thermometer-high"
+      },
+      "station_pressure": {
+        "default": "mdi:gauge"
+      },
+      "station_humidity": {
+        "default": "mdi:water-percent"
+      },
+      "station_wind_bearing": {
+        "default": "mdi:compass-outline"
+      },
+      "station_wind_speed": {
+        "default": "mdi:weather-windy"
+      },
+      "station_wind_gust": {
+        "default": "mdi:weather-windy-variant"
+      },
+      "station_precipitation_intensity": {
+        "default": "mdi:weather-pouring"
+      },
+      "station_precipitation_24h": {
+        "default": "mdi:weather-rainy"
+      },
+      "station_measured_at": {
+        "default": "mdi:clock-outline"
       }
     },
     "binary_sensor": {

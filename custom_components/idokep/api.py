@@ -11,8 +11,9 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 import aiohttp
+from yarl import URL
 
-from .parser import BASE_URL, canonical_location
+from .parser import BASE_URL, STATION_FIELDS, canonical_location
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Mapping
@@ -73,6 +74,11 @@ def page_url(page: Page, location: str) -> str:
     return f"{BASE_URL}/{page}/{name}"
 
 
+def station_page_url(user: str) -> str:
+    """Return the web page of a user's weather station."""
+    return f"{BASE_URL}/automata/{quote(user, safe='')}"
+
+
 def _retry_after(headers: Mapping[str, str]) -> float | None:
     value = headers.get("Retry-After", "")
     try:
@@ -93,7 +99,7 @@ def _retry_after(headers: Mapping[str, str]) -> float | None:
 @asynccontextmanager
 async def _get(
     session: aiohttp.ClientSession,
-    url: str,
+    url: str | URL,
     name: str,
     timeout: aiohttp.ClientTimeout = REQUEST_TIMEOUT,  # noqa: ASYNC109
 ) -> AsyncGenerator[aiohttp.ClientResponse]:
@@ -119,6 +125,18 @@ async def async_get_bytes(session: aiohttp.ClientSession, url: str) -> bytes:
     """Return a binary file or raise IdokepApiClientCommunicationError."""
     async with _get(session, url, "file") as response:
         return await response.read()
+
+
+async def async_get_station(session: aiohttp.ClientSession, user: str) -> str:
+    """Return the measurements of a user's station in the last day (JSON)."""
+    # The API really expects the parameters without a question mark.
+    url = (
+        f"{API_URL}/station_measurements/"
+        f"&user={quote(user, safe='')}&fields={','.join(STATION_FIELDS)}"
+    )
+    # Already encoded: yarl would turn an escaped "&" of the name into a separator.
+    async with _get(session, URL(url, encoded=True), "station") as response:
+        return await response.text()
 
 
 class IdokepApiClient:
