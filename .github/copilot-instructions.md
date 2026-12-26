@@ -10,7 +10,7 @@ HACS custom integration (`domain: idokep`) that scrapes public weather pages fro
 - `weather.py`, `sensor.py`, `binary_sensor.py`: `CoordinatorEntity` subclasses via `entity.py`, `EntityDescription` + `value_fn`, `has_entity_name`, `translation_key`, `PARALLEL_UPDATES = 0`.
 - `camera.py`, `radar.py`: nationwide radar image and video, downloaded on demand (at most every 5 min) and shared by all entries; the video is decoded with the `ffmpeg` integration's binary.
 - `observations.py`, `geo_location.py`: observations of the Időkép map, polled every 5 min by one coordinator shared by all entries; each entry shows those in its own area (options flow, default 80 km around the home).
-- `stations.py`: private weather stations, each a config subentry (`{"user": ...}`, unique ID = station ID) with its own coordinator, polled every 10 min. Entity unique IDs are `{subentry_id}_{description.key}`.
+- `stations.py`: private weather stations, each a config subentry (`{"user": ...}` and an optional `priority`, unique ID = station ID) with its own coordinator, polled every 10 min. Entity unique IDs are `{subentry_id}_{description.key}`. The `measured_*` sensors of the location use the first station with a fresh value.
 - `config_flow.py`: user + reconfigure steps and the subentry flow for stations; validates by fetching and parsing the current page. Schemas use `probatio`, not `voluptuous`.
 - `data.py`: `type IdokepConfigEntry = ConfigEntry[IdokepData]`; use `entry.runtime_data`, never `hass.data[DOMAIN]`.
 - `diagnostics.py`: explicit allowlist. Never add the location, URLs or raw HTML.

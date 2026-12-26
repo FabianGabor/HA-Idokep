@@ -24,6 +24,7 @@ from .api import (
     station_page_url,
 )
 from .const import (
+    CONF_PRIORITY,
     CONF_USER,
     DOMAIN,
     LOGGER,
@@ -60,6 +61,22 @@ async def async_fetch_station(hass: HomeAssistant, user: str) -> dict[str, Any]:
 
 def _coordinator_name(subentry: ConfigSubentry) -> str:
     return f"{DOMAIN} station {subentry.title}"
+
+
+def _stations_in_order(entry: ConfigEntry) -> list[ConfigSubentry]:
+    """Return the stations by priority; those without one follow as they were added."""
+    return sorted(
+        entry.get_subentries_of_type(SUBENTRY_STATION),
+        key=lambda subentry: subentry.data.get(CONF_PRIORITY, float("inf")),
+    )
+
+
+def _loaded_state(entry: ConfigEntry) -> list[tuple[str, str]]:
+    """Return what the entities depend on: the stations, their names and order."""
+    return [
+        (subentry.subentry_id, _coordinator_name(subentry))
+        for subentry in _stations_in_order(entry)
+    ]
 
 
 class IdokepStationCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -113,10 +130,10 @@ class IdokepStationCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 def create_station_coordinators(
     hass: HomeAssistant, entry: IdokepConfigEntry
 ) -> dict[str, IdokepStationCoordinator]:
-    """Return a coordinator for each station of the entry."""
+    """Return a coordinator for each station of the entry, the preferred one first."""
     return {
         subentry.subentry_id: IdokepStationCoordinator(hass, entry, subentry)
-        for subentry in entry.get_subentries_of_type(SUBENTRY_STATION)
+        for subentry in _stations_in_order(entry)
     }
 
 
@@ -125,16 +142,16 @@ def async_reload_on_station_change(
     hass: HomeAssistant, entry: IdokepConfigEntry
 ) -> CALLBACK_TYPE:
     """
-    Reload the entry when a station is added, removed or renamed.
+    Reload the entry when a station is added, removed, renamed or reordered.
 
     An update listener would do the same, but Home Assistant does not allow it
     together with the automatic reload of the options and reconfigure flows. The signal
     is also sent when the entry gets loaded, which covers changes during the setup.
     """
-    loaded = {
-        subentry_id: station.name
+    loaded = [
+        (subentry_id, station.name)
         for subentry_id, station in entry.runtime_data.stations.items()
-    }
+    ]
 
     @callback
     def changed(change: ConfigEntryChange, changed_entry: ConfigEntry) -> None:
@@ -142,11 +159,7 @@ def async_reload_on_station_change(
             change is ConfigEntryChange.UPDATED
             and changed_entry is entry
             and entry.state is ConfigEntryState.LOADED
-            and loaded
-            != {
-                subentry.subentry_id: _coordinator_name(subentry)
-                for subentry in entry.get_subentries_of_type(SUBENTRY_STATION)
-            }
+            and loaded != _loaded_state(entry)
         ):
             hass.config_entries.async_schedule_reload(entry.entry_id)
 

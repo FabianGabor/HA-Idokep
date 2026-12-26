@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +16,7 @@ from homeassistant.const import (
     DEGREE,
     PERCENTAGE,
     EntityCategory,
+    Platform,
     UnitOfPrecipitationDepth,
     UnitOfPressure,
     UnitOfSpeed,
@@ -23,10 +24,11 @@ from homeassistant.const import (
     UnitOfVolumetricFlux,
 )
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import ATTRIBUTION
+from .const import ATTRIBUTION, DOMAIN
 from .entity import IdokepEntity, location_device_info
 from .observations import (
     IdokepObservationCoordinator,
@@ -268,6 +270,15 @@ STATION_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
         suggested_display_precision=1,
     ),
 )
+# Sensors of the location: the value of the first station that has a fresh one.
+MEASURED_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
+    description.key: replace(
+        description,
+        key=f"measured_{description.key}",
+        translation_key=f"measured_{description.key}",
+    )
+    for description in STATION_DESCRIPTIONS
+}
 MEASURED_AT_DESCRIPTION = SensorEntityDescription(
     key="measured_at",
     translation_key="station_measured_at",
@@ -291,6 +302,7 @@ async def async_setup_entry(
     )
     for station in entry.runtime_data.stations.values():
         _async_add_station(entry, station, async_add_entities)
+    _async_add_measured(hass, entry, async_add_entities)
 
 
 @callback
@@ -322,6 +334,43 @@ def _async_add_station(
             )
 
     entry.async_on_unload(station.async_add_listener(add_new))
+
+
+@callback
+def _async_add_measured(
+    hass: HomeAssistant,
+    entry: IdokepConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add the common sensors of the location when it has several stations."""
+    stations = list(entry.runtime_data.stations.values())
+    if len(stations) < 2:  # noqa: PLR2004
+        # They would only repeat the sensors of the single station.
+        registry = er.async_get(hass)
+        for description in MEASURED_DESCRIPTIONS.values():
+            if entity_id := registry.async_get_entity_id(
+                Platform.SENSOR, DOMAIN, f"{entry.entry_id}_{description.key}"
+            ):
+                registry.async_remove(entity_id)
+        return
+    added: set[str] = set()
+
+    @callback
+    def add_new() -> None:
+        new = [
+            key
+            for key in MEASURED_DESCRIPTIONS
+            if key not in added
+            and any(key in station.data["measurements"] for station in stations)
+        ]
+        added.update(new)
+        if new:
+            async_add_entities(
+                IdokepMeasuredSensor(entry, stations, key) for key in new
+            )
+
+    for station in stations:
+        entry.async_on_unload(station.async_add_listener(add_new))
 
 
 class IdokepSensor(IdokepEntity, SensorEntity):
@@ -459,3 +508,57 @@ class IdokepStationTimeSensor(IdokepStationSensor):
         """Return the time of the newest measurement."""
         measured_at: datetime | None = self.coordinator.data["measured_at"]
         return measured_at
+
+
+class IdokepMeasuredSensor(SensorEntity):
+    """
+    A value measured near the location, whichever station has it.
+
+    The stations are asked in order, value by value, because not every station measures
+    everything. One that is offline or has no fresh value is skipped.
+    """
+
+    _attr_attribution = ATTRIBUTION
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(
+        self,
+        entry: IdokepConfigEntry,
+        stations: list[IdokepStationCoordinator],
+        key: str,
+    ) -> None:
+        """Initialize the sensor."""
+        self.entity_description = MEASURED_DESCRIPTIONS[key]
+        self._key = key
+        self._stations = stations
+        self._attr_device_info = location_device_info(entry)
+        self._attr_unique_id = f"{entry.entry_id}_{self.entity_description.key}"
+        self._update()
+
+    async def async_added_to_hass(self) -> None:
+        """Follow every station."""
+        await super().async_added_to_hass()
+        for station in self._stations:
+            self.async_on_remove(station.async_add_listener(self._handle_update))
+
+    @callback
+    def _handle_update(self) -> None:
+        self._update()
+        self.async_write_ha_state()
+
+    @callback
+    def _update(self) -> None:
+        station = next(
+            (
+                station
+                for station in self._stations
+                if station.last_update_success
+                and self._key in station.data["measurements"]
+            ),
+            None,
+        )
+        self._attr_available = station is not None
+        if station is not None:
+            self._attr_native_value = station.data["measurements"][self._key]
+            self._attr_extra_state_attributes = {"station": station.subentry.title}

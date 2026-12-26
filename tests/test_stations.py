@@ -6,11 +6,17 @@ import asyncio
 import datetime as dt
 import json
 from collections.abc import Callable, Generator
+from types import MappingProxyType
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigEntryState,
+    ConfigSubentry,
+    ConfigSubentryData,
+)
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -531,3 +537,198 @@ async def test_flow_errors_and_retry(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(entry.runtime_data.stations) == 2
+
+
+SECOND_ID = "01SECONDSTATION"
+THIRD_ID = "01THIRDSTATION"
+
+
+@pytest.fixture
+def stations(
+    config_entry: MockConfigEntry, station_api: AsyncMock, hass: HomeAssistant
+) -> dict[str, str | Exception]:
+    """Add a second station; the responses of both can be set by user name."""
+    hass.config_entries.async_add_subentry(
+        config_entry,
+        ConfigSubentry(
+            subentry_id=SECOND_ID,
+            subentry_type="station",
+            title="Juta (tibi)",
+            unique_id="7",
+            data=MappingProxyType({"user": "tibi"}),
+        ),
+    )
+    responses: dict[str, str | Exception] = {
+        "vorylacu": station_api.return_value,
+        "tibi": _station(_record(hom=4, rh=50), id="7", helyseg="Juta"),
+    }
+
+    def serve(_session: object, user: str) -> str:
+        response = responses[user]
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+    station_api.side_effect = serve
+    return responses
+
+
+def _measured(hass: HomeAssistant, key: str) -> tuple[str, str | None] | None:
+    """Return the value of a common sensor and the station it comes from."""
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{ENTRY_ID}_measured_{key}"
+    )
+    if entity_id is None:
+        return None
+    state = hass.states.get(entity_id)
+    return state.state, state.attributes.get("station")
+
+
+async def _refresh(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    for station in entry.runtime_data.stations.values():
+        await station.async_refresh()
+    await hass.async_block_till_done()
+
+
+async def _reorder(
+    hass: HomeAssistant, entry: MockConfigEntry, subentry_id: str, **order: int
+) -> None:
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "station"),
+        context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry_id},
+    )
+    assert result["step_id"] == "reconfigure"
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], order
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_measured_sensors(
+    hass: HomeAssistant,
+    setup: Callable,
+    stations: dict[str, str | Exception],
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """The common sensors belong to the location and use the first station."""
+    await setup()
+    for key, value in {
+        "temperature": "1.46",
+        "pressure": "1032.45",
+        "humidity": "90.9",
+        "wind_bearing": "130",
+        "wind_speed": "9.0",
+        "wind_gust": "18.0",
+        "precipitation_intensity": "0",
+        "precipitation_24h": "0.45",
+    }.items():
+        assert _measured(hass, key) == (value, "Csesztreg (vorylacu)")
+    entity = er.async_get(hass).async_get("sensor.idokep_budapest_measured_temperature")
+    assert entity.config_subentry_id is None
+    device = device_registry.async_get(entity.device_id)
+    assert (DOMAIN, ENTRY_ID) in device.identifiers
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        IdokepApiClientCommunicationError("down"),
+        "<html>",
+        _station(_record(61, **RECORD)),
+        _station(),
+    ],
+    ids=["down", "unreadable", "old", "empty"],
+)
+async def test_measured_sensors_switch_and_return(
+    hass: HomeAssistant,
+    setup: Callable,
+    stations: dict[str, str | Exception],
+    failure: str | Exception,
+) -> None:
+    """The next station steps in while the first one has no fresh data."""
+    entry = await setup()
+    working = stations["vorylacu"]
+    stations["vorylacu"] = failure
+    await _refresh(hass, entry)
+    assert _measured(hass, "temperature") == ("4", "Juta (tibi)")
+    assert _measured(hass, "humidity") == ("50", "Juta (tibi)")
+    # The other station does not measure it.
+    assert _measured(hass, "pressure") == (STATE_UNAVAILABLE, None)
+
+    stations["vorylacu"] = working
+    await _refresh(hass, entry)
+    assert _measured(hass, "temperature") == ("1.46", "Csesztreg (vorylacu)")
+    assert _measured(hass, "pressure") == ("1032.45", "Csesztreg (vorylacu)")
+
+
+async def test_measured_sensors_without_any_station(
+    hass: HomeAssistant, setup: Callable, stations: dict[str, str | Exception]
+) -> None:
+    """No value is shown when every station fails."""
+    entry = await setup()
+    for user in stations:
+        stations[user] = IdokepApiClientCommunicationError("down")
+    await _refresh(hass, entry)
+    assert _measured(hass, "temperature") == (STATE_UNAVAILABLE, None)
+
+
+async def test_measured_values_are_chosen_one_by_one(
+    hass: HomeAssistant, setup: Callable, stations: dict[str, str | Exception]
+) -> None:
+    """A value the first station does not measure comes from the next one."""
+    stations["vorylacu"] = _station(_record(hom=0))
+    entry = await setup()
+    assert _measured(hass, "temperature") == ("0", "Csesztreg (vorylacu)")
+    assert _measured(hass, "humidity") == ("50", "Juta (tibi)")
+    assert _measured(hass, "wind_gust") is None
+
+    stations["tibi"] = _station(_record(szellokes=5), id="7")
+    await _refresh(hass, entry)
+    assert _measured(hass, "wind_gust") == ("18.0", "Juta (tibi)")
+
+
+async def test_single_station_has_no_measured_sensors(
+    hass: HomeAssistant, setup: Callable, stations: dict[str, str | Exception]
+) -> None:
+    """The common sensors are removed when only one station is left."""
+    entry = await setup()
+    assert _measured(hass, "temperature")
+    hass.config_entries.async_remove_subentry(entry, SECOND_ID)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _measured(hass, "temperature") is None
+    assert _state(hass, "temperature") == "1.46"
+
+
+async def test_station_order(
+    hass: HomeAssistant, setup: Callable, stations: dict[str, str | Exception]
+) -> None:
+    """Numbered stations come first, the others follow as they were added."""
+    stations["third"] = _station(_record(hom=-3), id="8")
+    entry = await setup()
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            subentry_id=THIRD_ID,
+            subentry_type="station",
+            title="Third",
+            unique_id="8",
+            data=MappingProxyType({"user": "third"}),
+        ),
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert list(entry.runtime_data.stations) == [SUBENTRY_ID, SECOND_ID, THIRD_ID]
+
+    await _reorder(hass, entry, THIRD_ID, priority=2)
+    assert list(entry.runtime_data.stations) == [THIRD_ID, SUBENTRY_ID, SECOND_ID]
+    assert _measured(hass, "temperature") == ("-3", "Third")
+
+    await _reorder(hass, entry, SECOND_ID, priority=1)
+    assert dict(entry.subentries[SECOND_ID].data) == {"user": "tibi", "priority": 1}
+    assert list(entry.runtime_data.stations) == [SECOND_ID, THIRD_ID, SUBENTRY_ID]
+    assert _measured(hass, "temperature") == ("4", "Juta (tibi)")
+
+    await _reorder(hass, entry, SECOND_ID)
+    assert dict(entry.subentries[SECOND_ID].data) == {"user": "tibi"}
+    assert list(entry.runtime_data.stations) == [THIRD_ID, SUBENTRY_ID, SECOND_ID]

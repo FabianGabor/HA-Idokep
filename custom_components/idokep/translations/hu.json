@@ -40,7 +40,8 @@
     "station": {
       "entry_type": "Időjárás-állomás",
       "initiate_flow": {
-        "user": "Időjárás-állomás hozzáadása"
+        "user": "Időjárás-állomás hozzáadása",
+        "reconfigure": "Sorrend módosítása"
       },
       "step": {
         "user": {
@@ -51,6 +52,16 @@
           },
           "data_description": {
             "user": "Az állomás idokep.hu oldalának címében az automata/ utáni rész. A teljes cím is bemásolható."
+          }
+        },
+        "reconfigure": {
+          "title": "Az állomás sorrendje",
+          "description": "Ha a helyszínhez több állomás tartozik, a „Mért…” szenzorok a sorrendben az első olyan állomás értékét mutatják, amelyiknek van friss adata. Állomás: {station}",
+          "data": {
+            "priority": "Sorszám"
+          },
+          "data_description": {
+            "priority": "Az 1-es az első. Üresen hagyva az állomás a sorszámozottak után, a hozzáadás sorrendjében következik."
           }
         }
       },
@@ -434,6 +445,30 @@
       },
       "station_measured_at": {
         "name": "Utolsó mérés"
+      },
+      "measured_temperature": {
+        "name": "Mért hőmérséklet"
+      },
+      "measured_pressure": {
+        "name": "Mért légnyomás"
+      },
+      "measured_humidity": {
+        "name": "Mért páratartalom"
+      },
+      "measured_wind_bearing": {
+        "name": "Mért szélirány"
+      },
+      "measured_wind_speed": {
+        "name": "Mért szélerő"
+      },
+      "measured_wind_gust": {
+        "name": "Mért széllökés"
+      },
+      "measured_precipitation_intensity": {
+        "name": "Mért csapadékintenzitás"
+      },
+      "measured_precipitation_24h": {
+        "name": "Mért 24 órás csapadék"
       }
     },
     "binary_sensor": {
