@@ -6,6 +6,45 @@ Az Időkép nem kínál nyilvános API-t, ezért az integráció a nyilvános we
 
 [![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
 
+## Képernyőképek
+
+A képek egy bemutató irányítópultról készültek, amely az integráció entitásait mutatja egy budapesti helyszínnel. Az irányítópult nem része az integrációnak.
+
+**36 órás előrejelzés:** az ég színe a napkeltét és a napnyugtát követi, a domborzat maga a hőmérsékleti görbe, a felhők és a köd az előre jelzett órájuknál látszanak. Lent a csapadék valószínűsége és a szélirány, alattuk a napi jelenségek, a legközelebbi észlelés, a sárga, narancs és piros figyelmeztetések, valamint a következő óra viharelőrejelzése.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-sotet.webp">
+  <img alt="A következő 36 óra Budapesten egyetlen égbolt-panorámán: hőmérsékleti görbe, napnyugta, éjszakai köd, csapadékvalószínűség és szélirány, alatta a figyelmeztetési szintek" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-vilagos.webp">
+</picture>
+
+**30 napos előrejelzés** az Időkép által jelzett időjárási jelenségekkel, például köddel vagy hidegfronttal, alatta több település egymás mellett.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-sotet.webp">
+  <img alt="Napi legmagasabb és legalacsonyabb hőmérséklet, csapadék és időjárási jelenségek 30 napra, valamint Győr és Debrecen aktuális időjárása" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/30-nap-vilagos.webp">
+</picture>
+
+**Radarkép és radarvideó:** az ország pillanatnyi csapadékképe, valamint az elmúlt és a következő másfél óra mozgóképen.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/radar-sotet.webp">
+  <img alt="Az Időkép országos radarképe és mellette a radarvideó" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/radar-vilagos.webp">
+</picture>
+
+**Észlelések a térképen:** mit láttak az Időkép észlelői a választott területen, a Home Assistant saját Térkép kártyáján.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/terkep-sotet.webp">
+  <img alt="Budapest környéki Időkép-észlelések a Térkép kártyán" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/terkep-vilagos.webp">
+</picture>
+
+<details>
+<summary>Mobilon</summary>
+
+<img alt="A bemutató irányítópult telefonon, sötét módban" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/mobil.webp" width="390">
+
+</details>
+
 ## Követelmények
 
 - Home Assistant **2026.10.0** vagy újabb
