@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from homeassistant.const import STATE_UNAVAILABLE
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -58,3 +59,105 @@ async def test_sensors_unavailable_when_update_fails(
 
     state = hass.states.get(entity_id(hass, "sensor", "temperature"))
     assert state.state == STATE_UNAVAILABLE
+
+
+async def test_phenomena(
+    hass: HomeAssistant,
+    setup_integration: Callable,
+    pages: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Daily phenomena follow the calendar day and the current page."""
+    entry = await setup_integration()
+    today = entity_id(hass, "sensor", "phenomenon_today")
+    tomorrow = entity_id(hass, "sensor", "phenomenon_tomorrow")
+    upcoming = entity_id(hass, "sensor", "next_phenomenon")
+
+    assert hass.states.get(today).state == "Köd"
+    assert hass.states.get(today).attributes["phenomena"] == [
+        {"date": "2026-12-18", "type": "fog", "description": "Köd"}
+    ]
+    assert hass.states.get(tomorrow).attributes["phenomena"][0]["type"] == "wind"
+    assert hass.states.get(upcoming).state == "Köd"
+    assert hass.states.get(upcoming).attributes["date"] == "2026-12-18"
+    assert len(hass.states.get(upcoming).attributes["phenomena"]) == 5
+
+    # 23:30 UTC on the 22nd is already the 23rd in Hungary.
+    freezer.move_to("2026-12-22T23:30:00+00:00")
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(today).state == "none"
+    assert hass.states.get(upcoming).state == "none"
+    assert hass.states.get(upcoming).attributes["date"] is None
+
+    pages[Page.CURRENT] = (
+        "<title>Budapest időjárás</title><div class='current-temperature'>1 °C</div>"
+    )
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(today).state == STATE_UNAVAILABLE
+    assert hass.states.get(upcoming).state == STATE_UNAVAILABLE
+
+
+def _without_first_column(html: str) -> str:
+    """Return the page as Időkép serves it in the evening."""
+    marker = '<div class="ik dailyForecastCol">'
+    before, _today, rest = html.split(marker, 2)
+    return before + marker + rest
+
+
+async def test_phenomena_without_todays_column(
+    hass: HomeAssistant, setup_integration: Callable, pages: dict
+) -> None:
+    """Today's phenomena survive the evening page."""
+    entry = await setup_integration()
+    pages[Page.CURRENT] = _without_first_column(pages[Page.CURRENT])
+    for _ in range(2):
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        today = hass.states.get(entity_id(hass, "sensor", "phenomenon_today"))
+        assert today.state == "Köd"
+        assert today.attributes["phenomena"][0]["type"] == "fog"
+        upcoming = hass.states.get(entity_id(hass, "sensor", "next_phenomenon"))
+        assert upcoming.attributes["date"] == "2026-12-18"
+
+
+async def test_phenomena_unknown_after_evening_start(
+    hass: HomeAssistant, setup_integration: Callable, pages: dict
+) -> None:
+    """Without an earlier page today is unknown, not free of phenomena."""
+    pages[Page.CURRENT] = _without_first_column(pages[Page.CURRENT])
+    await setup_integration()
+    today = hass.states.get(entity_id(hass, "sensor", "phenomenon_today"))
+    tomorrow = entity_id(hass, "sensor", "phenomenon_tomorrow")
+    assert today.state == STATE_UNKNOWN
+    assert hass.states.get(tomorrow).state == "Szeles nap"
+
+
+async def test_several_phenomena_on_one_day(
+    hass: HomeAssistant, setup_integration: Callable
+) -> None:
+    """The state lists every phenomenon of the day once."""
+    entry = await setup_integration()
+    coordinator = entry.runtime_data.coordinator
+    coordinator.async_set_updated_data(
+        {
+            **coordinator.data,
+            "daily_warnings": [
+                {"date": day, "type": "general", "description": description}
+                for day, description in (
+                    ("2026-12-19", "Hidegfront"),
+                    ("2026-12-19", "Szeles nap"),
+                    ("2026-12-19", "Szeles nap"),
+                    ("2026-12-20", "Köd"),
+                )
+            ],
+        }
+    )
+    await hass.async_block_till_done()
+    for key, expected in (
+        ("phenomenon_today", "none"),
+        ("phenomenon_tomorrow", "Hidegfront, Szeles nap"),
+        ("next_phenomenon", "Hidegfront, Szeles nap"),
+    ):
+        assert hass.states.get(entity_id(hass, "sensor", key)).state == expected

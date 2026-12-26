@@ -44,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bo
     entry.runtime_data = IdokepData(client=client, coordinator=coordinator)
 
     _async_migrate_weather_unique_id(hass, entry)
+    _async_remove_daily_warning_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _async_remove_legacy_weather_device(hass, entry)
     # Not awaited: the map is optional and must not delay or fail the setup.
@@ -101,6 +102,22 @@ def _async_migrate_weather_unique_id(
         ):
             LOGGER.debug("Migrating %s unique_id to %s", reg_entry.entity_id, expected)
             registry.async_update_entity(reg_entry.entity_id, new_unique_id=expected)
+
+
+def _async_remove_daily_warning_entities(
+    hass: HomeAssistant, entry: IdokepConfigEntry
+) -> None:
+    """Remove the 2026.12.1 beta entities replaced by the phenomenon sensors."""
+    registry = er.async_get(hass)
+    for platform, key in (
+        (Platform.BINARY_SENSOR, "daily_warning_today"),
+        (Platform.BINARY_SENSOR, "daily_warning_tomorrow"),
+        (Platform.SENSOR, "next_daily_warning"),
+    ):
+        if entity_id := registry.async_get_entity_id(
+            platform, DOMAIN, f"{entry.entry_id}_{key}"
+        ):
+            registry.async_remove(entity_id)
 
 
 def _async_remove_legacy_weather_device(

@@ -19,8 +19,14 @@
       "short_forecast": {
         "default": "mdi:weather-cloudy-clock"
       },
-      "next_daily_warning": {
-        "default": "mdi:calendar-alert"
+      "phenomenon_today": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "phenomenon_tomorrow": {
+        "default": "mdi:weather-partly-cloudy"
+      },
+      "next_phenomenon": {
+        "default": "mdi:calendar-arrow-right"
       },
       "nearest_observation": {
         "default": "mdi:map-marker-account"
@@ -41,12 +47,6 @@
       },
       "alert_red": {
         "default": "mdi:alert-octagon"
-      },
-      "daily_warning_today": {
-        "default": "mdi:calendar-alert"
-      },
-      "daily_warning_tomorrow": {
-        "default": "mdi:calendar-alert"
       }
     },
     "camera": {

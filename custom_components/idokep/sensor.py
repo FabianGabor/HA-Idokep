@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
@@ -47,14 +48,57 @@ class IdokepSensorEntityDescription(SensorEntityDescription):
     required_key: str | None = None
 
 
-def _upcoming_warnings(data: dict[str, Any]) -> list[dict[str, Any]]:
-    today = dt_util.utcnow().astimezone(BUDAPEST_TZ).date().isoformat()
-    return [w for w in data.get("daily_warnings") or [] if w["date"] >= today]
+# Translated by the frontend; every other state is Időkép's own text.
+NO_PHENOMENON = "none"
 
 
-def _next_warning_date(data: dict[str, Any]) -> date | None:
-    upcoming = _upcoming_warnings(data)
-    return dt_util.parse_date(upcoming[0]["date"]) if upcoming else None
+def _today() -> date:
+    return dt_util.utcnow().astimezone(BUDAPEST_TZ).date()
+
+
+def _phenomena_on(data: dict[str, Any], days_ahead: int) -> list[dict[str, Any]] | None:
+    """Return the phenomena of today (0) or a later day, None if not covered."""
+    day = (_today() + timedelta(days=days_ahead)).isoformat()
+    if day < data["daily_warnings_from"]:
+        return None
+    return [w for w in data["daily_warnings"] if w["date"] == day]
+
+
+def _upcoming_phenomena(data: dict[str, Any]) -> list[dict[str, Any]]:
+    today = _today().isoformat()
+    return [w for w in data["daily_warnings"] if w["date"] >= today]
+
+
+def _describe(phenomena: list[dict[str, Any]]) -> str:
+    """Return Időkép's texts, or NO_PHENOMENON for a day without any."""
+    return ", ".join(dict.fromkeys(p["description"] for p in phenomena)) or (
+        NO_PHENOMENON
+    )
+
+
+def _day_value(days_ahead: int) -> Callable[[dict[str, Any]], str | None]:
+    def value(data: dict[str, Any]) -> str | None:
+        phenomena = _phenomena_on(data, days_ahead)
+        return None if phenomena is None else _describe(phenomena)
+
+    return value
+
+
+def _day_attrs(days_ahead: int) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    return lambda data: {"phenomena": _phenomena_on(data, days_ahead)}
+
+
+def _next_value(data: dict[str, Any]) -> str:
+    upcoming = _upcoming_phenomena(data)
+    return _describe([p for p in upcoming if p["date"] == upcoming[0]["date"]])
+
+
+def _next_attrs(data: dict[str, Any]) -> dict[str, Any]:
+    upcoming = _upcoming_phenomena(data)
+    return {
+        "date": upcoming[0]["date"] if upcoming else None,
+        "phenomena": upcoming,
+    }
 
 
 def _get(key: str) -> Callable[[dict[str, Any]], Any]:
@@ -100,12 +144,21 @@ SENSOR_DESCRIPTIONS: tuple[IdokepSensorEntityDescription, ...] = (
         translation_key="short_forecast",
         value_fn=_get("short_forecast"),
     ),
+    *(
+        IdokepSensorEntityDescription(
+            key=key,
+            translation_key=key,
+            value_fn=_day_value(days_ahead),
+            attrs_fn=_day_attrs(days_ahead),
+            required_key="daily_warnings",
+        )
+        for days_ahead, key in enumerate(("phenomenon_today", "phenomenon_tomorrow"))
+    ),
     IdokepSensorEntityDescription(
-        key="next_daily_warning",
-        translation_key="next_daily_warning",
-        device_class=SensorDeviceClass.DATE,
-        value_fn=_next_warning_date,
-        attrs_fn=lambda data: {"warnings": _upcoming_warnings(data)},
+        key="next_phenomenon",
+        translation_key="next_phenomenon",
+        value_fn=_next_value,
+        attrs_fn=_next_attrs,
         required_key="daily_warnings",
     ),
 )
@@ -130,7 +183,7 @@ class IdokepSensor(IdokepEntity, SensorEntity):
     """Időkép sensor."""
 
     entity_description: IdokepSensorEntityDescription
-    _unrecorded_attributes = frozenset({"warnings"})
+    _unrecorded_attributes = frozenset({"phenomena"})
 
     def __init__(
         self,
