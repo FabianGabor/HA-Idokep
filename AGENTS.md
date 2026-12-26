@@ -8,6 +8,7 @@ Időkép weather integration for Home Assistant (HACS custom integration, domain
   - `uv run --locked ruff check .` and `uv run --locked ruff format --check .`
   - `uv run --locked mypy custom_components/idokep --strict --ignore-missing-imports`
   - `uv run --locked python -m pytest --cov=custom_components.idokep --cov-report=term-missing` (≥ 95 % coverage)
+  - `node --test tests/cards/*.test.js` (dashboard cards, Node.js 22.7+, no packages)
 - User-facing text (UI, translations, user docs) is Hungarian, with English fallback in `custom_components/idokep/translations/en.json`. Code, comments, logs and commit messages are English; user-visible changes add a Hungarian `Changelog:` line to the commit body for the release notes.
 - **Conventional Commits are mandatory** for commit subjects, PR titles and squash commit titles (`fix: ...`, `feat: ...`, `chore: ...`). Run `git config core.hooksPath .githooks` once per clone to enable the check, and read the Git section of the full instructions before committing or merging. Rebase your branch onto `main`, then merge PRs with squash only.
 - Never change entity unique IDs, entity IDs or config entry data without a migration. Never block the event loop; parsing runs in the executor. Tests never hit the network.

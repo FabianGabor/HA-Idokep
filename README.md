@@ -14,6 +14,7 @@
 <p align="center">
   <a href="#telepítés-hacs-on-keresztül">Telepítés</a> ·
   <a href="#beállítás">Beállítás</a> ·
+  <a href="#kártyák">Kártyák</a> ·
   <a href="#entitások">Entitások</a> ·
   <a href="#felhasználási-példák">Automatizálási példák</a>
 </p>
@@ -86,7 +87,7 @@ Nem kell hozzá felhasználói fiók, API-kulcs vagy YAML. Ha az Időkép tartó
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
 </p>
 
-<sub>A képek egy bemutató irányítópultról készültek, valódi Időkép-adatokkal. Az irányítópult nem része az integrációnak. Az integráció közösségi fejlesztés, nem az Időkép hivatalos terméke.</sub>
+<sub>A képek egy bemutató irányítópultról készültek, valódi Időkép-adatokkal. A rajtuk látható kártyák nagy részét az integrációval együtt megkapod, lásd: [Kártyák](#kártyák). Az integráció közösségi fejlesztés, nem az Időkép hivatalos terméke.</sub>
 
 ---
 
@@ -245,6 +246,37 @@ Az ikonokat a böngésző közvetlenül az idokep.hu-ról tölti be. Az észlel�
 
 A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHER_ALERTS.md](WEATHER_ALERTS.md) fájlban olvashatsz.
 
+## Kártyák
+
+Az integrációval együtt hat irányítópult-kártya is települ. Nem kell hozzájuk külön HACS-letöltés vagy erőforrás, és mindegyik grafikus felületen állítható be.
+
+1. Nyisd meg az irányítópultot, válaszd az **Irányítópult szerkesztése** (ceruza), majd a **Kártya hozzáadása** gombot.
+2. A **Kártya szerint** lapon keress rá az „Időkép” szóra. Az **Entitás szerint** lapon egy Időkép entitást kiválasztva a hozzá illő kártyákat is felajánlja a Home Assistant.
+3. Válaszd ki a helyszínt, és állítsd be a kártyát.
+
+| Kártya | Mit mutat | Beállítások a helyszínen kívül |
+|---|---|---|
+| **Időkép panoráma** (`custom:idokep-panorama-card`) | A következő órák egyetlen égbolton: hőmérsékleti görbe, felhőzet, köd, csapadék, szél, napkelte és napnyugta, valamint az aktuális idő és figyelmeztetés | `hours`: órák száma (6–36, alapból 36) |
+| **Időkép napi előrejelzés** (`custom:idokep-daily-card`) | Napi hőmérséklet, csapadék és időjárási jelenségek | `days`: napok száma (1–30, alapból 30), `hide_phenomena`, `hide_precipitation` |
+| **Időkép mai áttekintés** (`custom:idokep-summary-card`) | Mai csapadék, mai és holnapi jelenség, legközelebbi észlelés, vihar a következő órában | `items`: a megjelenített adatok és a sorrendjük, alapból mindegyik (`precipitation`, `phenomenon_today`, `phenomenon_tomorrow`, `observation`, `storm`) |
+| **Időkép riasztások** (`custom:idokep-alerts-card`) | Sárga, narancs és piros figyelmeztetések, és a riasztások típusonként | `hide_levels`, `hide_types`, `only_active`: csak az érvényben lévők |
+| **Időkép időjárás-állomások** (`custom:idokep-stations-card`) | Az állomások mérései iránytűvel. Több állomásnál azé, amelyiknek friss adata van | `station`: egy kiválasztott állomás eszközazonosítója (a grafikus szerkesztő kitölti), `hide_stations`: az állomáslista elrejtése |
+| **Időkép helyszínek** (`custom:idokep-locations-card`) | Több település aktuális időjárása egymás mellett | `entities`: a helyszínek listája (az `entity` helyett) |
+
+A panorámán kívül mindegyiknek saját címet is adhatsz (`title`), vagy elrejtheted a címét (`hide_title`). A legtöbb adatra kattintva megnyílnak az entitás részletei; a panorámán egy órára mutatva vagy koppintva az adott óra adatai látszanak. A keskeny kártyákon a panoráma és a napi előrejelzés oldalra görgethető.
+
+YAML-ben is megadhatók:
+
+```yaml
+type: custom:idokep-panorama-card
+entity: weather.idokep_budapest
+hours: 24
+```
+
+A kártyák a Home Assistant témájának színeit követik, világos és sötét módban is. A témában felülírható színek: `idokep-ground-color` (a panoráma talaja), `idokep-rain-color` (csapadék), `idokep-accent-color` (ikonok, szélirány) és `idokep-phenomenon-color` (időjárási jelenségek).
+
+A radarhoz és az észlelések térképéhez a Home Assistant saját **Kép entitás** és **Térkép** kártyáját használd, ezek is grafikusan szerkeszthetők. A beállításuk a [Radar](#radar-kamera) és az [Észlelések](#észlelések-térkép) résznél található.
+
 ## Honnan származnak az adatok?
 
 Az Időkép nem kínál hivatalos, nyilvános API-t. Az integráció ezért elsősorban a nyilvános weboldalakat olvassa be (HTML feldolgozás), a típusonkénti riasztásokat, az óránkénti szélsebességet és az időjárás-állomások méréseit pedig az Időkép mobilalkalmazásának nem hivatalos API-jából kéri le. Hogy ez mivel jár, az [Ismert korlátok](#ismert-korlátok) között olvasható.
@@ -343,6 +375,7 @@ actions:
 - **A weboldalon frissebb az előrejelzés:** a Home Assistant a következő ütemezett lekérésig a korábbi előrejelzést mutatja. Ellenőrzéshez töltsd újra az Időkép bejegyzést, majd kérd le újra a napi vagy órás adatokat a `weather.get_forecasts` akcióval.
 - **A beállítás kapcsolódási hibával megáll:** ellenőrizd, hogy a Home Assistant eléri-e a `https://www.idokep.hu` címet.
 - **Csak a típusonkénti riasztások vagy az állomások nem elérhetők:** ezekhez a Home Assistantnak a `https://androidapi.idokep.hu` címet is el kell érnie.
+- **Az Időkép kártyák nem jelennek meg a kártyaválasztóban, vagy „Custom element doesn't exist” hiba látszik:** indítsd újra a Home Assistantot, majd töltsd újra az oldalt (a mobilalkalmazásban zárd be és nyisd meg újra). A Home Assistant csökkentett módjában az egyéni kártyák nem töltődnek be.
 - **Hibabejelentéshez:** töltsd le a diagnosztikai adatokat (bejegyzés menüje > **Diagnosztika letöltése**), és kapcsold be a részletes naplózást:
 
 ```yaml
@@ -359,6 +392,7 @@ logger:
 
 ## Frissítés korábbi verzióról
 
+- Az integráció hat saját, grafikusan beállítható [kártyát](#kártyák) ad az irányítópultokhoz.
 - Az óránkénti előrejelzésben megjelent a szélirány, a szélsebesség (km/h) és a szél szöveges leírása.
 - Időkép-felhasználók időjárás-állomásai is hozzáadhatók, saját szenzorokkal. Több állomásnál a helyszín közös szenzorai automatikusan átváltanak arra, amelyik friss adatot küld.
 - Új szenzorok mutatják riasztástípusonként (zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy, hőség) az aktuális és a mai szintet. A meglévő riasztásszenzorok az előrejelzés fölött kiírt, egész napra szóló figyelmeztetést (pl. „Sárga figyelmeztetés sűrű ködre”) is jelzik.

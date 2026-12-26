@@ -5,12 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import IdokepApiClient
+from .cards import async_register_cards
 from .const import CONF_LOCATION, DOMAIN, LOGGER
 from .coordinator import (
     IdokepDataUpdateCoordinator,
@@ -23,6 +25,7 @@ from .stations import async_reload_on_station_change, create_station_coordinator
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
     from .data import IdokepConfigEntry
 
@@ -33,6 +36,14 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.WEATHER,
 ]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa: ARG001
+    """Set up the dashboard cards, shared by all locations."""
+    await async_register_cards(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bool:

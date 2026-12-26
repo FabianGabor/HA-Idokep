@@ -1,4 +1,4 @@
-.PHONY: help install lint format typecheck test coverage all clean
+.PHONY: help install lint format typecheck test test-cards coverage all clean
 
 help:  ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -21,10 +21,13 @@ typecheck:  ## Run mypy
 test:  ## Run the test suite
 	uv run --locked python -m pytest
 
+test-cards:  ## Run the tests of the dashboard cards (Node.js 22.7+)
+	node --test tests/cards/*.test.js
+
 coverage:  ## Run tests with coverage (fails below 95%)
 	uv run --locked python -m pytest --cov=custom_components.idokep --cov-report=term-missing --cov-report=html
 
-all: lint typecheck coverage  ## Everything CI runs
+all: lint typecheck coverage test-cards  ## Everything CI runs
 
 clean:  ## Remove generated files
 	rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage coverage.xml htmlcov
