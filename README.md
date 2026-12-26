@@ -10,11 +10,18 @@ Az Időkép nem kínál hivatalos, nyilvános API-t, ezért az integráció els�
 
 A képek egy bemutató irányítópultról készültek, amely az integráció entitásait mutatja egy budapesti helyszínnel. Az irányítópult nem része az integrációnak.
 
-**36 órás előrejelzés:** az ég színe a napkeltét és a napnyugtát követi, a domborzat maga a hőmérsékleti görbe, a felhők és a köd az előre jelzett órájuknál látszanak. Lent a csapadék valószínűsége és a szélirány, alattuk a napi jelenségek, a legközelebbi észlelés, a sárga, narancs és piros figyelmeztetések, valamint a következő óra viharelőrejelzése.
+**36 órás előrejelzés:** az ég színe a napkeltét és a napnyugtát követi, a domborzat maga a hőmérsékleti görbe, a felhők és a köd az előre jelzett órájuknál látszanak. Lent a csapadék valószínűsége, a szélirány és a szélsebesség, alattuk a napi jelenségek, a legközelebbi észlelés, a sárga, narancs és piros figyelmeztetések, valamint a következő óra viharelőrejelzése.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-sotet.webp">
-  <img alt="A következő 36 óra Budapesten egyetlen égbolt-panorámán: hőmérsékleti görbe, napnyugta, éjszakai köd, csapadékvalószínűség és szélirány, alatta a figyelmeztetési szintek" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-vilagos.webp">
+  <img alt="A következő 36 óra Budapesten egyetlen égbolt-panorámán: hőmérsékleti görbe, napnyugta, sárga ködfigyelmeztetés, csapadékvalószínűség, szélirány és szélsebesség km/h-ban, alatta a figyelmeztetési szintek" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-vilagos.webp">
+</picture>
+
+**Riasztások és mért adatok:** kilenc riasztástípus a saját szintjével, valamint az Időkép-felhasználók időjárás-állomásainak mérései. Ha az első állomás leáll, a következő adatai látszanak.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/riasztasok-allomasok-sotet.webp">
+  <img alt="Riasztások típusonként, köztük sárga ködriasztás, és két budapesti időjárás-állomás mérései: hőmérséklet, páratartalom, légnyomás, szél és csapadék" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/riasztasok-allomasok-vilagos.webp">
 </picture>
 
 **30 napos előrejelzés** az Időkép által jelzett időjárási jelenségekkel, például köddel vagy hidegfronttal, alatta több település egymás mellett.
