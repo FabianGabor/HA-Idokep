@@ -36,6 +36,35 @@
       "default": "Configured location: {location}"
     }
   },
+  "config_subentries": {
+    "station": {
+      "entry_type": "Weather station",
+      "initiate_flow": {
+        "user": "Add weather station"
+      },
+      "step": {
+        "user": {
+          "title": "Add a weather station",
+          "description": "Enter the name of the Időkép user who owns the station.",
+          "data": {
+            "user": "User name"
+          },
+          "data_description": {
+            "user": "The part after automata/ in the address of the station page on idokep.hu. You can also paste the full address."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Időkép could not be reached. Check your internet connection and try again.",
+        "cannot_read_data": "The data of the station could not be read. Try again later.",
+        "station_not_found": "This user has no station on Időkép. Check the name.",
+        "unknown": "Unexpected error; see the Home Assistant log for details."
+      },
+      "abort": {
+        "already_configured": "This station has already been added to this location."
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {
@@ -381,6 +410,30 @@
             }
           }
         }
+      },
+      "station_pressure": {
+        "name": "Pressure"
+      },
+      "station_humidity": {
+        "name": "Humidity"
+      },
+      "station_wind_bearing": {
+        "name": "Wind direction"
+      },
+      "station_wind_speed": {
+        "name": "Wind speed"
+      },
+      "station_wind_gust": {
+        "name": "Wind gust"
+      },
+      "station_precipitation_intensity": {
+        "name": "Precipitation intensity"
+      },
+      "station_precipitation_24h": {
+        "name": "24-hour precipitation"
+      },
+      "station_measured_at": {
+        "name": "Last measurement"
       }
     },
     "binary_sensor": {

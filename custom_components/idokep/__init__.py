@@ -19,6 +19,7 @@ from .coordinator import (
 from .data import IdokepData
 from .entity import location_unique_id, weather_unique_id
 from .observations import async_get_observation_coordinator
+from .stations import async_reload_on_station_change, create_station_coordinators
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -41,7 +42,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bo
     client = IdokepApiClient(async_get_clientsession(hass), entry.data[CONF_LOCATION])
     coordinator = IdokepDataUpdateCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = IdokepData(client=client, coordinator=coordinator)
+    stations = create_station_coordinators(hass, entry)
+    entry.runtime_data = IdokepData(
+        client=client, coordinator=coordinator, stations=stations
+    )
+    entry.async_on_unload(async_reload_on_station_change(hass, entry))
 
     _async_migrate_weather_unique_id(hass, entry)
     _async_remove_daily_warning_entities(hass, entry)
@@ -53,6 +58,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bo
         async_get_observation_coordinator(hass).async_request_refresh(),
         "idokep observations",
     )
+    # Stations are optional too; their entities appear with the first measurements.
+    for station in stations.values():
+        entry.async_create_background_task(
+            hass, station.async_refresh(), f"idokep station {station.subentry.title}"
+        )
     return True
 
 

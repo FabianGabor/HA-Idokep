@@ -12,7 +12,16 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import (
+    DEGREE,
+    PERCENTAGE,
+    EntityCategory,
+    UnitOfPrecipitationDepth,
+    UnitOfPressure,
+    UnitOfSpeed,
+    UnitOfTemperature,
+    UnitOfVolumetricFlux,
+)
 from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
@@ -31,6 +40,7 @@ from .parser import (
     CONDITIONS,
     map_condition,
 )
+from .stations import IdokepStationCoordinator
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -194,6 +204,78 @@ SENSOR_DESCRIPTIONS: tuple[IdokepSensorEntityDescription, ...] = (
 )
 
 
+STATION_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
+    SensorEntityDescription(
+        key="temperature",
+        translation_key="temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    SensorEntityDescription(
+        key="pressure",
+        translation_key="station_pressure",
+        native_unit_of_measurement=UnitOfPressure.HPA,
+        device_class=SensorDeviceClass.ATMOSPHERIC_PRESSURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    SensorEntityDescription(
+        key="humidity",
+        translation_key="station_humidity",
+        native_unit_of_measurement=PERCENTAGE,
+        device_class=SensorDeviceClass.HUMIDITY,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    ),
+    SensorEntityDescription(
+        key="wind_bearing",
+        translation_key="station_wind_bearing",
+        native_unit_of_measurement=DEGREE,
+        device_class=SensorDeviceClass.WIND_DIRECTION,
+        state_class=SensorStateClass.MEASUREMENT_ANGLE,
+        suggested_display_precision=0,
+    ),
+    *(
+        SensorEntityDescription(
+            key=key,
+            translation_key=f"station_{key}",
+            native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
+            # Shown like on Időkép's own station pages.
+            suggested_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
+            device_class=SensorDeviceClass.WIND_SPEED,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=1,
+        )
+        for key in ("wind_speed", "wind_gust")
+    ),
+    SensorEntityDescription(
+        key="precipitation_intensity",
+        translation_key="station_precipitation_intensity",
+        native_unit_of_measurement=UnitOfVolumetricFlux.MILLIMETERS_PER_HOUR,
+        device_class=SensorDeviceClass.PRECIPITATION_INTENSITY,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    SensorEntityDescription(
+        key="precipitation_24h",
+        translation_key="station_precipitation_24h",
+        native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        device_class=SensorDeviceClass.PRECIPITATION,
+        # A sliding 24-hour sum, so it is not a total that only grows.
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+)
+MEASURED_AT_DESCRIPTION = SensorEntityDescription(
+    key="measured_at",
+    translation_key="station_measured_at",
+    device_class=SensorDeviceClass.TIMESTAMP,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IdokepConfigEntry,
@@ -207,6 +289,39 @@ async def async_setup_entry(
     async_add_entities(
         [IdokepNearestObservationSensor(async_get_observation_coordinator(hass), entry)]
     )
+    for station in entry.runtime_data.stations.values():
+        _async_add_station(entry, station, async_add_entities)
+
+
+@callback
+def _async_add_station(
+    entry: IdokepConfigEntry,
+    station: IdokepStationCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add a sensor for each value, once the station has measured it."""
+    async_add_entities(
+        [IdokepStationTimeSensor(station, MEASURED_AT_DESCRIPTION)],
+        config_subentry_id=station.subentry.subentry_id,
+    )
+    added: set[str] = set()
+
+    @callback
+    def add_new() -> None:
+        new = [
+            description
+            for description in STATION_DESCRIPTIONS
+            if description.key in station.data["measurements"]
+            and description.key not in added
+        ]
+        added.update(description.key for description in new)
+        if new:
+            async_add_entities(
+                [IdokepStationSensor(station, description) for description in new],
+                config_subentry_id=station.subentry.subentry_id,
+            )
+
+    entry.async_on_unload(station.async_add_listener(add_new))
 
 
 class IdokepSensor(IdokepEntity, SensorEntity):
@@ -290,3 +405,57 @@ class IdokepNearestObservationSensor(
             "description": nearest["description"],
             "temperature": nearest["temperature"],
         }
+
+
+class IdokepStationSensor(CoordinatorEntity[IdokepStationCoordinator], SensorEntity):
+    """A value measured by a weather station."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: IdokepStationCoordinator,
+        entity_description: SensorEntityDescription,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self.entity_description = entity_description
+        self._attr_device_info = coordinator.device_info
+        self._attr_unique_id = (
+            f"{coordinator.subentry.subentry_id}_{entity_description.key}"
+        )
+
+    @property
+    def available(self) -> bool:
+        """Values the station has not sent lately are not available."""
+        return (
+            super().available
+            and self.entity_description.key in self.coordinator.data["measurements"]
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the newest measurement."""
+        value: float | None = self.coordinator.data["measurements"].get(
+            self.entity_description.key
+        )
+        return value
+
+
+class IdokepStationTimeSensor(IdokepStationSensor):
+    """When the station last sent something, also shown while it is offline."""
+
+    @property
+    def available(self) -> bool:
+        """Return if Időkép knows any measurement of the last day."""
+        return (
+            self.coordinator.last_update_success
+            and self.coordinator.data["measured_at"] is not None
+        )
+
+    @property
+    def native_value(self) -> datetime | None:  # type: ignore[override]
+        """Return the time of the newest measurement."""
+        measured_at: datetime | None = self.coordinator.data["measured_at"]
+        return measured_at
