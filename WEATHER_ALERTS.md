@@ -2,7 +2,7 @@
 
 ## Áttekintés
 
-Az integráció az Időkép időjárási riasztásait bináris szenzorokként jeleníti meg. A szenzorok állapota jelzi, hogy van-e aktív riasztás; az attribútumaik a riasztások részleteit tartalmazzák. A riasztásokat az óránkénti előrejelzés oldaláról olvassa be, amely 30 percenként frissül.
+Az integráció az Időkép időjárási riasztásait bináris szenzorokként jeleníti meg. A szenzorok állapota jelzi, hogy van-e aktív riasztás; az attribútumaik a riasztások részleteit tartalmazzák. A riasztásokat az óránkénti előrejelzés oldaláról olvassa be, amely 30 percenként frissül. A riasztások szintjét típusonként külön szenzorok is mutatják, lásd: [Riasztások típusonként](#riasztások-típusonként).
 
 Az alábbi entitásazonosítók az új helyszínek alapértelmezései magyar nyelvű Home Assistantban; a `<település>` a helyszín neve ékezet nélkül. A korábbi verziók által létrehozott entitások megtartják az azonosítójukat. Ezeket a **Beállítások > Eszközök és szolgáltatások > Időkép** alatt találod.
 
@@ -89,6 +89,36 @@ alerts:                     # A piros riasztások listája
     icon_url: "https://www.idokep.hu/images/..."
 ```
 
+## Riasztások típusonként
+
+Minden riasztástípusnak saját szenzora van, amelynek állapota a riasztás szintje. Az adatok az Időkép mobilalkalmazásának nem hivatalos API-jából származnak, és 15 percenként frissülnek.
+
+| Entitás | Riasztás |
+|---|---|
+| `sensor.idokep_<település>_zivatarriasztas` | Zivatar |
+| `sensor.idokep_<település>_szelriasztas` | Szél |
+| `sensor.idokep_<település>_esoriasztas` | Eső |
+| `sensor.idokep_<település>_onoseso_riasztas` | Ónos eső |
+| `sensor.idokep_<település>_hofuvas_riasztas` | Hófúvás |
+| `sensor.idokep_<település>_havazasriasztas` | Havazás |
+| `sensor.idokep_<település>_kodriasztas` | Köd |
+| `sensor.idokep_<település>_fagyriasztas` | Fagy |
+| `sensor.idokep_<település>_hosegriasztas` | Hőség |
+
+**Állapota:** „Nincs” (`none`), „Sárga” (`yellow`), „Narancs” (`orange`) vagy „Piros” (`red`); automatizálásban a zárójelben lévő értéket használd. Az állapot a pillanatnyi és a mai szint közül a magasabb.
+
+**Attribútumai:**
+```yaml
+now: "yellow"               # A pillanatnyi szint
+today: "orange"             # A mai napra kiadott szint
+```
+
+A havazásra, a ködre, a fagyra és a hőségre az Időkép csak mai szintet ad, ezért ezeknél a `now` üres. Ha egy várt szint hiányzik vagy nem olvasható, a másik szint pedig „Nincs”, az állapot ismeretlen lesz, nem „Nincs”.
+
+Ha az API nem érhető el, legfeljebb 1 óráig, de éjfél után már nem az utolsó ismert szint látszik.
+
+A bináris szenzorok továbbra is az óránkénti oldal riasztásait mutatják, ezért a két forrás között átmenetileg eltérés lehet.
+
 ## Napi időjárási jelenségek
 
 A napi előrejelzés ikonjai (pl. „Köd”, „Hidegfront”, „Szeles nap”) nem hivatalos riasztások, és nincs színfokozatuk, ezért külön szenzorokban jelennek meg, és a fenti riasztásokat nem kapcsolják be. 15 percenként frissülnek, ezért éjfél után legfeljebb negyed óráig még az előző napot mutathatják.
@@ -131,7 +161,7 @@ Az integráció az alábbi riasztástípusokat ismeri fel és alakítja egysége
 
 ## Adatforrások
 
-Az integráció az Időkép weboldalának két részéből olvassa ki a riasztásokat:
+A típusonkénti szintek a mobil API `current_weather` válaszából származnak. A bináris szenzorokhoz az integráció az Időkép weboldalának két részéből olvassa ki a riasztásokat:
 
 ### 1. Általános riasztási sáv (az oldal tetején)
 ```html
@@ -219,7 +249,23 @@ automation:
           message: "Figyelem: szél- és zivatariasztás is aktív!"
 ```
 
-### 4. példa: Irányítópultkártya
+### 4. példa: Narancs vagy piros szélriasztás
+```yaml
+automation:
+  - alias: "Napellenző behúzása szélriasztáskor"
+    triggers:
+      - trigger: state
+        entity_id: sensor.idokep_budapest_szelriasztas
+        to:
+          - 'orange'
+          - 'red'
+    actions:
+      - action: cover.close_cover
+        target:
+          entity_id: cover.napellenzo
+```
+
+### 5. példa: Irányítópultkártya
 ```yaml
 type: entities
 title: Időjárási riasztások

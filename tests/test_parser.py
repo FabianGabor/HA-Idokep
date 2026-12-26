@@ -16,6 +16,7 @@ from custom_components.idokep.parser import (
     canonical_location,
     location_matches,
     map_condition,
+    parse_alert_levels,
     parse_current,
     parse_daily,
     parse_hourly,
@@ -349,6 +350,12 @@ def test_parse_daily_fallbacks() -> None:
             "1",
             "2027-01-01",
         ),
+        # The neighbouring February has no 31st.
+        (
+            dt.datetime(2027, 1, 30, 12, tzinfo=BUDAPEST_TZ),
+            "31",
+            "2027-01-31",
+        ),
     ],
 )
 def test_parse_daily_uses_header_day_without_title(
@@ -538,3 +545,93 @@ def test_parse_observations_invalid(content: bytes) -> None:
     """Unusable data is an error, not an empty map."""
     with pytest.raises(IdokepParseError):
         parse_observations(content)
+
+
+def _alerts(now: object, today: object) -> str:
+    return json.dumps({"alert": {"now": now, "today": today}})
+
+
+def test_parse_alert_levels_fixture() -> None:
+    """All types are read; those listed only for today have no current level."""
+    levels = parse_alert_levels(load_fixture("alerts_budapest.json"))["alert_levels"]
+    assert set(levels) == set(parser.API_ALERT_TYPES.values())
+    assert levels["fog"] == {"level": "yellow", "now": None, "today": "yellow"}
+    assert levels["wind"] == {"level": "none", "now": "none", "today": "none"}
+
+
+@pytest.mark.parametrize(
+    ("now", "today", "expected"),
+    [
+        (1, 3, {"level": "red", "now": "yellow", "today": "red"}),
+        (2, 0, {"level": "orange", "now": "orange", "today": "none"}),
+        ("1", "2", {"level": "orange", "now": "yellow", "today": "orange"}),
+        # Unreadable levels must not look like "no alert".
+        (0, 4, {"level": None, "now": "none", "today": None}),
+        (0, None, {"level": None, "now": "none", "today": None}),
+        (2, "magas", {"level": "orange", "now": "orange", "today": None}),
+        (-1, 0, {"level": None, "now": None, "today": "none"}),
+        (4, 0, {"level": None, "now": None, "today": "none"}),
+        (True, 1, {"level": "yellow", "now": None, "today": "yellow"}),
+        (1.5, 1, {"level": "yellow", "now": None, "today": "yellow"}),
+    ],
+)
+def test_parse_alert_levels_combines_periods(
+    now: object, today: object, expected: dict
+) -> None:
+    """The higher level counts; unreadable levels are unknown."""
+    content = _alerts(
+        [{"type": "szel", "level": now}], [{"type": "szel", "level": today}]
+    )
+    assert parse_alert_levels(content)["alert_levels"] == {"wind": expected}
+
+
+@pytest.mark.parametrize("now", [None, [], [{"type": "ho", "level": 0}]])
+def test_parse_alert_levels_without_current_level(now: object) -> None:
+    """Only types that never have a current level are "none" without it."""
+    today = [{"type": "szel", "level": 0}, {"type": "kod", "level": 0}]
+    levels = parse_alert_levels(_alerts(now, today))["alert_levels"]
+    assert levels["wind"]["level"] is None
+    assert levels["fog"]["level"] == "none"
+
+
+def test_parse_alert_levels_skips_odd_entries(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Odd entries are skipped, unknown types are logged once, duplicates merged."""
+    monkeypatch.setattr(parser, "_unknown_alert_types", set())
+    content = _alerts(
+        None,
+        [
+            "x",
+            {"level": 1},
+            {"type": ["szel"], "level": 1},
+            {"type": "homokvihar", "level": 3},
+            {"type": "homokvihar", "level": 3},
+            {"type": "eso", "level": 2},
+            {"type": "eso", "level": 1},
+        ],
+    )
+    assert parse_alert_levels(content)["alert_levels"] == {
+        "rain": {"level": "orange", "now": None, "today": "orange"}
+    }
+    assert caplog.text.count("homokvihar") == 1
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("<html>", "not valid JSON"),
+        ("", "not valid JSON"),
+        ("[]", "not an object"),
+        ('{"error": {"message": "Nincs ilyen város!"}}', "Nincs ilyen város!"),
+        ('{"error": "karbantartás"}', "karbantartás"),
+        ("{}", "No alerts"),
+        ('{"alert": []}', "No alerts"),
+        (_alerts([], []), "No alerts"),
+        (_alerts([], [{"type": "szel"}]), "No alerts"),
+    ],
+)
+def test_parse_alert_levels_invalid(content: str, message: str) -> None:
+    """Responses without any usable level raise instead of clearing the alerts."""
+    with pytest.raises(IdokepParseError, match=message):
+        parse_alert_levels(content)

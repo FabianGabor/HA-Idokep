@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
@@ -36,6 +38,37 @@ def test_page_url_uses_district_name_known_by_idokep() -> None:
     )
 
 
+def test_page_url_of_the_api() -> None:
+    """The API of the mobile app has another host and a trailing slash."""
+    assert page_url(Page.ALERTS, "Győr") == (
+        "https://androidapi.idokep.hu/api/current_weather/Gy%C5%91r/"
+    )
+
+
+async def test_get_page_of_another_spelling(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The given name replaces the configured one."""
+    aioclient_mock.get(page_url(Page.ALERTS, "Budapest"), text="{}")
+    client = IdokepApiClient(async_get_clientsession(hass), "budapest")
+
+    assert await client.async_get_page(Page.ALERTS, "Budapest") == "{}"
+
+
+@pytest.mark.parametrize(("page", "seconds"), [(Page.ALERTS, 5), (Page.CURRENT, 20)])
+async def test_api_has_a_short_timeout(
+    hass: HomeAssistant, page: Page, seconds: int
+) -> None:
+    """A hanging API must not hold up the data of the website for long."""
+    session = async_get_clientsession(hass)
+    with (
+        patch.object(session, "get", side_effect=TimeoutError) as get,
+        pytest.raises(IdokepApiClientCommunicationError),
+    ):
+        await IdokepApiClient(session, "Budapest").async_get_page(page)
+    assert get.call_args.kwargs["timeout"].total == seconds
+
+
 async def test_get_page(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
@@ -53,6 +86,7 @@ async def test_get_page(
         ({"Retry-After": "120"}, 120.0),
         ({"Retry-After": "Fri, 18 Dec 2026 17:00:00 GMT"}, 1800.0),
         ({"Retry-After": "Fri, 18 Dec 2026 16:00:00 GMT"}, 0.0),
+        ({"Retry-After": "Fri, 18 Dec 2026 17:00:00 -0000"}, 1800.0),
         ({"Retry-After": "soon"}, None),
         ({"Retry-After": "nan"}, None),
         ({"Retry-After": "inf"}, None),

@@ -24,7 +24,13 @@ from .observations import (
     async_get_observation_coordinator,
     nearby_observations,
 )
-from .parser import BUDAPEST_TZ, CONDITIONS, map_condition
+from .parser import (
+    API_ALERT_LEVELS,
+    API_ALERT_TYPES,
+    BUDAPEST_TZ,
+    CONDITIONS,
+    map_condition,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -105,6 +111,18 @@ def _get(key: str) -> Callable[[dict[str, Any]], Any]:
     return lambda data: data.get(key)
 
 
+def _alert_level(alert_type: str) -> Callable[[dict[str, Any]], str | None]:
+    return lambda data: data["alert_levels"].get(alert_type, {}).get("level")
+
+
+def _alert_attrs(alert_type: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    def attrs(data: dict[str, Any]) -> dict[str, Any]:
+        levels = data["alert_levels"].get(alert_type, {})
+        return {period: levels.get(period) for period in ("now", "today")}
+
+    return attrs
+
+
 SENSOR_DESCRIPTIONS: tuple[IdokepSensorEntityDescription, ...] = (
     IdokepSensorEntityDescription(
         key="temperature",
@@ -160,6 +178,18 @@ SENSOR_DESCRIPTIONS: tuple[IdokepSensorEntityDescription, ...] = (
         value_fn=_next_value,
         attrs_fn=_next_attrs,
         required_key="daily_warnings",
+    ),
+    *(
+        IdokepSensorEntityDescription(
+            key=f"alert_{alert_type}",
+            translation_key=f"alert_{alert_type}",
+            device_class=SensorDeviceClass.ENUM,
+            options=list(API_ALERT_LEVELS),
+            value_fn=_alert_level(alert_type),
+            attrs_fn=_alert_attrs(alert_type),
+            required_key="alert_levels",
+        )
+        for alert_type in API_ALERT_TYPES.values()
     ),
 )
 

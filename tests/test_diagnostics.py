@@ -38,6 +38,7 @@ async def test_diagnostics(
     assert set(result["coordinator"]["section_fetched_at"]) == {
         "elorejelzes",
         "30napos",
+        "current_weather",
     }
     assert result["data"]["temperature"] == 7
     assert result["data"]["hourly_forecast"]["count"] == 36
@@ -47,6 +48,7 @@ async def test_diagnostics(
         "orange": 0,
         "red": 0,
     }
+    assert result["data"]["alert_levels"]["fog"]["today"] == "yellow"
     assert "sunrise" not in result["data"]
 
     pages[Page.CURRENT] = IdokepApiClientCommunicationError("private detail")
