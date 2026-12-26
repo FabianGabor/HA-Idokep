@@ -27,14 +27,20 @@ const TEMPERATURE_COLORS = [
   [37, "#CF3B4E"],
 ];
 const MIN_TEMPERATURE_RANGE = 6;
-const MIN_PRECIPITATION_SCALE = 4;
+/** The precipitation of a full bar is at least this much. */
+const MIN_PRECIPITATION_SCALE = { mm: 4, in: 0.16 };
 
 const phenomenonIcon = (type) => icon(PHENOMENON_ICONS[type] ?? "alert-circle-outline");
 const dayOf = (item) => item.datetime.slice(0, 10);
 
 function phenomenaByDay(location) {
   const list = location.attribute(location.sensor("next_phenomenon"), "phenomena") ?? [];
-  return Map.groupBy(list, (phenomenon) => phenomenon.date);
+  // Not Map.groupBy: wall tablets often have an older browser.
+  const days = new Map();
+  for (const phenomenon of list) {
+    days.set(phenomenon.date, [...(days.get(phenomenon.date) ?? []), phenomenon]);
+  }
+  return days;
 }
 
 function temperatureColor(value, fahrenheit) {
@@ -45,7 +51,7 @@ function temperatureColor(value, fahrenheit) {
 export function renderDaily(location, forecast, config) {
   const days = (forecast ?? []).slice(0, config.days ?? MAX_DAYS);
   if (!days.length) {
-    return `<div class="empty">${escapeHtml(location.t("forecast.missing"))}</div>`;
+    return `<div class="empty">${escapeHtml(location.missingForecast(forecast))}</div>`;
   }
   const fahrenheit = location.attribute(location.weather, "temperature_unit") === "°F";
   const unit = location.attribute(location.weather, "precipitation_unit") ?? "mm";
@@ -55,7 +61,10 @@ export function renderDaily(location, forecast, config) {
   const low = Math.min(...temperatures);
   const high = Math.max(...temperatures, low + MIN_TEMPERATURE_RANGE);
   const top = (value) => ((high - value) / (high - low)) * 100;
-  const wettest = Math.max(MIN_PRECIPITATION_SCALE, ...days.map((day) => day.precipitation ?? 0));
+  const wettest = Math.max(
+    MIN_PRECIPITATION_SCALE[unit] ?? MIN_PRECIPITATION_SCALE.mm,
+    ...days.map((day) => day.precipitation ?? 0),
+  );
 
   const range = (day) => {
     const max = day.temperature;
@@ -77,7 +86,7 @@ export function renderDaily(location, forecast, config) {
     const format = (options) => date.toLocaleDateString(location.language, options);
     const events = phenomena.get(dayOf(day)) ?? [];
     const rain = day.precipitation || 0;
-    const rainText = location.number(rain, { maximumFractionDigits: 1 });
+    const rainText = location.number(rain, { maximumFractionDigits: unit === "in" ? 2 : 1 });
     const weekend = date.getDay() % 6 === 0;
     const label = [
       format({ month: "long", day: "numeric", weekday: "long" }),
@@ -86,13 +95,13 @@ export function renderDaily(location, forecast, config) {
       ...events.map((event) => event.description),
       rain && `${rainText} ${unit}`,
     ].filter(Boolean);
-    return `<li class="day${weekend ? " weekend" : ""}" title="${escapeHtml(label.join(", "))}">
+    return `<li class="day${weekend ? " weekend" : ""}" title="${escapeHtml(label.join(", "))}"><span class="hidden">${escapeHtml(label.join(", "))}</span><div aria-hidden="true">
 ${config.hide_phenomena ? "" : `<div class="phenomenon">${events.length ? phenomenonIcon(events[0].type) : ""}</div>`}
 ${icon(weatherIcon(day.condition), "condition")}
 <div class="range">${range(day)}</div>
 ${config.hide_precipitation ? "" : `<div class="rain">${rain ? `<i style="height:${((rain / wettest) * 100).toFixed(0)}%"></i><span>${rainText}</span>` : ""}</div>`}
 <div class="date">${date.getDate()}</div>
-<div class="weekday">${escapeHtml(index === 0 || date.getDate() === 1 ? format({ month: "short" }) : format({ weekday: "short" }))}</div></li>`;
+<div class="weekday">${escapeHtml(index === 0 || date.getDate() === 1 ? format({ month: "short" }) : format({ weekday: "short" }))}</div></div></li>`;
   };
 
   const shown = new Map(
@@ -141,8 +150,8 @@ export class IdokepDailyCard extends IdokepCard {
   }
 
   content() {
-    const forecast = this._forecasts.daily ?? [];
-    const count = Math.min(forecast.length, this._config.days ?? MAX_DAYS);
+    const forecast = this._forecasts.daily;
+    const count = Math.min(forecast?.length ?? 0, this._config.days ?? MAX_DAYS);
     const title = count ? this._title({ count }) : "";
     return `<div class="body">${title}${renderDaily(this.location, forecast, this._config)}</div>`;
   }
@@ -154,7 +163,8 @@ export class IdokepDailyCard extends IdokepCard {
 .swatch { width: 10px; height: 14px; background: var(--rain); border-radius: 2px; }
 .scroll { margin: 0 -16px; padding: 0 16px; }
 .days { display: flex; min-width: calc(var(--days) * 34px); margin: 0; padding: 0; list-style: none; }
-.day { flex: 1; text-align: center; }
+.day { position: relative; flex: 1; text-align: center; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .phenomenon { height: 24px; }
 .condition { color: var(--soft); --mdc-icon-size: 22px; }
 .range { position: relative; height: 150px; margin: 28px 0 30px; }

@@ -354,6 +354,9 @@ function hourColumn(location, timeline, scale, hour, index) {
     hour.precipitation && `${location.number(hour.precipitation)} ${unit("precipitation_unit")}`,
   ].filter(Boolean);
   const heading = [title, temperature].filter(Boolean).join(", ");
+  const top = scale && temperature ? scale(hour.temperature) : 60;
+  // Low on the card the details open upwards, otherwise they would be cut off.
+  const side = top > 55 ? " up" : "";
   const edge = index < 4 ? " first" : index > timeline.count - 5 ? " last" : "";
   const bar =
     chance >= 5
@@ -362,7 +365,7 @@ function hourColumn(location, timeline, scale, hour, index) {
   const arrow = isNumber(hour.wind_bearing)
     ? `<svg viewBox="-8 -8 16 16" style="transform:rotate(${hour.wind_bearing + 180}deg) scale(${isNumber(wind) ? Math.min(1.7, 0.8 + wind / 40).toFixed(2) : 1})"><path d="M0 -6.5L4 5L0 2.6L-4 5Z"/></svg>`
     : "";
-  return `<div class="hour${labelled ? " labelled" : ""}${edge}" tabindex="${index ? -1 : 0}" role="img" aria-label="${escapeHtml([heading, ...details].join(", "))}" style="--y:${(scale && temperature ? scale(hour.temperature) : 60).toFixed(1)}%"><div class="degrees">${temperature}</div>
+  return `<div class="hour${labelled ? " labelled" : ""}${edge}${side}" tabindex="${index ? -1 : 0}" role="img" aria-label="${escapeHtml([heading, ...details].join(", "))}" style="--y:${top.toFixed(1)}%"><div class="degrees">${temperature}</div>
 <div class="tip"><strong>${escapeHtml(heading)}</strong>${details.map((text) => `<span>${escapeHtml(text)}</span>`).join("")}</div>${bar}
 <div class="axis"><div class="arrow">${arrow}</div><div class="speed">${labelled && isNumber(wind) ? Math.round(wind) : ""}</div><div class="time">${labelled ? escapeHtml(location.date(datetime, { hour: "numeric" })) : ""}</div></div></div>`;
 }
@@ -392,9 +395,9 @@ function currentWeather(location) {
     location.state(location.sensor("condition_hu")) ?? location.condition(location.state(weather));
   const shield = alert?.known ? "shield-check-outline" : "help-circle-outline";
   return `<div class="now"><div class="name">${escapeHtml(location.name)}</div>
-<div class="temperature" aria-label="${escapeHtml(location.t("details"))}"${opens(weather)}>${isNumber(temperature) ? degrees(temperature).replace("°", "<sup>°</sup>") : "–"}</div>
+<div class="temperature" aria-label="${escapeHtml([location.name, location.formatted(weather), isNumber(temperature) && degrees(temperature), location.t("details")].filter(Boolean).join(", "))}"${opens(weather)}>${isNumber(temperature) ? degrees(temperature).replace("°", "<sup>°</sup>") : "–"}</div>
 <div class="condition">${escapeHtml(description)}</div>${forecast ? `<div class="forecast">${escapeHtml(forecast)}</div>` : ""}
-${alert ? `<div class="alert ${alert.level ?? ""}"${opens(alert.entity)}>${icon(alert.level ? "alert" : shield)}<span>${escapeHtml(alert.text)}</span></div>` : ""}</div>`;
+${alert ? `<div class="alert ${alert.level ?? ""}"${opens(alert.entity)}>${icon(alert.active ? "alert" : shield)}<span>${escapeHtml(alert.text)}</span></div>` : ""}</div>`;
 }
 
 export function renderPanorama(location, forecast, config, now = Date.now()) {
@@ -504,6 +507,7 @@ ha-card { min-height: 440px; --texture: url("data:image/svg+xml,${CLOUD_TEXTURE}
 .hour:is(.labelled, :hover, :focus) .degrees, .hour:is(.labelled, :hover, :focus)::before { opacity: 1; }
 .hour:is(:hover, :focus)::after { content: ""; position: absolute; left: 50%; top: var(--y); bottom: 9%; border-left: 1px solid var(--ink); opacity: .5; }
 .tip { position: absolute; z-index: 4; left: 50%; top: calc(var(--y) + 14px); transform: translateX(-50%); display: none; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--ground); font-size: 14px; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+.up .tip { top: auto; bottom: calc(100% - var(--y) + 38px); }
 .first .tip { left: 0; transform: none; }
 .last .tip { left: auto; right: 0; transform: none; }
 .hour:is(:hover, :focus) .tip { display: flex; }

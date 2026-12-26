@@ -28,7 +28,7 @@ function source(location, deviceId) {
     ? location.stations.find((item) => item.deviceId === deviceId)
     : location.stations.length === 1 && location.stations[0];
   if (station) return (key) => station.entities[`sensor.${STATION_KEYS[key]}`];
-  return deviceId ? () => undefined : (key) => location.sensor(`measured_${key}`);
+  return (key) => location.sensor(`measured_${key}`);
 }
 
 function compass(location, entity) {
@@ -60,6 +60,9 @@ function stationRow(location, station, shown) {
 export function renderStations(location, config) {
   if (!location.stations.length) {
     return `<div class="empty">${escapeHtml(location.t("station.none"))}</div>`;
+  }
+  if (config.station && !location.stations.some((item) => item.deviceId === config.station)) {
+    return `<ha-alert alert-type="warning">${escapeHtml(location.t("station.not_found"))}</ha-alert>`;
   }
   const entityOf = source(location, config.station);
   const measure = (key) => {

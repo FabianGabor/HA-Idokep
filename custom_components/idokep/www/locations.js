@@ -10,11 +10,11 @@ export function renderPlace(location) {
   const condition = location.state(weather);
   const temperature = location.attribute(weather, "temperature");
   const alert = location.alert;
-  const text = alert?.level ? alert.text : (location.formatted(weather) ?? "");
+  const text = alert?.active ? alert.text : (location.formatted(weather) ?? "");
   const measured = location.formatted(location.sensor("measured_temperature"));
   return `<div class="place"${opens(weather)}>${icon(weatherIcon(condition))}
 <b>${isNumber(temperature) ? degrees(temperature) : "–"}</b>
-<div><strong>${escapeHtml(location.name)}</strong><span${alert?.level ? ` class="alert ${alert.level}"` : ""}>${escapeHtml(text)}</span>${measured === null ? "" : `<span>${escapeHtml(location.t("station.at", { value: measured }))}</span>`}</div></div>`;
+<div><strong>${escapeHtml(location.name)}</strong><span${alert?.active ? ` class="alert ${alert.level ?? ""}"` : ""}>${escapeHtml(text)}</span>${measured === null ? "" : `<span>${escapeHtml(location.t("station.at", { value: measured }))}</span>`}</div></div>`;
 }
 
 export class IdokepLocationsCard extends IdokepCard {

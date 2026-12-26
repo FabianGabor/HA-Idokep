@@ -118,7 +118,7 @@ export function createHass({ stations = 0, language = "hu" } = {}) {
     temperature: 1.5,
   });
   add("binary_sensor.b1", "off", "storm_expected_1h");
-  add("binary_sensor.b2", "off", "weather_alert");
+  add("binary_sensor.b2", "off", "weather_alert", { alerts: [] });
   for (const level of ["yellow", "orange", "red"]) {
     add(`binary_sensor.level_${level}`, "off", `alert_${level}`, { alerts: [] });
   }

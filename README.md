@@ -249,20 +249,20 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 Az integrációval együtt hat irányítópult-kártya is települ. Nem kell hozzájuk külön HACS-letöltés vagy erőforrás, és mindegyik grafikus felületen állítható be.
 
-1. Nyisd meg az irányítópultot, válaszd a **Szerkesztés** (ceruza), majd a **Kártya hozzáadása** gombot.
+1. Nyisd meg az irányítópultot, válaszd az **Irányítópult szerkesztése** (ceruza), majd a **Kártya hozzáadása** gombot.
 2. A **Kártya szerint** lapon keress rá az „Időkép” szóra. Az **Entitás szerint** lapon egy Időkép entitást kiválasztva a hozzá illő kártyákat is felajánlja a Home Assistant.
 3. Válaszd ki a helyszínt, és állítsd be a kártyát.
 
 | Kártya | Mit mutat | Beállítások a helyszínen kívül |
 |---|---|---|
-| **Időkép panoráma** (`custom:idokep-panorama-card`) | A következő órák egyetlen égbolton: hőmérsékleti görbe, felhőzet, köd, csapadék, szél, napkelte és napnyugta, valamint az aktuális idő és figyelmeztetés | `hours`: órák száma (6–36) |
-| **Időkép napi előrejelzés** (`custom:idokep-daily-card`) | Napi hőmérséklet, csapadék és időjárási jelenségek | `days`: napok száma (1–30), `hide_phenomena`, `hide_precipitation` |
-| **Időkép mai áttekintés** (`custom:idokep-summary-card`) | Mai csapadék, mai és holnapi jelenség, legközelebbi észlelés, vihar a következő órában | `items`: a megjelenített adatok és a sorrendjük (`precipitation`, `phenomenon_today`, `phenomenon_tomorrow`, `observation`, `storm`) |
+| **Időkép panoráma** (`custom:idokep-panorama-card`) | A következő órák egyetlen égbolton: hőmérsékleti görbe, felhőzet, köd, csapadék, szél, napkelte és napnyugta, valamint az aktuális idő és figyelmeztetés | `hours`: órák száma (6–36, alapból 36) |
+| **Időkép napi előrejelzés** (`custom:idokep-daily-card`) | Napi hőmérséklet, csapadék és időjárási jelenségek | `days`: napok száma (1–30, alapból 30), `hide_phenomena`, `hide_precipitation` |
+| **Időkép mai áttekintés** (`custom:idokep-summary-card`) | Mai csapadék, mai és holnapi jelenség, legközelebbi észlelés, vihar a következő órában | `items`: a megjelenített adatok és a sorrendjük, alapból mindegyik (`precipitation`, `phenomenon_today`, `phenomenon_tomorrow`, `observation`, `storm`) |
 | **Időkép riasztások** (`custom:idokep-alerts-card`) | Sárga, narancs és piros figyelmeztetések, és a riasztások típusonként | `hide_levels`, `hide_types`, `only_active`: csak az érvényben lévők |
-| **Időkép időjárás-állomások** (`custom:idokep-stations-card`) | Az állomások mérései iránytűvel. Több állomásnál azé, amelyiknek friss adata van | `station`: egy kiválasztott állomás, `hide_stations`: az állomáslista elrejtése |
+| **Időkép időjárás-állomások** (`custom:idokep-stations-card`) | Az állomások mérései iránytűvel. Több állomásnál azé, amelyiknek friss adata van | `station`: egy kiválasztott állomás eszközazonosítója (a grafikus szerkesztő kitölti), `hide_stations`: az állomáslista elrejtése |
 | **Időkép helyszínek** (`custom:idokep-locations-card`) | Több település aktuális időjárása egymás mellett | `entities`: a helyszínek listája (az `entity` helyett) |
 
-A panorámán kívül mindegyiknek saját címet is adhatsz (`title`), vagy elrejtheted a címét (`hide_title`). Bármelyik adatra kattintva megnyílnak az entitás részletei. A keskeny kártyákon a panoráma és a napi előrejelzés oldalra görgethető.
+A panorámán kívül mindegyiknek saját címet is adhatsz (`title`), vagy elrejtheted a címét (`hide_title`). A legtöbb adatra kattintva megnyílnak az entitás részletei; a panorámán egy órára mutatva vagy koppintva az adott óra adatai látszanak. A keskeny kártyákon a panoráma és a napi előrejelzés oldalra görgethető.
 
 YAML-ben is megadhatók:
 

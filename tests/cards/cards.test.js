@@ -226,13 +226,17 @@ test("panorama escapes the texts of Időkép", () => {
 });
 
 test("panorama shows the most severe alert", () => {
-  let hass = withState(createHass(), "binary_sensor.b2", "on");
-  hass = withState(hass, "binary_sensor.level_yellow", "on", {
-    alerts: [{ description: "Köd" }],
-  });
+  const yellow = { level: "yellow", description: "Köd" };
+  let hass = withState(createHass(), "binary_sensor.b2", "on", { alerts: [yellow] });
   assert.match(panorama(hass, hourly()), /class="alert yellow".*Köd/s);
-  hass = withState(hass, "binary_sensor.level_red", "on", { alerts: [] });
+  hass = withState(hass, "binary_sensor.b2", "on", { alerts: [yellow, { level: "red" }] });
   assert.match(panorama(hass, hourly()), /class="alert red".*Piros figyelmeztetés/s);
+});
+
+test("an alert without details is still an alert", () => {
+  const html = panorama(withState(createHass(), "binary_sensor.b2", "on"), hourly());
+  assert.match(html, /class="alert ".*mdi:alert".*Figyelmeztetés érvényben/s);
+  assert.ok(!html.includes("Nincs figyelmeztetés"));
 });
 
 test("unknown alerts are not shown as no alerts", () => {
@@ -267,6 +271,17 @@ test("daily forecast copes with missing temperatures", () => {
   assert.ok(!days(daily(3, () => ({ temperature: null, templow: null }))).includes("NaN"));
   assert.ok(!days(daily(3, () => ({ temperature: null, templow: null }))).includes("Infinity"));
   assert.ok(days([]).includes("Az előrejelzés most nem elérhető"));
+});
+
+test("small amounts in inches are readable", () => {
+  const hass = withState(createHass(), WEATHER, "cloudy", { precipitation_unit: "in" });
+  const html = days(
+    daily(1, () => ({ precipitation: 0.04 })),
+    {},
+    hass,
+  );
+  assert.ok(html.includes("<span>0,04</span>"));
+  assert.ok(html.includes("height:25%"));
 });
 
 test("the color of a temperature does not depend on its unit", () => {
@@ -378,10 +393,10 @@ test("a chosen station is shown even if another one is preferred", () => {
   assert.match(html, /Hely 1<\/b>.*ezt mutatja.*Hely 2/);
 });
 
-test("a removed station shows dashes, not the values of another one", () => {
+test("a removed station gives a warning, not the values of another one", () => {
   const html = measured(1, { station: "removed" });
   assert.ok(!html.includes("1,5"));
-  assert.ok(html.includes("–"));
+  assert.match(html, /^<ha-alert.*már törölték/);
 });
 
 test("stale stations have no old value", () => {
@@ -508,7 +523,7 @@ test("changing the location drops the old forecast", async () => {
   assert.ok(markup(card).includes("A következő 4 nap"));
   card.setConfig({ entity: "weather.b" });
   await settle();
-  assert.ok(markup(card).includes("Az előrejelzés most nem elérhető"));
+  assert.ok(markup(card).includes("Az előrejelzés betöltése"));
   assert.deepEqual(
     hass.connection.active.map(({ message }) => message.entity_id),
     ["weather.b"],
@@ -528,6 +543,33 @@ test("a refused subscription is tried again only when the entity changes", async
   card.hass = withState(unrelated, WEATHER, "sunny");
   await settle();
   assert.equal(hass.connection.active.length, 1);
+});
+
+test("the forecast is subscribed again after a reload of the integration", async () => {
+  const hass = createHass();
+  const card = create("idokep-daily-card", { entity: WEATHER }, hass);
+  assert.ok(markup(card).includes("Az előrejelzés betöltése"));
+  await settle();
+  hass.connection.send("daily", daily(4));
+  const reloading = withState(hass, WEATHER, "unavailable");
+  card.hass = reloading;
+  assert.equal(hass.connection.active.length, 0);
+  assert.ok(markup(card).includes("A következő 4 nap"), "the old forecast stays meanwhile");
+  card.hass = withState(reloading, WEATHER, "sunny");
+  await settle();
+  assert.equal(hass.connection.active.length, 1);
+  hass.connection.send("daily", daily(5));
+  assert.ok(markup(card).includes("A következő 5 nap"));
+});
+
+test("the forecast stays while the card is moved or its tab is hidden", async () => {
+  const hass = createHass();
+  const card = create("idokep-daily-card", { entity: WEATHER }, hass);
+  await settle();
+  hass.connection.send("daily", daily(4));
+  disconnect(card);
+  connect(card);
+  assert.ok(markup(card).includes("A következő 4 nap"));
 });
 
 test("a card renders only when something it shows has changed", () => {
@@ -587,8 +629,7 @@ test("several locations show their alert or their weather", () => {
   const config = { entities: [WEATHER] };
   assert.ok(markup(create("idokep-locations-card", config, hass)).includes("Felhős"));
   assert.ok(markup(create("idokep-locations-card", config, hass)).includes("2,5 °C az állomáson"));
-  hass = withState(hass, "binary_sensor.b2", "on");
-  hass = withState(hass, "binary_sensor.level_orange", "on");
+  hass = withState(hass, "binary_sensor.b2", "on", { alerts: [{ level: "orange" }] });
   const html = markup(create("idokep-locations-card", config, hass));
   assert.match(html, /class="alert orange">Narancs figyelmeztetés/);
 });

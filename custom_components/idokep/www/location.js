@@ -187,27 +187,28 @@ export class Location {
     );
   }
 
-  /** The alert that matters most now: `level` is null without any. */
+  /** The most severe alert now, or null if the location has no alert sensor. */
   get alert() {
-    const overall = this.binarySensor("weather_alert");
-    if (!overall) return null;
-    if (this.state(overall) === null) {
-      return { known: false, level: null, text: this.t("alert.unknown"), entity: overall };
+    const entity = this.binarySensor("weather_alert");
+    if (!entity) return null;
+    const state = this.state(entity);
+    if (state !== "on") {
+      const text = this.t(state === "off" ? "alert.none" : "alert.unknown");
+      return { active: false, known: state === "off", level: null, text, entity };
     }
-    const level = ["red", "orange", "yellow"].find(
-      (name) => this.state(this.binarySensor(`alert_${name}`)) === "on",
-    );
-    if (!level) {
-      return { known: true, level: null, text: this.t("alert.none"), entity: overall };
-    }
-    const first = (this.attribute(this.binarySensor(`alert_${level}`), "alerts") ?? []).find(
-      (alert) => alert?.description,
-    );
-    return {
-      known: true,
-      level,
-      text: first?.description ?? this.t(`alert.${level}`),
-      entity: overall,
-    };
+    // The sensors of the levels can be disabled, so they are not used here.
+    const alerts = this.attribute(entity, "alerts") ?? [];
+    const worst = ["red", "orange", "yellow"]
+      .map((level) => alerts.find((alert) => alert?.level === level))
+      .find(Boolean);
+    const level = worst?.level ?? null;
+    const text = worst?.description || this.t(level ? `alert.${level}` : "alert.active");
+    return { active: true, known: true, level, text, entity };
+  }
+
+  /** Text to show instead of a forecast that has no items. */
+  missingForecast(forecast) {
+    const loading = forecast === undefined && this.state(this.weather) !== null;
+    return this.t(loading ? "forecast.loading" : "forecast.missing");
   }
 }

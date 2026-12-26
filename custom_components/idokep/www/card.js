@@ -76,6 +76,7 @@ export class IdokepCard extends HTMLElement {
 
   setConfig(config) {
     this.checkConfig(config);
+    if (this._config?.entity !== config.entity) this._forecasts = {};
     this._config = config;
     this._locations = [];
     this._update();
@@ -139,7 +140,10 @@ export class IdokepCard extends HTMLElement {
     if (this.isConnected) {
       for (const type of this.constructor.forecasts) {
         for (const id of this.weatherEntities()) {
-          if (this._hass.states[id]) wanted.add(`${type} ${id}`);
+          // Reloading the integration ends the subscription without a word, but the
+          // entity is unavailable meanwhile. So subscribe again when it is back.
+          const state = this._hass.states[id]?.state;
+          if (state && state !== "unavailable") wanted.add(`${type} ${id}`);
         }
       }
     }
@@ -178,7 +182,6 @@ export class IdokepCard extends HTMLElement {
   _unsubscribe(key) {
     this._subscriptions.get(key)?.stop?.();
     this._subscriptions.delete(key);
-    delete this._forecasts[key.split(" ")[0]];
   }
 
   _title(values) {
