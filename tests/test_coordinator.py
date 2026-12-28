@@ -23,6 +23,7 @@ from custom_components.idokep.api import (
 from custom_components.idokep.const import (
     DOMAIN,
     HOURLY_REFRESH_INTERVAL,
+    SUCCESSOR_ISSUE_ID,
     UPDATE_INTERVAL,
 )
 from custom_components.idokep.coordinator import (
@@ -370,7 +371,7 @@ async def test_parse_failures_log_once_and_recover_without_repair(
         await coordinator.async_refresh()
         assert coordinator.parse_failures == attempt
         assert not coordinator.last_update_success
-        assert not [key for key in issue_registry.issues if key[0] == DOMAIN]
+        assert set(issue_registry.issues) <= {(DOMAIN, SUCCESSOR_ISSUE_ID)}
     assert coordinator.last_exception.translation_key == "parse_error"
     assert caplog.text.count("Error fetching idokep Budapest data") == 1
 

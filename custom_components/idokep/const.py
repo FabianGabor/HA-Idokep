@@ -40,3 +40,14 @@ RADAR_FRAMES_PER_SECOND = 5
 # Observations of the last hour or so on the Időkép map, all of Hungary in one file.
 OBSERVATIONS_URL = "https://www.idokep.hu/terkep/hu/idokep_data.json"
 DEFAULT_OBSERVATION_RADIUS = 80_000
+
+# The successor of this integration takes over the locations
+SUCCESSOR_ISSUE_ID = "moved_to_successor"
+SUCCESSOR_GUIDE_URL = (
+    "https://github.com/FabianGabor/ha-idokep-hu"
+    "#%C3%A1t%C3%A1ll%C3%A1s-a-kor%C3%A1bbi-id%C5%91k%C3%A9p-integr%C3%A1ci%C3%B3r%C3%B3l"
+)
+SUCCESSOR_HACS_URL = (
+    "https://my.home-assistant.io/redirect/hacs_repository/"
+    "?owner=FabianGabor&repository=ha-idokep-hu&category=integration"
+)
