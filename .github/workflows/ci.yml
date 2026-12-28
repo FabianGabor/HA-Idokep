@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - dev
   pull_request:
   workflow_dispatch:
 
@@ -12,7 +13,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A cancelled release could leave a tag without a GitHub release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
@@ -82,3 +84,14 @@ jobs:
           --cov=custom_components.idokep
           --cov-report=term-missing
           --cov-report=xml
+
+  # Every merge is released: dev as a beta, main as a stable version.
+  release:
+    name: Kiadás
+    if: github.event_name == 'push'
+    needs: [lint, tests]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      channel: ${{ github.ref_name == 'main' && 'stable' || 'beta' }}

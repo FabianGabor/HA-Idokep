@@ -13,13 +13,13 @@ A GitHubon tároljuk a kódot, követjük a hibákat és a funkciójavaslatokat,
 
 A kód módosítását pull requesttel javasolhatod:
 
-1. Készíts forkot a tárolóról, és hozz létre egy ágat a `main` ágból.
+1. Készíts forkot a tárolóról, és hozz létre egy ágat a `dev` ágból.
 2. A módosításokhoz tartozó dokumentációt is frissítsd.
 3. Ellenőrizd a kódot a `scripts/lint` használatával.
 4. Teszteld a módosításodat.
-5. Nyisd meg a pull requestet.
+5. Nyisd meg a pull requestet a `dev` ágra.
 
-A commitok és a pull request címe kövesse a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) formátumot, például `fix: handle missing rain data`. Ezt a CI is ellenőrzi. Összevonás előtt hozd az ágadat rebase-zel a friss `main` állapotára. A pull requesteket squash módban vonjuk össze, így mindegyik egyetlen commitként kerül a `main` ágra, a pull request címével. Helyben a `make install` vagy a `git config core.hooksPath .githooks` parancs kapcsolja be az ellenőrzést.
+A commitok és a pull request címe kövesse a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) formátumot, például `fix: handle missing rain data`. Ezt a CI is ellenőrzi. Összevonás előtt hozd az ágadat rebase-zel a friss `dev` állapotára. A pull requesteket squash módban vonjuk össze, így mindegyik egyetlen commitként kerül a `dev` ágra, a pull request címével. Helyben a `make install` vagy a `git config core.hooksPath .githooks` parancs kapcsolja be az ellenőrzést.
 
 ## A hozzájárulások licence
 
@@ -58,10 +58,12 @@ A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/ma
 
 ## Kiadás
 
-A projekt a GitHub Flow-t követi: minden pull request a `main` ágba kerül. Kiadást a karbantartó a GitHub Actions „Kiadás” munkafolyamatával indít:
+Minden pull request a `dev` ágba kerül, a sürgős javítás is. A `main` ág a stabil kiadásoké, oda csak a `dev` ág vonható össze. A kiadások automatikusan készülnek, ha a CI ellenőrzései sikeresek:
 
-- **beta:** bármely ágról indítható. Előzetes kiadás lesz belőle, amelyet a HACS csak akkor ajánl fel, ha az integráció HACS-eszközén a (alapból letiltott) „Pre-release” diagnosztikai kapcsoló be van kapcsolva. Így egy fejlesztési ág is kipróbálható összevonás előtt. Teszteléshez a béta kiadást telepítsd, ne magát az ágat.
-- **stable:** csak a `main` ágról indítható.
+- **Béta:** minden összevonás után, amely a `dev` ágra kerül. Előzetes kiadás lesz belőle, amelyet a HACS csak akkor ajánl fel, ha az integráció HACS-eszközén a (alapból letiltott) „Pre-release” diagnosztikai kapcsoló be van kapcsolva. Teszteléshez a béta kiadást telepítsd, ne magát az ágat.
+- **Stabil:** amikor a karbantartó a `dev` ágat összevonja a `main` ággal. Ez merge commit, nem squash, különben a két ág története elválna.
+
+A „Kiadás” munkafolyamat kézzel is elindítható: `beta` csatornával bármely ágból, így egy fejlesztési ág összevonás előtt is kipróbálható, `stable` csatornával csak a `main` ágból, egy sikertelen kiadás megismétlésére.
 
 A verziószámot a munkafolyamat számítja ki a meglévő címkékből (`év.hónap.sorszám`, például `2026.12.0`; a sorszám minden hónapban 0-ról indul, a béta pedig `2026.12.0-beta.1` alakú), és beírja a címkézett kiadás `manifest.json`, `pyproject.toml` és `uv.lock` fájljába. A Python a béta verziót `2026.12.0b1` alakban tárolja. A `manifest.json` `version` mezőjét ne módosítsd kézzel; a `main` ágon szereplő verziók elmaradhatnak a kiadástól.
 

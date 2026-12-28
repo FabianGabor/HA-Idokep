@@ -1,6 +1,13 @@
 name: Kiadás
 
 on:
+  # Called by ci.yml after a merge into dev (beta) or main (stable).
+  workflow_call:
+    inputs:
+      channel:
+        required: true
+        type: string
+  # For a beta of another branch, or to repeat a failed release.
   workflow_dispatch:
     inputs:
       channel:
@@ -15,7 +22,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: release
+  # Per branch, so that a waiting stable release is never replaced by a beta.
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
