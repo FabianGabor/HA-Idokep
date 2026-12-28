@@ -13,7 +13,7 @@ HACS custom integration (`domain: idokep`) that scrapes public weather pages fro
 - `stations.py`: private weather stations, each a config subentry (`{"user": ...}` and an optional `priority`, unique ID = station ID) with its own coordinator, polled every 10 min. Entity unique IDs are `{subentry_id}_{description.key}`. The `measured_*` sensors of the location use the first station with a fresh value.
 - `config_flow.py`: user + reconfigure steps and the subentry flow for stations; validates by fetching and parsing the current page. Schemas use `probatio`, not `voluptuous`.
 - `data.py`: `type IdokepConfigEntry = ConfigEntry[IdokepData]`; use `entry.runtime_data`, never `hass.data[DOMAIN]`.
-- `cards.py`, `www/`: dashboard cards (plain ES modules, no build step or packages). `async_setup` serves `www/` under a content hash and loads `idokep-cards.js` with `add_extra_js_url`. `card.js` holds the base class, the other modules one card each; `location.js` finds entities by device and `translation_key`, never by entity ID. Visual editors are `getConfigForm` schemas. Card texts are in `www/i18n.js`, because Hassfest allows no own categories in `translations/`.
+- The dashboard cards live in [ha-idokep-hu-cards](https://github.com/FabianGabor/ha-idokep-hu-cards). They find entities by device and `translation_key` and read attributes, so a change of those needs a change there too (`docs/entitasok.md` lists them).
 - `diagnostics.py`: explicit allowlist. Never add the location, URLs or raw HTML.
 - `quality_scale.yaml`: local HACS self-assessment only; do not claim an official Quality Scale tier.
 
@@ -26,16 +26,15 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked mypy custom_components/idokep --strict --ignore-missing-imports
 uv run --locked python -m pytest --cov=custom_components.idokep --cov-report=term-missing
-node --test tests/cards/*.test.js
 ```
 
-`make all` runs the same (lint, typecheck, coverage, card tests; fails below 95 %). The lock targets Linux and macOS; on Windows use WSL or the devcontainer. `make` and `scripts/{setup,lint,develop}` are bash; `scripts/develop` starts a local HA with `config/configuration.yaml`. After changing dependencies, run `uv lock` and commit `uv.lock`.
+`make all` runs the same (lint, typecheck, coverage; fails below 95 %). The lock targets Linux and macOS; on Windows use WSL or the devcontainer. `make` and `scripts/{setup,lint,develop}` are bash; `scripts/develop` starts a local HA with `config/configuration.yaml`. After changing dependencies, run `uv lock` and commit `uv.lock`.
 
-CI: `ci.yml` (lint, mypy, pytest and card tests on every PR), `validate.yml` (Hassfest + HACS on PRs to `dev` and `main`, nightly). Releases: `release.yml` („Kiadás”), called by `ci.yml` after a push to `dev` or `main`, or started by hand.
+CI: `ci.yml` (lint, mypy and pytest on every PR), `validate.yml` (Hassfest + HACS on PRs to `dev` and `main`, nightly). Releases: `release.yml` („Kiadás”), called by `ci.yml` after a push to `dev` or `main`, or started by hand.
 
 ## Language rule
 
-- **User-facing text is Hungarian**: UI and config-flow strings, entity/state/attribute names, Repairs, exception messages, user docs (`README.md`, `WEATHER_ALERTS.md`), issue templates, GitHub workflow step names. `custom_components/idokep/translations/hu.json` is primary; `custom_components/idokep/translations/en.json` is the fallback and must have the same keys. The same goes for the two languages in `www/i18n.js`.
+- **User-facing text is Hungarian**: UI and config-flow strings, entity/state/attribute names, Repairs, exception messages, user docs (`README.md`, `WEATHER_ALERTS.md`), issue templates, GitHub workflow step names. `custom_components/idokep/translations/hu.json` is primary; `custom_components/idokep/translations/en.json` is the fallback and must have the same keys.
 - **Developer-facing text is English**: code, identifiers, comments, docstrings, log messages, commit messages, and these Copilot files.
 - Repo deviation (maintainer decision): `CONTRIBUTING.md` is in Hungarian.
 - Write natural Hungarian with correct accents (ő, ű) and standard meteorological terms (e.g. *zivatar*, *ónos eső*, *csapadék*, *figyelmeztetés*); no literal machine translation.
