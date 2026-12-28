@@ -43,7 +43,7 @@
     "features": {
         "ghcr.io/devcontainers-extra/features/uv:1": {},
         // Runs the tests of the dashboard cards.
-        "ghcr.io/devcontainers/features/node:1": {
+        "ghcr.io/devcontainers/features/node:2": {
             "version": "24"
         },
         // Keep the Home Assistant development instance's existing system packages.
