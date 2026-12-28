@@ -388,4 +388,4 @@ logger:
 
 ## Hibák, fejlesztés
 
-Hibát vagy javaslatot a [GitHub issue-k](https://github.com/FabianGabor/HA-Idokep/issues) között jelezhetsz. A fejlesztői tudnivalók a [CONTRIBUTING.md](CONTRIBUTING.md) fájlban találhatók.
+Hibát a [GitHub issue-k](https://github.com/FabianGabor/HA-Idokep/issues) között, új ötletet az [új repóban](https://github.com/FabianGabor/ha-idokep-hu/issues) jelezhetsz. A fejlesztői tudnivalók a [CONTRIBUTING.md](CONTRIBUTING.md) fájlban találhatók.

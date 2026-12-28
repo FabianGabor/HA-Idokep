@@ -374,6 +374,33 @@ async def test_successor_notice_goes_with_the_last_active_location(
     assert (issue is not None) is announced
 
 
+async def test_successor_notice_goes_when_the_last_location_is_disabled(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+) -> None:
+    """Disabling counts only for the last active location."""
+    first: MockConfigEntry = await setup_integration()
+    second = MockConfigEntry(
+        domain=DOMAIN, data={"location": "Szeged"}, unique_id="szeged"
+    )
+    second.add_to_hass(hass)
+
+    await hass.config_entries.async_set_disabled_by(
+        first.entry_id, ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
+
+    await hass.config_entries.async_set_disabled_by(first.entry_id, None)
+    await hass.config_entries.async_remove(second.entry_id)
+    await hass.config_entries.async_set_disabled_by(
+        first.entry_id, ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    assert not issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
+
+
 async def test_setup_clears_legacy_parse_repair(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
