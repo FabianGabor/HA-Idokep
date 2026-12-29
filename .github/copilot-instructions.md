@@ -13,7 +13,7 @@ HACS custom integration (`domain: idokep`) that scrapes public weather pages fro
 - `stations.py`: private weather stations, each a config subentry (`{"user": ...}` and an optional `priority`, unique ID = station ID) with its own coordinator, polled every 10 min. Entity unique IDs are `{subentry_id}_{description.key}`. The `measured_*` sensors of the location use the first station with a fresh value.
 - `config_flow.py`: user + reconfigure steps and the subentry flow for stations; validates by fetching and parsing the current page. Schemas use `probatio`, not `voluptuous`.
 - `data.py`: `type IdokepConfigEntry = ConfigEntry[IdokepData]`; use `entry.runtime_data`, never `hass.data[DOMAIN]`.
-- The dashboard cards live in [ha-idokep-hu-cards](https://github.com/FabianGabor/ha-idokep-hu-cards). They find entities by device and `translation_key` and read attributes, so a change of those needs a change there too (`docs/entitasok.md` lists them).
+- The dashboard cards live in [ha-skyscape-cards](https://github.com/FabianGabor/ha-skyscape-cards). They find entities by device and `translation_key` and read attributes, so a change of those needs a change there too (`docs/entitasok.md` lists them).
 - `diagnostics.py`: explicit allowlist. Never add the location, URLs or raw HTML.
 - `quality_scale.yaml`: local HACS self-assessment only; do not claim an official Quality Scale tier.
 
