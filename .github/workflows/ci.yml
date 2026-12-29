@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - dev
+      - beta
   pull_request:
   workflow_dispatch:
 
@@ -77,7 +77,7 @@ jobs:
           --cov-report=term-missing
           --cov-report=xml
 
-  # Every merge is released: dev as a beta, main as a stable version.
+  # Every merge into these branches is released: beta as a beta, main as a stable version.
   release:
     name: Kiadás
     if: github.event_name == 'push'

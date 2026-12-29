@@ -1,7 +1,7 @@
 name: Kiadás
 
 on:
-  # Called by ci.yml after a merge into dev (beta) or main (stable).
+  # Called by ci.yml after a merge into beta or main (stable).
   workflow_call:
     inputs:
       channel:

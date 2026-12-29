@@ -59,10 +59,10 @@ A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/ma
 
 ## Kiadás
 
-Minden pull request a `dev` ágba kerül, a sürgős javítás is. A `main` ág a stabil kiadásoké, oda csak a `dev` ág vonható össze. A kiadások automatikusan készülnek, ha a CI ellenőrzései sikeresek:
+Minden pull request a `dev` ágba kerül, a sürgős javítás is. A `main` ág a stabil kiadásoké, oda csak a `beta` ág vonható össze, a `beta` ágba pedig csak a `dev`. A `dev` ágra kerülő összevonásokból önmagukban nem lesz kiadás. A kiadások automatikusan készülnek, ha a CI ellenőrzései sikeresek:
 
-- **Béta:** minden összevonás után, amely a `dev` ágra kerül. Előzetes kiadás lesz belőle, amelyet a HACS csak akkor ajánl fel, ha az integráció HACS-eszközén a (alapból letiltott) „Pre-release” diagnosztikai kapcsoló be van kapcsolva. Teszteléshez a béta kiadást telepítsd, ne magát az ágat.
-- **Stabil:** amikor a karbantartó a `dev` ágat összevonja a `main` ággal. Ez merge commit, nem squash, különben a két ág története elválna.
+- **Béta:** amikor a karbantartó a `dev` ágon összegyűlt változásokat összevonja a `beta` ággal. Előzetes kiadás lesz belőle, amelyet a HACS csak akkor ajánl fel, ha az integráció HACS-eszközén a (alapból letiltott) „Pre-release” diagnosztikai kapcsoló be van kapcsolva. Teszteléshez a béta kiadást telepítsd, ne magát az ágat.
+- **Stabil:** amikor a karbantartó a `beta` ágat összevonja a `main` ággal. Mindkettő merge commit, nem squash, különben az ágak története elválna.
 
 A „Kiadás” munkafolyamat kézzel is elindítható: `beta` csatornával bármely ágból, így egy fejlesztési ág összevonás előtt is kipróbálható, `stable` csatornával csak a `main` ágból, egy sikertelen kiadás megismétlésére.
 

@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
   push:
-    branches: [main, dev]
+    branches: [main, beta, dev]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The rulesets of dev and main require this check by its job name; keep them in sync.
+  # The rulesets of dev, beta and main require this check by its job name; keep them in sync.
   conventional-commits:
     name: Conventional Commits
     runs-on: ubuntu-latest
@@ -33,16 +33,18 @@ jobs:
         run: python3 scripts/check_commit_message.py "--title=$TITLE" --range "$BASE_SHA..$HEAD_SHA"
 
       # GitHub has no rule for the source branch, so this required check enforces it.
-      - name: A main ágra érkező PR forrásának ellenőrzése
+      - name: A beta és a main ágra érkező PR forrásának ellenőrzése
         if: >-
-          github.event_name == 'pull_request' && github.base_ref == 'main' &&
-          (github.head_ref != 'dev' || github.event.pull_request.head.repo.full_name != github.repository)
+          github.event_name == 'pull_request' &&
+          ((github.base_ref == 'beta' && github.head_ref != 'dev') ||
+          (github.base_ref == 'main' && github.head_ref != 'beta') ||
+          (github.base_ref != 'dev' && github.event.pull_request.head.repo.full_name != github.repository))
         run: |
-          echo "::error::A main ágra csak a dev ág vonható össze. Állítsd át a PR célágát a dev ágra."
+          echo "::error::A beta ágra csak a dev, a main ágra csak a beta ág vonható össze. Minden más PR célága a dev."
           exit 1
 
       # Whoever merges can still type another title, so check the result too.
-      - name: A dev és a main ágra került commitok ellenőrzése
+      - name: A dev, a beta és a main ágra került commitok ellenőrzése
         if: github.event_name == 'push'
         env:
           BEFORE_SHA: ${{ github.event.before }}
