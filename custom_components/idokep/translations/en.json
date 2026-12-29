@@ -518,6 +518,10 @@
     "location_not_found": {
       "title": "Időkép does not know the location {location}",
       "description": "idokep.hu returned data for {resolved} instead of {location}, so entities that report weather data are unavailable. Open Settings → Devices & services → Időkép and reconfigure the entry with a valid settlement name. This issue clears once the location is recognised."
+    },
+    "moved_to_successor": {
+      "title": "The Időkép integration has moved",
+      "description": "This integration no longer gets new features here. Development continues in a new repository, under a new domain (`idokep_hu`). The new integration takes over your locations in one step, with their options and weather stations. Entity IDs stay the same, so your history, dashboards and automations are kept.\n\n1. Create a backup.\n2. [Add the new Időkép integration to HACS]({hacs_url}), download it and restart Home Assistant. Don't remove this old one yet. If you have a disabled location, enable it first, because disabled ones are not taken over.\n3. On the Settings → Devices & services page, add the Időkép integration and choose **Take over the earlier locations**. If the list shows two Időkép integrations and this option doesn't appear, choose the other one.\n4. After about 5 minutes the old entries disappear. Then remove the old integration from HACS and restart Home Assistant.\n\nIf you don't want to switch now, select **Ignore**: the current version keeps working for the time being."
     }
   }
 }

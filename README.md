@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Az Időkép integráció új repóba költözött: [FabianGabor/ha-idokep-hu](https://github.com/FabianGabor/ha-idokep-hu).** Ha most kezded, azt telepítsd. Ha már használod ezt, az új integráció egy lépésben átveszi a helyszíneidet, az előzményeid és az automatizálásaid pedig megmaradnak: [így állhatsz át](https://github.com/FabianGabor/ha-idokep-hu#átállás-a-korábbi-időkép-integrációról). Itt már nem készülnek új funkciók.
+
 <img alt="A következő 36 óra Budapesten egyetlen égbolt-panorámán: hőmérsékleti görbe, naplemente, holdas éjszaka, másnapi eső, sárga ködfigyelmeztetés, csapadékvalószínűség és szélsebesség" src="https://raw.githubusercontent.com/FabianGabor/HA-Idokep/main/docs/images/panorama-sotet.webp">
 
 <h1 align="center">Időkép a Home Assistantban</h1>
@@ -8,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=ha-idokep-hu&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
 </p>
 
 <p align="center">
@@ -84,10 +87,10 @@ Annyi települést veszel fel, amennyit szeretnél, a budapesti kerületeket is 
 Nem kell hozzá felhasználói fiók, API-kulcs vagy YAML. Ha az Időkép tartósan nem érhető el, a riasztások „nem elérhető” állapotba kerülnek, és nem jeleznek tévesen.
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=ha-idokep-hu&category=integration"><img alt="Időkép hozzáadása a HACS-hoz" src="https://my.home-assistant.io/badges/hacs_repository.svg"></a>
 </p>
 
-<sub>A képek egy bemutató irányítópultról készültek, valódi Időkép-adatokkal. A rajtuk látható kártyák nagy részét az integrációval együtt megkapod, lásd: [Kártyák](#kártyák). Az integráció közösségi fejlesztés, nem az Időkép hivatalos terméke.</sub>
+<sub>A képek egy bemutató irányítópultról készültek, valódi Időkép-adatokkal. A rajtuk látható kártyák nagy része külön telepíthető, lásd: [Kártyák](#kártyák). Az integráció közösségi fejlesztés, nem az Időkép hivatalos terméke.</sub>
 
 ---
 
@@ -99,18 +102,11 @@ Nem kell hozzá felhasználói fiók, API-kulcs vagy YAML. Ha az Időkép tartó
 
 ## Telepítés HACS-on keresztül
 
-[![Időkép hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=HA-Idokep&category=integration)
+Új telepítéshez az utódját használd, a [ha-idokep-hu](https://github.com/FabianGabor/ha-idokep-hu#telepítés-hacs-on-keresztül) integrációt:
 
-1. **Hozzáadás a HACS-hoz:** kattints a fenti gombra, vagy:
-   - Nyisd meg a Home Assistantot böngészőben, és navigálj a **HACS** menüponthoz.
-   - Kattints a jobb felső sarokban a **⋮** gombra, és válaszd az **Egyedi repók** menüpontot.
-   - Add hozzá ennek a tárolónak az URL-jét: `https://github.com/FabianGabor/HA-Idokep`
-   - Típusnak válaszd az `Integráció` (Integration) lehetőséget.
-2. **Telepítés:** a HACS-ban keresd meg az „Időkép” integrációt, kattints a **Letöltés** gombra, majd indítsd újra a Home Assistantot.
+[![Az új Időkép integráció hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=ha-idokep-hu&category=integration)
 
-### Kézi telepítés
-
-Másold a `custom_components/idokep` mappát a Home Assistant konfigurációs könyvtárának `custom_components` mappájába, majd indítsd újra a Home Assistantot.
+Ha már ezt a régi integrációt használod, ne töröld, amíg az új át nem vette a helyszíneidet. A lépések: [Átállás a korábbi Időkép integrációról](https://github.com/FabianGabor/ha-idokep-hu#átállás-a-korábbi-időkép-integrációról).
 
 ## Beállítás
 
@@ -248,32 +244,14 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 ## Kártyák
 
-Az integrációval együtt hat irányítópult-kártya is települ. Nem kell hozzájuk külön HACS-letöltés vagy erőforrás, és mindegyik grafikus felületen állítható be.
+Az integrációhoz hat irányítópult-kártya készült: panoráma, napi előrejelzés, mai áttekintés, riasztások, időjárás-állomások és helyszínek. Mindegyik grafikus felületen állítható be. Külön csomagban, a HACS-ból telepíthetők, **Skyscape Weather Cards** néven:
 
-1. Nyisd meg az irányítópultot, válaszd az **Irányítópult szerkesztése** (ceruza), majd a **Kártya hozzáadása** gombot.
-2. A **Kártya szerint** lapon keress rá az „Időkép” szóra. Az **Entitás szerint** lapon egy Időkép entitást kiválasztva a hozzá illő kártyákat is felajánlja a Home Assistant.
-3. Válaszd ki a helyszínt, és állítsd be a kártyát.
+[![Skyscape Weather Cards hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=ha-skyscape-cards&category=plugin)
 
-| Kártya | Mit mutat | Beállítások a helyszínen kívül |
-|---|---|---|
-| **Időkép panoráma** (`custom:idokep-panorama-card`) | A következő órák egyetlen égbolton: hőmérsékleti görbe, felhőzet, köd, csapadék, szél, napkelte és napnyugta, valamint az aktuális idő és figyelmeztetés | `hours`: órák száma (6–36, alapból 36) |
-| **Időkép napi előrejelzés** (`custom:idokep-daily-card`) | Napi hőmérséklet, csapadék és időjárási jelenségek | `days`: napok száma (1–30, alapból 30), `hide_phenomena`, `hide_precipitation` |
-| **Időkép mai áttekintés** (`custom:idokep-summary-card`) | Mai csapadék, mai és holnapi jelenség, legközelebbi észlelés, vihar a következő órában | `items`: a megjelenített adatok és a sorrendjük, alapból mindegyik (`precipitation`, `phenomenon_today`, `phenomenon_tomorrow`, `observation`, `storm`) |
-| **Időkép riasztások** (`custom:idokep-alerts-card`) | Sárga, narancs és piros figyelmeztetések, és a riasztások típusonként | `hide_levels`, `hide_types`, `only_active`: csak az érvényben lévők |
-| **Időkép időjárás-állomások** (`custom:idokep-stations-card`) | Az állomások mérései iránytűvel. Több állomásnál azé, amelyiknek friss adata van | `station`: egy kiválasztott állomás eszközazonosítója (a grafikus szerkesztő kitölti), `hide_stations`: az állomáslista elrejtése |
-| **Időkép helyszínek** (`custom:idokep-locations-card`) | Több település aktuális időjárása egymás mellett | `entities`: a helyszínek listája (az `entity` helyett) |
+A telepítés lépéseit és a kártyák beállításait a [ha-skyscape-cards](https://github.com/FabianGabor/ha-skyscape-cards#readme) oldalán találod.
 
-A panorámán kívül mindegyiknek saját címet is adhatsz (`title`), vagy elrejtheted a címét (`hide_title`). A legtöbb adatra kattintva megnyílnak az entitás részletei; a panorámán egy órára mutatva vagy koppintva az adott óra adatai látszanak. A keskeny kártyákon a panoráma és a napi előrejelzés oldalra görgethető.
-
-YAML-ben is megadhatók:
-
-```yaml
-type: custom:idokep-panorama-card
-entity: weather.idokep_budapest
-hours: 24
-```
-
-A kártyák a Home Assistant témájának színeit követik, világos és sötét módban is. A témában felülírható színek: `idokep-ground-color` (a panoráma talaja), `idokep-rain-color` (csapadék), `idokep-accent-color` (ikonok, szélirány) és `idokep-phenomenon-color` (időjárási jelenségek).
+> [!IMPORTANT]
+> A 2026.12.1-es verzió még tartalmazta ezeket a kártyákat. Ha használod őket, telepítsd a kártyacsomagot az integráció frissítése előtt, különben a helyükön hibaüzenet jelenik meg. Az irányítópultjaidon nem kell semmit átírnod, a régi típusú (`custom:idokep-…-card`) kártyák az új csomaggal is működnek.
 
 A radarhoz és az észlelések térképéhez a Home Assistant saját **Kép entitás** és **Térkép** kártyáját használd, ezek is grafikusan szerkeszthetők. A beállításuk a [Radar](#radar-kamera) és az [Észlelések](#észlelések-térkép) résznél található.
 
@@ -375,7 +353,7 @@ actions:
 - **A weboldalon frissebb az előrejelzés:** a Home Assistant a következő ütemezett lekérésig a korábbi előrejelzést mutatja. Ellenőrzéshez töltsd újra az Időkép bejegyzést, majd kérd le újra a napi vagy órás adatokat a `weather.get_forecasts` akcióval.
 - **A beállítás kapcsolódási hibával megáll:** ellenőrizd, hogy a Home Assistant eléri-e a `https://www.idokep.hu` címet.
 - **Csak a típusonkénti riasztások vagy az állomások nem elérhetők:** ezekhez a Home Assistantnak a `https://androidapi.idokep.hu` címet is el kell érnie.
-- **Az Időkép kártyák nem jelennek meg a kártyaválasztóban, vagy „Custom element doesn't exist” hiba látszik:** indítsd újra a Home Assistantot, majd töltsd újra az oldalt (a mobilalkalmazásban zárd be és nyisd meg újra). A Home Assistant csökkentett módjában az egyéni kártyák nem töltődnek be.
+- **A kártyák nem jelennek meg a kártyaválasztóban, vagy „Custom element doesn't exist” hiba látszik:** a kártyák külön csomagban vannak, telepítsd őket a [Kártyák](#kártyák) rész szerint, majd töltsd újra az oldalt. A mobilalkalmazást zárd be, és nyisd meg újra.
 - **Hibabejelentéshez:** töltsd le a diagnosztikai adatokat (bejegyzés menüje > **Diagnosztika letöltése**), és kapcsold be a részletes naplózást:
 
 ```yaml
@@ -392,7 +370,8 @@ logger:
 
 ## Frissítés korábbi verzióról
 
-- Az integráció hat saját, grafikusan beállítható [kártyát](#kártyák) ad az irányítópultokhoz.
+- **Az integráció új repóba költözött.** A **Beállítások > Rendszer > Javítások** oldalon értesítés jelenik meg az [átállás](https://github.com/FabianGabor/ha-idokep-hu#átállás-a-korábbi-időkép-integrációról) lépéseivel. Ha most nem szeretnél átállni, a **Mellőzés** gombbal elrejtheted.
+- **A kártyák külön csomagba kerültek.** Ha a 2026.12.1-es verzióval érkezett Időkép kártyákat használod, frissítés előtt telepítsd a [kártyacsomagot](#kártyák). Az irányítópultokon nem kell semmit átírni.
 - Az óránkénti előrejelzésben megjelent a szélirány, a szélsebesség (km/h) és a szél szöveges leírása.
 - Időkép-felhasználók időjárás-állomásai is hozzáadhatók, saját szenzorokkal. Több állomásnál a helyszín közös szenzorai automatikusan átváltanak arra, amelyik friss adatot küld.
 - Új szenzorok mutatják riasztástípusonként (zivatar, szél, eső, ónos eső, hófúvás, havazás, köd, fagy, hőség) az aktuális és a mai szintet. A meglévő riasztásszenzorok az előrejelzés fölött kiírt, egész napra szóló figyelmeztetést (pl. „Sárga figyelmeztetés sűrű ködre”) is jelzik.
@@ -409,4 +388,4 @@ logger:
 
 ## Hibák, fejlesztés
 
-Hibát vagy javaslatot a [GitHub issue-k](https://github.com/FabianGabor/HA-Idokep/issues) között jelezhetsz. A fejlesztői tudnivalók a [CONTRIBUTING.md](CONTRIBUTING.md) fájlban találhatók.
+Hibát a [GitHub issue-k](https://github.com/FabianGabor/HA-Idokep/issues) között, új ötletet az [új repóban](https://github.com/FabianGabor/ha-idokep-hu/issues) jelezhetsz. A fejlesztői tudnivalók a [CONTRIBUTING.md](CONTRIBUTING.md) fájlban találhatók.

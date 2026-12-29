@@ -4,12 +4,13 @@ A projekthez való hozzájárulás lehetőleg legyen egyszerű és átlátható,
 
 - hibát jelentesz,
 - a kód jelenlegi állapotáról beszélgetnél,
-- javítást küldenél be,
-- új funkciót javasolnál.
+- javítást küldenél be.
+
+Új funkciót már az utódjához, a [ha-idokep-hu](https://github.com/FabianGabor/ha-idokep-hu) repóhoz javasolj.
 
 ## A GitHub használata
 
-A GitHubon tároljuk a kódot, követjük a hibákat és a funkciójavaslatokat, valamint fogadjuk a pull requesteket.
+A GitHubon tároljuk a kódot, követjük a hibákat, valamint fogadjuk a pull requesteket.
 
 A kód módosítását pull requesttel javasolhatod:
 
@@ -52,7 +53,7 @@ A projekt konténeres fejlesztői környezetet tartalmaz, amely Visual Studio Co
 
 A tesztek a [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) csomagot használják. Telepítsd az [uv](https://docs.astral.sh/uv/getting-started/installation/) eszközt, majd futtasd a `uv sync --locked` vagy a `make install` parancsot. Python 3.14.2 vagy újabb 3.14-es verzió szükséges; Windowson WSL-t vagy a fejlesztői konténert használd. A teljes ellenőrzést a `make all` paranccsal indíthatod. A feldolgozók tesztjei a `tests/fixtures` mappába mentett idokep.hu-oldalakkal futnak. Ha az Időkép megváltoztatja az oldalak szerkezetét, frissítsd ezeket és a tesztek elvárásait.
 
-Az irányítópult-kártyák a `custom_components/idokep/www` mappában vannak, build lépés és npm-csomagok nélkül. A tesztjeikhez csak Node.js (22.7 vagy újabb) kell: `node --test tests/cards/*.test.js` vagy `make test-cards`. A fájlok módosítása után indítsd újra a Home Assistantot, mert a címük a tartalmukból, induláskor készül.
+Az irányítópult-kártyák külön repóban vannak: [ha-skyscape-cards](https://github.com/FabianGabor/ha-skyscape-cards).
 
 A HTML-feldolgozó verzióját a [`manifest.json`](./custom_components/idokep/manifest.json) és a [`pyproject.toml`](./pyproject.toml) fájlban együtt frissítsd. Függőség módosítása után futtasd a `uv lock` parancsot, és az így frissített `uv.lock` fájlt is tedd a commitba. Ellenőrizd az új verzió PyPI-kiadásának eredetét és azt, hogy a legkorábbi támogatott, valamint az aktuális stabil Home Assistant is telepíti.
 

@@ -42,10 +42,6 @@
     },
     "features": {
         "ghcr.io/devcontainers-extra/features/uv:1": {},
-        // Runs the tests of the dashboard cards.
-        "ghcr.io/devcontainers/features/node:1": {
-            "version": "24"
-        },
         // Keep the Home Assistant development instance's existing system packages.
         "ghcr.io/devcontainers-extra/features/apt-packages:1": {
             "packages": "ffmpeg,libturbojpeg0,libpcap-dev"

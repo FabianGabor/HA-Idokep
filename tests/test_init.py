@@ -14,7 +14,12 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.idokep.api import IdokepApiClientCommunicationError, Page
-from custom_components.idokep.const import DOMAIN
+from custom_components.idokep.const import (
+    DOMAIN,
+    SUCCESSOR_GUIDE_URL,
+    SUCCESSOR_HACS_URL,
+    SUCCESSOR_ISSUE_ID,
+)
 from custom_components.idokep.coordinator import location_issue_id
 
 from .conftest import ENTRY_ID, load_fixture
@@ -289,6 +294,111 @@ async def test_remove_entry_deletes_issues(
     await hass.async_block_till_done()
 
     assert not [i for i in issue_registry.issues if i[0] == DOMAIN]
+
+
+async def test_successor_is_announced(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+) -> None:
+    """A repair issue explains the move to the new integration."""
+    await setup_integration()
+
+    issue = issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
+    assert issue is not None
+    assert issue.severity is ir.IssueSeverity.WARNING
+    assert not issue.is_fixable
+    assert issue.learn_more_url == SUCCESSOR_GUIDE_URL
+    assert issue.translation_placeholders == {"hacs_url": SUCCESSOR_HACS_URL}
+
+
+async def test_successor_is_announced_while_idokep_is_down(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    config_entry: MockConfigEntry,
+    pages: dict,
+) -> None:
+    """The notice does not depend on the website."""
+    pages[Page.CURRENT] = IdokepApiClientCommunicationError("down")
+
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
+
+
+async def test_ignored_successor_notice_stays_ignored(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+) -> None:
+    """A reload does not bring back a notice that the user ignored."""
+    entry: MockConfigEntry = await setup_integration()
+    ir.async_ignore_issue(hass, DOMAIN, SUCCESSOR_ISSUE_ID, ignore=True)
+
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    issue = issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+
+@pytest.mark.parametrize(
+    ("disabled_by", "announced"),
+    [(None, True), (ConfigEntryDisabler.USER, False)],
+    ids=["location_left", "only_taken_over_left"],
+)
+async def test_successor_notice_goes_with_the_last_active_location(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+    disabled_by: ConfigEntryDisabler | None,
+    *,
+    announced: bool,
+) -> None:
+    """The successor disables the locations it takes over, then removes them."""
+    entry: MockConfigEntry = await setup_integration()
+    MockConfigEntry(
+        domain=DOMAIN,
+        data={"location": "Szeged"},
+        unique_id="szeged",
+        disabled_by=disabled_by,
+    ).add_to_hass(hass)
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    issue = issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
+    assert (issue is not None) is announced
+
+
+async def test_successor_notice_goes_when_the_last_location_is_disabled(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    setup_integration: Callable,
+) -> None:
+    """Disabling counts only for the last active location."""
+    first: MockConfigEntry = await setup_integration()
+    second = MockConfigEntry(
+        domain=DOMAIN, data={"location": "Szeged"}, unique_id="szeged"
+    )
+    second.add_to_hass(hass)
+
+    await hass.config_entries.async_set_disabled_by(
+        first.entry_id, ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
+
+    await hass.config_entries.async_set_disabled_by(first.entry_id, None)
+    await hass.config_entries.async_remove(second.entry_id)
+    await hass.config_entries.async_set_disabled_by(
+        first.entry_id, ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    assert not issue_registry.async_get_issue(DOMAIN, SUCCESSOR_ISSUE_ID)
 
 
 async def test_setup_clears_legacy_parse_repair(
