@@ -518,6 +518,10 @@
     "location_not_found": {
       "title": "Az Időkép nem ismeri a(z) {location} helyszínt",
       "description": "Az idokep.hu a(z) {location} helyett {resolved} adatait küldte, ezért az időjárási adatokat mutató entitások nem érhetők el. A Beállítások → Eszközök és szolgáltatások → Időkép oldalon konfiguráld újra a bejegyzést érvényes településnévvel. A probléma megszűnik, amint az Időkép felismeri a helyszínt."
+    },
+    "moved_to_successor": {
+      "title": "Az Időkép integráció új helyre költözött",
+      "description": "Ez az integráció itt már nem kap új funkciókat. A fejlesztés új azonosítóval (`idokep_hu`), új repóban folytatódik. Az új integráció egy lépésben átveszi a helyszíneidet, a beállításaikkal és az időjárás-állomásaikkal együtt. Az entitásazonosítók nem változnak, ezért az előzmények, az irányítópultok és az automatizálások megmaradnak.\n\n1. Készíts biztonsági mentést.\n2. [Add hozzá az új Időkép integrációt a HACS-hoz]({hacs_url}), töltsd le, majd indítsd újra a Home Assistantot. Ezt a régit még ne távolítsd el. Ha van letiltott helyszíned, előbb engedélyezd, mert a letiltottakat az új nem veszi át.\n3. A Beállítások → Eszközök és szolgáltatások oldalon add hozzá az Időkép integrációt, és válaszd **A korábbi helyszínek átvétele** lehetőséget. Ha a listában két Időkép van, és ez nem jelenik meg, a másikat válaszd.\n4. Kb. 5 perc múlva a régi bejegyzések eltűnnek. Ezután távolítsd el a régi integrációt a HACS-ból, és indítsd újra a Home Assistantot.\n\nHa most nem szeretnél átállni, válaszd a **Mellőzés** gombot: a mostani verzió egyelőre tovább működik."
     }
   }
 }

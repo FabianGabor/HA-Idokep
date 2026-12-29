@@ -4,6 +4,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Decisions
 
+- **[ha-idokep-hu](https://github.com/FabianGabor/ha-idokep-hu) (domain `idokep_hu`) is the successor** (maintainer decision, 2026-12-28, #206): the domain `idokep` is shared with rinyakok/homeassistant_idokep, and HACS refuses an update that changes the domain. New features go there. This integration shows one Repairs issue (`moved_to_successor`) for all locations until the successor has taken them over. The successor recognises this integration by the `documentation` URL in the manifest and by the entry data and unique IDs: never change those.
 - **Scraping first, the app's API only for what the website lacks** (maintainer decision, 2026-12-26). Időkép has no official public API. `androidapi.idokep.hu/api` (JSON, used by the Android app) is unofficial, so everything built on it is optional and must not affect the entities fed by the website. Requests send browser-like headers (`api.py`) because idokep.hu answered non-browser user agents inconsistently (403s, PR #163). Időkép shows ads and likely dislikes scraping: keep request volume low.
 - **Polling cadence** (maintainer choice, 2026-12): current 15 min, hourly 30 min, daily 60 min (`const.py`). Időkép's own update cadence is unknown (maintainer guesses ~10 min).
 - **Radar** (maintainer choice, 2026-12-25): `/radar/radar0.jpg` and `cdn.idokep.hu/radar/radar.mp4`, enabled by default, because every user downloads it for themselves. Both have `max-age=300` and are nationwide, so `radar.py` shares one cache between entries and downloads only while a camera is viewed. The MP4 (H.264, 12 s) is decoded once per download to JPEG frames at 5 fps; `stream` cannot loop a file. Downloads run in a shared task, because HA cancels a camera request after 10 s and whenever a viewer leaves; a killed ffmpeg must be drained with `communicate()`, `wait()` can hang. The camera pictures of both entities use the still image, so dashboards don't start ffmpeg. `radar0.jpg` is squeezed at the source (840×626 for the area that the 970×648 video shows), so `radar.py` stretches exactly that size to 970×648 (2026-12-26); other sizes pass through unchanged. Pillow is a Home Assistant core requirement, so the manifest doesn't list it.
@@ -53,6 +54,7 @@ Living notes for AI assistants and contributors. **Copilot:** when you verify so
 
 ## Log
 
+- 2026-12-28: Repairs issue and README point to the successor, ha-idokep-hu.
 - 2026-12-28: `dev` branch with automatic betas; merging it into `main` publishes the stable release.
 - 2026-12-28: Dashboard cards removed; they are in ha-skyscape-cards.
 - 2026-12-26: Six dashboard cards with visual editors.

@@ -11,7 +11,14 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import IdokepApiClient
-from .const import CONF_LOCATION, DOMAIN, LOGGER
+from .const import (
+    CONF_LOCATION,
+    DOMAIN,
+    LOGGER,
+    SUCCESSOR_GUIDE_URL,
+    SUCCESSOR_HACS_URL,
+    SUCCESSOR_ISSUE_ID,
+)
 from .coordinator import (
     IdokepDataUpdateCoordinator,
     location_issue_id,
@@ -37,6 +44,7 @@ PLATFORMS: list[Platform] = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bool:
     """Set up Időkép from a config entry."""
+    _async_announce_successor(hass)
     _async_clear_legacy_parse_issue(hass, entry)
     _async_migrate_entry_unique_id(hass, entry)
     client = IdokepApiClient(async_get_clientsession(hass), entry.data[CONF_LOCATION])
@@ -68,6 +76,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bo
 
 async def async_unload_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> bool:
     """Unload a config entry."""
+    # A reload keeps the notice, so that ignoring it lasts.
+    if entry.disabled_by:
+        _async_withdraw_successor_notice(hass, entry)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
@@ -75,6 +86,32 @@ async def async_remove_entry(hass: HomeAssistant, entry: IdokepConfigEntry) -> N
     """Clean up repair issues when an entry is removed."""
     _async_clear_legacy_parse_issue(hass, entry)
     ir.async_delete_issue(hass, DOMAIN, location_issue_id(entry.entry_id))
+    _async_withdraw_successor_notice(hass, entry)
+
+
+def _async_announce_successor(hass: HomeAssistant) -> None:
+    """Point to the new integration; one repair issue for all locations."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        SUCCESSOR_ISSUE_ID,
+        is_fixable=False,
+        learn_more_url=SUCCESSOR_GUIDE_URL,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=SUCCESSOR_ISSUE_ID,
+        translation_placeholders={"hacs_url": SUCCESSOR_HACS_URL},
+    )
+
+
+def _async_withdraw_successor_notice(
+    hass: HomeAssistant, entry: IdokepConfigEntry
+) -> None:
+    """Remove the notice when the disabled or removed entry was the last active one."""
+    if not any(
+        other.entry_id != entry.entry_id
+        for other in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
+    ):
+        ir.async_delete_issue(hass, DOMAIN, SUCCESSOR_ISSUE_ID)
 
 
 def _async_clear_legacy_parse_issue(

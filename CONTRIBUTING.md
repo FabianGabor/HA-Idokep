@@ -4,12 +4,13 @@ A projekthez való hozzájárulás lehetőleg legyen egyszerű és átlátható,
 
 - hibát jelentesz,
 - a kód jelenlegi állapotáról beszélgetnél,
-- javítást küldenél be,
-- új funkciót javasolnál.
+- javítást küldenél be.
+
+Új funkciót már az utódjához, a [ha-idokep-hu](https://github.com/FabianGabor/ha-idokep-hu) repóhoz javasolj.
 
 ## A GitHub használata
 
-A GitHubon tároljuk a kódot, követjük a hibákat és a funkciójavaslatokat, valamint fogadjuk a pull requesteket.
+A GitHubon tároljuk a kódot, követjük a hibákat, valamint fogadjuk a pull requesteket.
 
 A kód módosítását pull requesttel javasolhatod:
 
