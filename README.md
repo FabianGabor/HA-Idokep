@@ -248,14 +248,14 @@ A figyelmeztetésekről és az automatizálási példákról bővebben a [WEATHE
 
 ## Kártyák
 
-Az integrációhoz hat irányítópult-kártya készült: panoráma, napi előrejelzés, mai áttekintés, riasztások, időjárás-állomások és helyszínek. Mindegyik grafikus felületen állítható be. Külön csomagban, a HACS-ból telepíthetők:
+Az integrációhoz hat irányítópult-kártya készült: panoráma, napi előrejelzés, mai áttekintés, riasztások, időjárás-állomások és helyszínek. Mindegyik grafikus felületen állítható be. Külön csomagban, a HACS-ból telepíthetők, **Skyscape Weather Cards** néven:
 
-[![Időkép kártyák hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=ha-idokep-hu-cards&category=plugin)
+[![Skyscape Weather Cards hozzáadása a HACS-hoz](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=FabianGabor&repository=ha-skyscape-cards&category=plugin)
 
-A telepítés lépéseit és a kártyák beállításait a [ha-idokep-hu-cards](https://github.com/FabianGabor/ha-idokep-hu-cards#readme) oldalán találod.
+A telepítés lépéseit és a kártyák beállításait a [ha-skyscape-cards](https://github.com/FabianGabor/ha-skyscape-cards#readme) oldalán találod.
 
 > [!IMPORTANT]
-> A 2026.12.1-es verzió még tartalmazta ezeket a kártyákat. Ha használod őket, telepítsd a kártyacsomagot az integráció frissítése előtt, különben a helyükön hibaüzenet jelenik meg. Az irányítópultjaidon nem kell semmit átírnod, a kártyák típusa és beállításai nem változtak.
+> A 2026.12.1-es verzió még tartalmazta ezeket a kártyákat. Ha használod őket, telepítsd a kártyacsomagot az integráció frissítése előtt, különben a helyükön hibaüzenet jelenik meg. Az irányítópultjaidon nem kell semmit átírnod, a régi típusú (`custom:idokep-…-card`) kártyák az új csomaggal is működnek.
 
 A radarhoz és az észlelések térképéhez a Home Assistant saját **Kép entitás** és **Térkép** kártyáját használd, ezek is grafikusan szerkeszthetők. A beállításuk a [Radar](#radar-kamera) és az [Észlelések](#észlelések-térkép) résznél található.
 
@@ -357,7 +357,7 @@ actions:
 - **A weboldalon frissebb az előrejelzés:** a Home Assistant a következő ütemezett lekérésig a korábbi előrejelzést mutatja. Ellenőrzéshez töltsd újra az Időkép bejegyzést, majd kérd le újra a napi vagy órás adatokat a `weather.get_forecasts` akcióval.
 - **A beállítás kapcsolódási hibával megáll:** ellenőrizd, hogy a Home Assistant eléri-e a `https://www.idokep.hu` címet.
 - **Csak a típusonkénti riasztások vagy az állomások nem elérhetők:** ezekhez a Home Assistantnak a `https://androidapi.idokep.hu` címet is el kell érnie.
-- **Az Időkép kártyák nem jelennek meg a kártyaválasztóban, vagy „Custom element doesn't exist” hiba látszik:** a kártyák külön csomagban vannak, telepítsd őket a [Kártyák](#kártyák) rész szerint, majd töltsd újra az oldalt. A mobilalkalmazást zárd be, és nyisd meg újra.
+- **A kártyák nem jelennek meg a kártyaválasztóban, vagy „Custom element doesn't exist” hiba látszik:** a kártyák külön csomagban vannak, telepítsd őket a [Kártyák](#kártyák) rész szerint, majd töltsd újra az oldalt. A mobilalkalmazást zárd be, és nyisd meg újra.
 - **Hibabejelentéshez:** töltsd le a diagnosztikai adatokat (bejegyzés menüje > **Diagnosztika letöltése**), és kapcsold be a részletes naplózást:
 
 ```yaml
